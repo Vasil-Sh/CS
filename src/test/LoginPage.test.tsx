@@ -15,6 +15,8 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ login }) }));
 vi.mock("@/components/SEO", () => ({ SEO: () => null }));
 beforeEach(() => {
   login.mockReset();
+  localStorage.clear();
+  sessionStorage.clear();
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,
     media: query,
@@ -47,7 +49,7 @@ function setup(demo = false) {
   );
 }
 function fill() {
-  fireEvent.change(screen.getByLabelText("Ім’я користувача"), {
+  fireEvent.change(screen.getByLabelText("Логін або email"), {
     target: { value: "sample" },
   });
   fireEvent.change(screen.getByLabelText("Пароль", { exact: true }), {
@@ -89,7 +91,7 @@ describe("Login page", () => {
     fill();
     fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
     expect(screen.getByRole("button", { name: "Входимо…" })).toBeDisabled();
-    expect(screen.getByLabelText("Ім’я користувача")).toBeDisabled();
+    expect(screen.getByLabelText("Логін або email")).toBeDisabled();
     // two live regions now: the Caps Lock note and the login status
     expect(
       screen
@@ -97,10 +99,10 @@ describe("Login page", () => {
         .some((el) => /Перевіряємо/.test(el.textContent || "")),
     ).toBe(true);
     await act(async () =>
-      finish({ success: false, error: "Невірний логін або пароль" }),
+      finish({ success: false, reason: "credentials", error: "x" } as never),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Невірний логін або пароль",
+      "Неправильний логін або пароль",
     );
     await waitFor(() =>
       expect(
@@ -114,6 +116,9 @@ describe("Login page", () => {
       screen.getByText(/логін і пароль демо-облікового запису/),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("button", { name: "Увійти в демо" }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("link", { name: /Переглянути приклади/ }),
     ).toHaveAttribute("href", "/#possibilities");
     expect(
@@ -123,5 +128,79 @@ describe("Login page", () => {
     expect(
       container.querySelector('img[src="/assets/landing-arena.png"]'),
     ).toBeNull();
+  });
+  it("highlights both empty fields instead of calling the server", () => {
+    setup();
+    fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
+    expect(screen.getByText("Введіть логін або email")).toBeInTheDocument();
+    expect(screen.getByText("Введіть пароль")).toBeInTheDocument();
+    expect(screen.getByLabelText("Логін або email")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("keeps the login, clears the password and counts attempts after a wrong password", async () => {
+    login.mockResolvedValue({ success: false, reason: "credentials" });
+    setup();
+    for (let i = 0; i < 3; i++) {
+      fill();
+      fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
+      await screen.findByRole("alert");
+    }
+    expect(screen.getByRole("alert")).toHaveTextContent("Залишилось 2 спроби");
+    expect(screen.getByLabelText("Логін або email")).toHaveValue("sample");
+    expect(screen.getByLabelText("Пароль", { exact: true })).toHaveValue("");
+  });
+
+  it("pauses the form after five wrong passwords", async () => {
+    login.mockResolvedValue({ success: false, reason: "credentials" });
+    setup();
+    for (let i = 0; i < 5; i++) {
+      fill();
+      fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
+      await waitFor(() => expect(login).toHaveBeenCalledTimes(i + 1));
+    }
+    expect(await screen.findByText(/Забагато спроб/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Увійти · 10:00|Увійти · 9:5/ }),
+    ).toBeDisabled();
+  });
+
+  it("offers a retry when the network is down", async () => {
+    login.mockResolvedValue({
+      success: false,
+      reason: "network",
+      error: "Немає з’єднання з інтернетом.",
+    });
+    setup();
+    fill();
+    fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
+    expect(
+      await screen.findByRole("button", { name: "Спробувати ще раз" }),
+    ).toBeEnabled();
+    expect(screen.getByLabelText("Пароль", { exact: true })).toHaveValue(
+      "test-password",
+    );
+  });
+
+  it("returns to the section after an expired session", async () => {
+    sessionStorage.setItem("mqSessionExpired", "/app/my-bets");
+    login.mockResolvedValue({ success: true });
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/app/my-bets" element={<h1>Журнал записів</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Повернемо вас на «Журнал»/)).toBeInTheDocument();
+    fill();
+    fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
+    expect(
+      await screen.findByRole("heading", { name: "Журнал записів" }),
+    ).toBeInTheDocument();
   });
 });

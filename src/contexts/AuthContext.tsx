@@ -8,6 +8,11 @@ import {
 } from "react";
 import { authService, type LoginResult } from "@/lib/authService";
 import { clearToken } from "@/lib/apiClient";
+import {
+  clearSessionOnly,
+  isSessionOnlyLeftover,
+  markSessionExpired,
+} from "@/lib/authSession";
 
 interface AuthUser {
   username: string;
@@ -28,6 +33,12 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 function getStoredUser(): AuthUser | null {
+  // «Запам'ятати мене» was off and the browser session has ended
+  if (isSessionOnlyLeftover()) {
+    clearToken();
+    clearSessionOnly();
+    return null;
+  }
   const username = localStorage.getItem("username");
   const role = localStorage.getItem("userRole");
   const token = localStorage.getItem("authToken");
@@ -70,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem("telegram", data.telegram || "");
       } catch {
         // Token expired/invalid — clear and set to null
+        markSessionExpired();
         clearToken();
         setUser(null);
       } finally {

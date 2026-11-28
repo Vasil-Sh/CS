@@ -3,6 +3,7 @@
 // ═══════════════════════════════════════════
 
 import { ApiError } from "./matchTypes";
+import { markSessionExpired } from "./authSession";
 
 const API_BASE =
   import.meta.env.VITE_API_URL ||
@@ -103,6 +104,8 @@ async function request<T>(
       return request<T>(path, options, false);
     }
     clearToken();
+    // A signed-in session ran out (not a wrong password on /auth/login)
+    if (token) markSessionExpired();
     window.dispatchEvent(new CustomEvent("auth:logout"));
     throw new ApiError("Unauthorized", 401);
   }
