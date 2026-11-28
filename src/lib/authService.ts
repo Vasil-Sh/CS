@@ -9,6 +9,12 @@ export interface LoginResult {
   success: boolean;
   error?: string;
   isAdmin?: boolean;
+  /** Why the login failed, so the form can show the right state. */
+  reason?: "credentials" | "locked" | "network" | "expired-plan" | "server";
+  /** Seconds until the server lets this login try again (429). */
+  retryAfterSec?: number;
+  /** Attempts the server still allows, when it reports them. */
+  attemptsLeft?: number;
 }
 
 export interface SimpleUser {
@@ -43,7 +49,8 @@ class AuthService {
       if (!data.success) {
         return {
           success: false,
-          error: data.error || "Невірний логін або пароль",
+          reason: "credentials",
+          error: data.error || "Неправильний логін або пароль.",
         };
       }
 
@@ -56,16 +63,43 @@ class AuthService {
       return { success: true, isAdmin: data.isAdmin ?? false };
     } catch (err: unknown) {
       if (import.meta.env.DEV) console.error("Login error:", err);
-      const status = (err as { status?: number }).status;
-      if (status === 403) {
+      const e = err as { status?: number; details?: Record<string, unknown>; name?: string };
+      const details = (e.details && typeof e.details === "object" ? e.details : {}) as Record<string, unknown>;
+      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+      if (!e.status) {
         return {
           success: false,
+          reason: "network",
+          error: "Немає з’єднання з інтернетом. Перевірте мережу й спробуйте знову.",
+        };
+      }
+      if (e.status === 429) {
+        return {
+          success: false,
+          reason: "locked",
+          retryAfterSec: num(details.retryAfter) ?? num(details.retryAfterSec),
+          error: "Забагато спроб.",
+        };
+      }
+      if (e.status === 403) {
+        return {
+          success: false,
+          reason: "expired-plan",
           error: "Ваша підписка закінчилася. Зверніться до адміністратора.",
+        };
+      }
+      if (e.status === 400 || e.status === 401) {
+        return {
+          success: false,
+          reason: "credentials",
+          attemptsLeft: num(details.attemptsLeft),
+          error: "Неправильний логін або пароль.",
         };
       }
       return {
         success: false,
-        error: (err as Error).message || "Помилка з'єднання. Спробуйте ще раз.",
+        reason: "server",
+        error: "Сервер не відповідає. Спробуйте ще раз за хвилину.",
       };
     }
   }
