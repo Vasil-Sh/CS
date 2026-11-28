@@ -13,15 +13,30 @@ interface LoginPageProps {
 const SUPPORT_URL = "https://t.me/cs2beet";
 
 const FEATURES = [
-  { title: "Журнал і банк", text: "Кожен запис з коефіцієнтом, сумою й результатом" },
-  { title: "Ліміти й пауза", text: "Ставка, програш за день, пауза після серії" },
+  {
+    title: "Журнал і банк",
+    text: "Кожен запис з коефіцієнтом, сумою й результатом",
+  },
+  {
+    title: "Ліміти й пауза",
+    text: "Ставка, програш за день, пауза після серії",
+  },
   { title: "Telegram-групи", text: "Чиї прогнози справді приносять плюс" },
 ];
 
 function LogoMark() {
   return (
     <span className="mq-signin-logo-mark" aria-hidden="true">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7" />
         <path d="m22 3-8.6 8.6a.5.5 0 0 1-.7 0L9.4 8.4a.5.5 0 0 0-.7 0L2 15" />
       </svg>
@@ -29,13 +44,26 @@ function LogoMark() {
   );
 }
 
-function Notice({ notice, lockedMs }: { notice: LoginNotice | null; lockedMs: number }) {
+function Notice({
+  notice,
+  lockedMs,
+}: {
+  notice: LoginNotice | null;
+  lockedMs: number;
+}) {
   if (lockedMs > 0) {
     return (
-      <div className="mq-signin-alert is-warn" role="alert" id="mq-signin-alert">
-        <span className="mq-signin-alert-ic" aria-hidden="true">!</span>
+      <div
+        className="mq-signin-alert is-warn"
+        role="alert"
+        id="mq-signin-alert"
+      >
+        <span className="mq-signin-alert-ic" aria-hidden="true">
+          !
+        </span>
         <span>
-          Забагато спроб. Спробуйте за <span className="mq-signin-num">{formatLeft(lockedMs)}</span> або{" "}
+          Забагато спроб. Спробуйте за{" "}
+          <span className="mq-signin-num">{formatLeft(lockedMs)}</span> або{" "}
           <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
             відновіть пароль
           </a>
@@ -45,7 +73,12 @@ function Notice({ notice, lockedMs }: { notice: LoginNotice | null; lockedMs: nu
     );
   }
   if (!notice) return null;
-  const tone = notice.kind === "error" ? "is-err" : notice.kind === "info" ? "is-info" : "is-warn";
+  const tone =
+    notice.kind === "error"
+      ? "is-err"
+      : notice.kind === "info"
+        ? "is-info"
+        : "is-warn";
   return (
     <div
       className={`mq-signin-alert ${tone}`}
@@ -101,18 +134,29 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
       <SEO
         title={demo ? "Демо — Увійти" : "Увійти"}
         description="Увійди до MatchIQ — облік ставок на CS2 та Dota 2: журнал, банк, ліміти й прогнози з Telegram-груп."
-        canonical={demo ? "https://matchiq.pro/login-digesto-demo" : "https://matchiq.pro/login"}
+        canonical={
+          demo
+            ? "https://matchiq.pro/login-digesto-demo"
+            : "https://matchiq.pro/login"
+        }
       />
 
       <header className="mq-signin-top">
-        <Link className="mq-signin-logo" to="/" aria-label="MatchIQ — на головну">
+        <Link
+          className="mq-signin-logo"
+          to="/"
+          aria-label="MatchIQ — на головну"
+        >
           <LogoMark />
           MatchIQ
         </Link>
       </header>
 
       <div className="mq-signin-grid">
-        <section className="mq-signin-hero" aria-labelledby="mq-signin-hero-title">
+        <section
+          className="mq-signin-hero"
+          aria-labelledby="mq-signin-hero-title"
+        >
           <h2 id="mq-signin-hero-title">
             {demo ? (
               <>Зазирніть усередину MatchIQ.</>
@@ -126,10 +170,12 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
           </h2>
           <p className="mq-signin-lead">
             <span className="mq-wide">
-              Журнал, банк, ліміти й прогнози з Telegram-груп в одному місці. Без реклами «виграй
-              мільйон» — лише ваші дані.
+              Журнал, банк, ліміти й прогнози з Telegram-груп в одному місці.
+              Без реклами «виграй мільйон» — лише ваші дані.
             </span>
-            <span className="mq-narrow">Журнал, банк, ліміти й прогнози з Telegram — в одному місці.</span>
+            <span className="mq-narrow">
+              Журнал, банк, ліміти й прогнози з Telegram — в одному місці.
+            </span>
           </p>
           <ul className="mq-signin-features" aria-label="Що є в MatchIQ">
             {FEATURES.map((f, i) => (
@@ -142,9 +188,13 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
         </section>
 
         <section className="mq-signin-card" aria-labelledby="mq-signin-title">
-          <p className="mq-signin-eyebrow">{demo ? "Демо MatchIQ" : "Вхід у MatchIQ"}</p>
+          <p className="mq-signin-eyebrow">
+            {demo ? "Демо MatchIQ" : "Вхід у MatchIQ"}
+          </p>
           <div className="mq-signin-head">
-            <h1 id="mq-signin-title">{demo ? "Зазирніть усередину." : "З поверненням."}</h1>
+            <h1 id="mq-signin-title">
+              {demo ? "Зазирніть усередину." : "З поверненням."}
+            </h1>
             <p>
               {demo
                 ? "Введіть логін і пароль демо-облікового запису, щоб переглянути застосунок."
@@ -161,7 +211,9 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
             noValidate
             className="mq-signin-form"
           >
-            <div className={`mq-signin-field${fieldErrors.username ? " has-error" : ""}`}>
+            <div
+              className={`mq-signin-field${fieldErrors.username ? " has-error" : ""}`}
+            >
               <label htmlFor="username">Логін або email</label>
               <input
                 ref={usernameRef}
@@ -183,13 +235,18 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
                 )}
               />
               {fieldErrors.username && (
-                <span className="mq-signin-field-err" id="mq-signin-username-err">
+                <span
+                  className="mq-signin-field-err"
+                  id="mq-signin-username-err"
+                >
                   {fieldErrors.username}
                 </span>
               )}
             </div>
 
-            <div className={`mq-signin-field${fieldErrors.password ? " has-error" : ""}`}>
+            <div
+              className={`mq-signin-field${fieldErrors.password ? " has-error" : ""}`}
+            >
               <label htmlFor="password">Пароль</label>
               <div className="mq-signin-password">
                 <input
@@ -217,7 +274,9 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
                   className="mq-signin-eye"
                   disabled={isLoading}
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Приховати пароль" : "Показати пароль"}
+                  aria-label={
+                    showPassword ? "Приховати пароль" : "Показати пароль"
+                  }
                   aria-pressed={showPassword}
                   aria-controls="password"
                 >
@@ -225,11 +284,18 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
                 </button>
               </div>
               {fieldErrors.password && (
-                <span className="mq-signin-field-err" id="mq-signin-password-err">
+                <span
+                  className="mq-signin-field-err"
+                  id="mq-signin-password-err"
+                >
                   {fieldErrors.password}
                 </span>
               )}
-              <span id="mq-signin-caps" className="mq-signin-caps" role="status">
+              <span
+                id="mq-signin-caps"
+                className="mq-signin-caps"
+                role="status"
+              >
                 {capsLock ? "Увімкнено Caps Lock" : ""}
               </span>
             </div>
@@ -247,7 +313,12 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
                 </span>
                 Запам’ятати мене
               </label>
-              <a className="mq-signin-link" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+              <a
+                className="mq-signin-link"
+                href={SUPPORT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Забули пароль?
               </a>
             </div>
@@ -258,7 +329,9 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
               disabled={isLoading || locked}
               aria-disabled={isLoading || locked}
             >
-              {isLoading && <span className="mq-signin-spinner" aria-hidden="true" />}
+              {isLoading && (
+                <span className="mq-signin-spinner" aria-hidden="true" />
+              )}
               <span>{submitLabel}</span>
             </button>
             <p className="mq-signin-sr" role="status">
@@ -268,7 +341,12 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
 
           <p className="mq-signin-foot">
             {demo ? "Немає демодоступу?" : "Немає акаунта?"}{" "}
-            <a className="mq-signin-link" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+            <a
+              className="mq-signin-link"
+              href={SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {demo ? "Отримати доступ" : "Створити"}
             </a>
           </p>
@@ -289,13 +367,17 @@ export default function LoginPage({ demo = false }: LoginPageProps) {
       </div>
 
       <footer className="mq-signin-legal">
-        <span className="mq-signin-age" aria-hidden="true">21+</span>
+        <span className="mq-signin-age" aria-hidden="true">
+          21+
+        </span>
         <span>
-          MatchIQ — інструмент обліку, не букмекер: не приймає ставки й не зберігає кошти.
+          MatchIQ — інструмент обліку, не букмекер: не приймає ставки й не
+          зберігає кошти.
           <span className="mq-sr-only"> Лише для повнолітніх, 21+.</span>
         </span>
         <span className="mq-signin-legal-links">
-          <Link to="/privacy">Конфіденційність</Link> · <Link to="/terms">Умови</Link>
+          <Link to="/privacy">Конфіденційність</Link> ·{" "}
+          <Link to="/terms">Умови</Link>
         </span>
       </footer>
     </main>

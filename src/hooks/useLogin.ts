@@ -71,7 +71,9 @@ export function useLogin(): UseLoginReturn {
   const fromState = (location.state as { from?: string } | null)?.from;
   const [returnTo] = useState<string | null>(() => {
     const expired = takeSessionExpired();
-    return expired || (fromState && fromState.startsWith("/app") ? fromState : null);
+    return (
+      expired || (fromState && fromState.startsWith("/app") ? fromState : null)
+    );
   });
   const [expiredShown] = useState(() => Boolean(returnTo));
 
@@ -155,7 +157,11 @@ export function useLogin(): UseLoginReturn {
       try {
         result = await login(username.trim(), password);
       } catch {
-        result = { success: false, reason: "server" as const, error: "Помилка входу. Спробуйте ще раз." };
+        result = {
+          success: false,
+          reason: "server" as const,
+          error: "Помилка входу. Спробуйте ще раз.",
+        };
       }
       setIsLoading(false);
 
@@ -169,7 +175,10 @@ export function useLogin(): UseLoginReturn {
       switch (result.reason) {
         case "network":
           setOffline(true);
-          setNotice({ kind: "offline", text: result.error || "Немає з’єднання з інтернетом." });
+          setNotice({
+            kind: "offline",
+            text: result.error || "Немає з’єднання з інтернетом.",
+          });
           return;
         case "locked": {
           const f = result.retryAfterSec
@@ -201,10 +210,22 @@ export function useLogin(): UseLoginReturn {
           return;
         }
         default:
-          setNotice({ kind: "error", text: result.error || "Помилка входу. Спробуйте ще раз." });
+          setNotice({
+            kind: "error",
+            text: result.error || "Помилка входу. Спробуйте ще раз.",
+          });
       }
     },
-    [isLoading, lockUntil, username, password, login, navigate, remember, returnTo],
+    [
+      isLoading,
+      lockUntil,
+      username,
+      password,
+      login,
+      navigate,
+      remember,
+      returnTo,
+    ],
   );
 
   return {

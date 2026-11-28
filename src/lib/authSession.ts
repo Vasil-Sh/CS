@@ -48,7 +48,9 @@ export function clearSessionOnly(): void {
 export function markSessionExpired(path?: string): void {
   const where =
     path ??
-    (typeof window !== "undefined" ? window.location.pathname : "/app/analytics");
+    (typeof window !== "undefined"
+      ? window.location.pathname
+      : "/app/analytics");
   if (!where.startsWith("/app")) return;
   safe(() => sessionStorage.setItem(EXPIRED, where), undefined);
 }
@@ -87,7 +89,8 @@ interface Fails {
 
 export function readFails(now = Date.now()): Fails {
   const f = safe<Fails>(
-    () => JSON.parse(localStorage.getItem(FAILS) || "null") || { n: 0, until: 0 },
+    () =>
+      JSON.parse(localStorage.getItem(FAILS) || "null") || { n: 0, until: 0 },
     { n: 0, until: 0 },
   );
   if (f.until && f.until <= now) return { n: 0, until: 0 };

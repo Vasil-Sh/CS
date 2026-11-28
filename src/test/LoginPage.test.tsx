@@ -134,7 +134,10 @@ describe("Login page", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
     expect(screen.getByText("Введіть логін або email")).toBeInTheDocument();
     expect(screen.getByText("Введіть пароль")).toBeInTheDocument();
-    expect(screen.getByLabelText("Логін або email")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Логін або email")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(login).not.toHaveBeenCalled();
   });
 
@@ -160,16 +163,26 @@ describe("Login page", () => {
       await waitFor(() => expect(login).toHaveBeenCalledTimes(i + 1));
     }
     expect(await screen.findByText(/Забагато спроб/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Увійти · 10:00|Увійти · 9:5/ })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /Увійти · 10:00|Увійти · 9:5/ }),
+    ).toBeDisabled();
   });
 
   it("offers a retry when the network is down", async () => {
-    login.mockResolvedValue({ success: false, reason: "network", error: "Немає з’єднання з інтернетом." });
+    login.mockResolvedValue({
+      success: false,
+      reason: "network",
+      error: "Немає з’єднання з інтернетом.",
+    });
     setup();
     fill();
     fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
-    expect(await screen.findByRole("button", { name: "Спробувати ще раз" })).toBeEnabled();
-    expect(screen.getByLabelText("Пароль", { exact: true })).toHaveValue("test-password");
+    expect(
+      await screen.findByRole("button", { name: "Спробувати ще раз" }),
+    ).toBeEnabled();
+    expect(screen.getByLabelText("Пароль", { exact: true })).toHaveValue(
+      "test-password",
+    );
   });
 
   it("returns to the section after an expired session", async () => {
@@ -186,6 +199,8 @@ describe("Login page", () => {
     expect(screen.getByText(/Повернемо вас на «Журнал»/)).toBeInTheDocument();
     fill();
     fireEvent.submit(screen.getByRole("form", { name: "Вхід до MatchIQ" }));
-    expect(await screen.findByRole("heading", { name: "Журнал записів" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Журнал записів" }),
+    ).toBeInTheDocument();
   });
 });

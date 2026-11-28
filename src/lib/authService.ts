@@ -63,14 +63,22 @@ class AuthService {
       return { success: true, isAdmin: data.isAdmin ?? false };
     } catch (err: unknown) {
       if (import.meta.env.DEV) console.error("Login error:", err);
-      const e = err as { status?: number; details?: Record<string, unknown>; name?: string };
-      const details = (e.details && typeof e.details === "object" ? e.details : {}) as Record<string, unknown>;
-      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+      const e = err as {
+        status?: number;
+        details?: Record<string, unknown>;
+        name?: string;
+      };
+      const details = (
+        e.details && typeof e.details === "object" ? e.details : {}
+      ) as Record<string, unknown>;
+      const num = (v: unknown) =>
+        typeof v === "number" && Number.isFinite(v) ? v : undefined;
       if (!e.status) {
         return {
           success: false,
           reason: "network",
-          error: "Немає з’єднання з інтернетом. Перевірте мережу й спробуйте знову.",
+          error:
+            "Немає з’єднання з інтернетом. Перевірте мережу й спробуйте знову.",
         };
       }
       if (e.status === 429) {
