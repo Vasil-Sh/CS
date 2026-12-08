@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   BrowserRouter as Router,
   Routes,
@@ -11,7 +12,6 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 // Eagerly loaded (small / critical path)
-import Landing from "@/pages/Landing";
 import LoginPage from "@/pages/LoginPage";
 
 // ── Safe lazy wrapper — catches module import errors and shows which
@@ -76,6 +76,13 @@ function PageLoader() {
   );
 }
 
+/** No landing: «/» opens the app for a signed-in user, otherwise the login. */
+function RootRedirect() {
+  const { isAuthenticated, isVerifying } = useAuth();
+  if (isVerifying) return null;
+  return <Navigate to={isAuthenticated ? "/app/matches" : "/login"} replace />;
+}
+
 export default function App() {
   return (
     <HelmetProvider>
@@ -87,14 +94,7 @@ export default function App() {
       >
         <Routes>
           {/* Public routes */}
-          <Route
-            path="/"
-            element={
-              <ErrorBoundary>
-                <Landing />
-              </ErrorBoundary>
-            }
-          />
+          <Route path="/" element={<RootRedirect />} />
           <Route
             path="/login"
             element={
