@@ -267,3 +267,12 @@ body.mq-dark-bg::before {
     radial-gradient(1200px 420px at 50% 0%, #222c40 0%, transparent 75%),
     radial-gradient(1100px 520px at 50% 100%, #233044 0%, transparent 72%);
 }
+
+/* Dark screens: no scroll indicator over the page edge */
+html:has(body.mq-dark-bg) {
+  scrollbar-width: none;
+}
+html:has(body.mq-dark-bg)::-webkit-scrollbar,
+body.mq-dark-bg::-webkit-scrollbar {
+  display: none;
+}
