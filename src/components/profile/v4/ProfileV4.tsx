@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useData } from "@/contexts/DataContext";
 import { BankrollService } from "@/lib/bankrollService";
@@ -69,6 +69,7 @@ const PAUSES: [string, number][] = [
 const SUPPORT_URL = "https://www.gamblingtherapy.org/";
 
 function Card(p: {
+  id?: string;
   title: string;
   icon: ReactNode;
   aside?: ReactNode;
@@ -76,7 +77,11 @@ function Card(p: {
   children: ReactNode;
 }) {
   return (
-    <section className={`mq4p-card ${p.className || ""}`} aria-label={p.title}>
+    <section
+      id={p.id}
+      className={`mq4p-card ${p.className || ""}`}
+      aria-label={p.title}
+    >
       <header className="mq4p-card-head">
         <span className="mq4p-ico" aria-hidden="true">
           {p.icon}
@@ -227,6 +232,13 @@ export default function ProfileV4(p: ProfileV4Props) {
   const [copied, setCopied] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const today = todayIso();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash)
+      document
+        .getElementById(hash.slice(1))
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash]);
 
   const strategy = useMemo(() => {
     const list =
@@ -848,6 +860,7 @@ export default function ProfileV4(p: ProfileV4Props) {
 
       {/* ── Налаштування ── */}
       <Card
+        id="settings"
         title="Налаштування"
         icon="⚙"
         aside={

@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import {
   cleanup,
   fireEvent,
@@ -169,7 +170,11 @@ describe("backup screen", () => {
 
 describe("profile backup integration", () => {
   it("keeps a single navigation and opens a cancelable, explicit clear warning", () => {
-    render(<Profile />);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
     expect(
       screen.getAllByRole("navigation", { name: "Розділи профілю" }),
@@ -194,7 +199,11 @@ describe("profile backup integration", () => {
       },
     );
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    render(<Profile />);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
     expect(screen.getByText("Ще не було")).toBeInTheDocument();
     fireEvent.click(

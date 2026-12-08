@@ -9,7 +9,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
 import Profile from "@/pages/Profile";
-import ProfileShell from "@/components/profile/ProfileShell";
+import AppShellV4 from "@/components/shell/AppShellV4";
 import { getLang, setLang } from "@/lib/i18n";
 import { profileDate, recordSummary } from "@/components/profile/profileModel";
 import type { Bet } from "@/types/betting";
@@ -19,7 +19,11 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { username: "locale-test", role: "user" } }),
 }));
 vi.mock("@/contexts/DataContext", () => ({
-  useData: () => ({ bets: [], isLoading: false }),
+  useData: () => ({
+    bets: [],
+    isLoading: false,
+    bankroll: { uah: { currentBank: 0 }, usd: { currentBank: 0 } },
+  }),
 }));
 vi.mock("@/hooks/useTheme", () => ({
   useTheme: () => ({ preference: "light", setTheme: vi.fn() }),
@@ -45,9 +49,9 @@ afterEach(() => {
 const show = () =>
   render(
     <MemoryRouter>
-      <ProfileShell username="locale-test" onLogout={() => {}}>
+      <AppShellV4 username="locale-test" onLogout={() => {}}>
         <Profile />
-      </ProfileShell>
+      </AppShellV4>
     </MemoryRouter>,
   );
 
@@ -59,7 +63,7 @@ it("profile v4 switches the app language from its settings and keeps the shell i
   expect(localStorage.getItem("matchiq_lang")).toBe("en");
   expect(
     screen.getByRole("navigation", { name: "Main navigation" }),
-  ).toHaveTextContent("Discipline");
+  ).toHaveTextContent("Journal");
   fireEvent.change(screen.getByRole("combobox", { name: "Мова" }), {
     target: { value: "uk" },
   });

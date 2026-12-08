@@ -1,5 +1,6 @@
 import { pt, profileLocale } from "@/lib/profileTranslations";
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -30,7 +31,16 @@ export default function Profile() {
   const [isImporting, setIsImporting] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<string | null>("interface");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get("tab") === "backup" ? "backup" : "interface";
+  const [activeTab, setActiveTabState] = useState<string | null>(urlTab);
+  useEffect(() => setActiveTabState(urlTab), [urlTab]);
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    setSearchParams(tab === "backup" ? { tab: "backup" } : {}, {
+      replace: true,
+    });
+  };
 
   // -- Exchange rate --
   const [exchangeRate, setExchangeRate] = useState<number>(() => {

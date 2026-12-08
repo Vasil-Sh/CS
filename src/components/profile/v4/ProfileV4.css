@@ -15,7 +15,7 @@
   color: #fff;
   color-scheme: dark;
   min-height: 100vh;
-  padding: 34px 36px 28px;
+  padding: 18px 36px 28px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -977,7 +977,7 @@ i.mq4p-dot.is-yellow {
 }
 @media (max-width: 640px) {
   .mq4p {
-    padding: 18px 14px 24px;
+    padding: 8px 14px 24px;
     gap: 14px;
   }
   .mq4p-card {

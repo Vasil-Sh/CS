@@ -1,0 +1,607 @@
+// ═══════════════════════════════════════════
+// App shell v4 — top pill navigation on the web, bottom bar on phones
+// (макет: «Профіль v4 · Main» хедер, «Меню акаунта і вихід», «Мобільна · меню відкрите»)
+// ═══════════════════════════════════════════
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useTheme } from "@/hooks/useTheme";
+import { getLang, onLangChange, type Lang } from "@/lib/i18n";
+import { useData } from "@/contexts/DataContext";
+// Page styles that every app screen used to get through the old shell.
+import "@/pages/Profile.css";
+import "@/pages/ProfileLanding.css";
+import "./AppShellV4.css";
+
+export const SUPPORT_TG = "https://t.me/cs2beet";
+
+type Key = "mt" | "jr" | "an" | "st" | "gl" | "rt" | "tg" | "pf";
+
+const L: Record<Lang, Record<string, string>> = {
+  uk: {
+    mt: "Матчі",
+    jr: "Журнал",
+    an: "Аналітика",
+    st: "Стратегії",
+    gl: "Цілі",
+    rt: "Ризики",
+    tg: "Telegram",
+    pf: "Профіль",
+    menu: "Меню",
+    close: "Закрити",
+    add: "Додати запис",
+    main: "Основна навігація",
+    bottom: "Нижня навігація",
+    sections: "Розділи",
+    account: "Акаунт",
+    myProfile: "Мій профіль",
+    publicPage: "Публічна сторінка",
+    backup: "Бекап і відновлення",
+    settings: "Мова й курс",
+    write: "Написати нам у Telegram",
+    help: "Допомога та підтримка",
+    logout: "Вийти з акаунта",
+    bank: "Банк",
+    today: "Сьогодні",
+  },
+  en: {
+    mt: "Matches",
+    jr: "Journal",
+    an: "Analytics",
+    st: "Strategies",
+    gl: "Goals",
+    rt: "Risks",
+    tg: "Telegram",
+    pf: "Profile",
+    menu: "Menu",
+    close: "Close",
+    add: "Add record",
+    main: "Main navigation",
+    bottom: "Bottom navigation",
+    sections: "Sections",
+    account: "Account",
+    myProfile: "My profile",
+    publicPage: "Public page",
+    backup: "Backup & restore",
+    settings: "Language & rate",
+    write: "Message us on Telegram",
+    help: "Help & support",
+    logout: "Log out",
+    bank: "Bank",
+    today: "Today",
+  },
+};
+
+const NAV: {
+  k: Key;
+  href: string;
+  match: (path: string, search: string) => boolean;
+}[] = [
+  { k: "mt", href: "/app/matches", match: (p) => p.startsWith("/app/matches") },
+  {
+    k: "jr",
+    href: "/app/my-bets?tab=records",
+    match: (p) => p.startsWith("/app/my-bets"),
+  },
+  {
+    k: "an",
+    href: "/app/analytics",
+    match: (p) => p.startsWith("/app/analytics"),
+  },
+  {
+    k: "st",
+    href: "/app/strategy",
+    match: (p) => p.startsWith("/app/strategy"),
+  },
+  { k: "gl", href: "/app/goals", match: (p) => p.startsWith("/app/goals") },
+  {
+    k: "rt",
+    href: "/app/risky-teams",
+    match: (p) => p.startsWith("/app/risky-teams"),
+  },
+  {
+    k: "tg",
+    href: "/app/telegram",
+    match: (p) => p.startsWith("/app/telegram"),
+  },
+  { k: "pf", href: "/app/profile", match: (p) => p.startsWith("/app/profile") },
+];
+const BAR: Key[] = ["mt", "an", "pf"];
+/** Screens already on the dark v4 look: the shell shares their background. */
+const DARK_V4 = ["/app/profile"];
+
+const ICON: Record<
+  Key | "menu" | "close" | "plus" | "tgPlane" | "chev" | "out",
+  ReactNode
+> = {
+  mt: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </>
+  ),
+  jr: (
+    <>
+      <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
+      <path d="M9 9h6M9 13h6" />
+    </>
+  ),
+  an: (
+    <>
+      <path d="M4 19h16" />
+      <rect x="6" y="11" width="3" height="6" rx="1" />
+      <rect x="11" y="7" width="3" height="10" rx="1" />
+      <rect x="16" y="13" width="3" height="4" rx="1" />
+    </>
+  ),
+  st: (
+    <>
+      <path d="M4 19h16M6 15l4-4 3 3 5-6" />
+      <circle cx="18" cy="8" r="2" />
+    </>
+  ),
+  gl: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+  rt: (
+    <>
+      <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
+      <path d="M12 8v5M12 16h.01" />
+    </>
+  ),
+  tg: (
+    <>
+      <path d="m22 2-7 20-4-9-9-4z" />
+      <path d="M22 2 11 13" />
+    </>
+  ),
+  pf: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </>
+  ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  tgPlane: (
+    <>
+      <path d="m22 2-7 20-4-9-9-4z" />
+      <path d="M22 2 11 13" />
+    </>
+  ),
+  chev: <path d="m6 9 6 6 6-6" />,
+  out: <path d="M7 17 17 7M8 7h9v9" />,
+};
+
+function Icon({ k, size = 18 }: { k: keyof typeof ICON; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICON[k]}
+    </svg>
+  );
+}
+
+function Brand() {
+  return (
+    <Link
+      to="/app/matches"
+      className="mq4s-brand"
+      aria-label="MatchIQ — до матчів"
+    >
+      <span className="mq4s-brand-mark">
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7" />
+          <path d="m22 3-8.6 8.6a.5.5 0 0 1-.7 0L9.4 8.4a.5.5 0 0 0-.7 0L2 15" />
+        </svg>
+      </span>
+      <span>MatchIQ</span>
+    </Link>
+  );
+}
+
+const money = (v: number) =>
+  `${v < 0 ? "−" : v > 0 ? "+" : ""}${new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)))} ₴`;
+
+export default function AppShellV4({
+  username,
+  onLogout,
+  children,
+}: {
+  username: string;
+  onLogout: () => void;
+  children: ReactNode;
+}) {
+  useTheme();
+  const [lang, setLang] = useState<Lang>(getLang);
+  useEffect(() => onLangChange(setLang), []);
+  const t = L[lang] || L.uk;
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { bets, bankroll } = useData();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accOpen, setAccOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const accRef = useRef<HTMLDivElement>(null);
+
+  // Close menus on navigation.
+  useEffect(() => {
+    setMenuOpen(false);
+    setAccOpen(false);
+  }, [pathname, search]);
+
+  // Account dropdown: click outside / Esc closes it.
+  useEffect(() => {
+    if (!accOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (accRef.current && !accRef.current.contains(e.target as Node))
+        setAccOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAccOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [accOpen]);
+
+  const initial = (username || "?").slice(0, 1).toUpperCase();
+  const today = new Date().toISOString().slice(0, 10);
+  const todayProfit = useMemo(
+    () =>
+      bets
+        .filter(
+          (b) =>
+            b.currency !== "USD" &&
+            b.result !== "Pending" &&
+            (b.date || "").slice(0, 10) === today,
+        )
+        .reduce((s, b) => s + (Number(b.profit) || 0), 0),
+    [bets, today],
+  );
+  const lastBackup = localStorage.getItem("matchiq_last_backup_date");
+  const unsaved = lastBackup
+    ? bets.filter(
+        (b) => Date.parse(b.createdAt || b.date || "") > Date.parse(lastBackup),
+      ).length
+    : bets.length;
+  const backupAgo = lastBackup
+    ? (() => {
+        const d = Math.floor(
+          (Date.now() - Date.parse(lastBackup)) / 86_400_000,
+        );
+        return d <= 0 ? "сьогодні" : `${d} дн. тому`;
+      })()
+    : "немає";
+  const rate = localStorage.getItem("matchiq_exchange_rate") || "44.6";
+  const publicHref = `/user/${encodeURIComponent(username)}`;
+
+  const accountItems = (
+    <>
+      <Link to="/app/profile" role="menuitem">
+        {t.myProfile}
+      </Link>
+      <Link to={publicHref} role="menuitem" target="_blank" rel="noreferrer">
+        {t.publicPage}
+        <span className="mq4s-dim">
+          <Icon k="out" size={13} />
+        </span>
+      </Link>
+      <Link to="/app/profile?tab=backup" role="menuitem">
+        {t.backup}
+        <span className="mq4s-dim">{backupAgo}</span>
+      </Link>
+      <Link to="/app/profile#settings" role="menuitem">
+        {t.settings}
+        <span className="mq4s-dim">
+          {lang.toUpperCase() === "UK" ? "UA" : "EN"} · {rate.replace(".", ",")}
+        </span>
+      </Link>
+    </>
+  );
+
+  return (
+    <div
+      className={`mq4s${DARK_V4.some((p) => pathname.startsWith(p)) ? " is-dark" : ""}`}
+    >
+      <header className="mq4s-head">
+        <Brand />
+        <div className="mq4s-center">
+          <nav className="mq4s-pill" aria-label={t.main}>
+            {NAV.map((n) => {
+              const on = n.match(pathname, search);
+              return (
+                <Link
+                  key={n.k}
+                  to={n.href}
+                  className={on ? "is-on" : ""}
+                  aria-current={on ? "page" : undefined}
+                >
+                  <Icon k={n.k} size={15} />
+                  {t[n.k]}
+                </Link>
+              );
+            })}
+          </nav>
+          <a
+            className="mq4s-round mq4s-wide"
+            href={SUPPORT_TG}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t.write}
+            title={t.write}
+          >
+            <Icon k="tgPlane" size={15} />
+          </a>
+        </div>
+        <div className="mq4s-right" ref={accRef}>
+          <button
+            type="button"
+            className="mq4s-round mq4s-burger"
+            aria-label={t.menu}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
+          >
+            <Icon k="menu" size={16} />
+          </button>
+          <button
+            type="button"
+            className={`mq4s-acc${accOpen ? " is-open" : ""}`}
+            aria-haspopup="menu"
+            aria-expanded={accOpen}
+            aria-label="Меню облікового запису"
+            onClick={() => setAccOpen((v) => !v)}
+          >
+            <span className="mq4s-ava">{initial}</span>
+            <span className="mq4s-acc-name">@{username}</span>
+            <Icon k="chev" size={12} />
+          </button>
+          {accOpen && (
+            <div className="mq4s-drop" role="menu">
+              <div className="mq4s-drop-user">
+                <span className="mq4s-ava is-dark">{initial}</span>
+                <span>
+                  <b>@{username}</b>
+                  <span className="mq4s-dim">matchiq · /user/{username}</span>
+                </span>
+              </div>
+              {accountItems}
+              <hr />
+              <a
+                href={SUPPORT_TG}
+                target="_blank"
+                rel="noreferrer"
+                role="menuitem"
+              >
+                {t.write}
+                <span className="mq4s-dim">
+                  <Icon k="out" size={13} />
+                </span>
+              </a>
+              <hr />
+              <button
+                type="button"
+                role="menuitem"
+                className="is-red"
+                onClick={() => {
+                  setAccOpen(false);
+                  setLogoutOpen(true);
+                }}
+              >
+                {t.logout}
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="mq4s-main">{children}</main>
+
+      {/* Phones: bottom bar */}
+      <nav className="mq4s-bar" aria-label={t.bottom}>
+        <button
+          type="button"
+          className={menuOpen ? "is-on" : ""}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <Icon k={menuOpen ? "close" : "menu"} size={20} />
+          {menuOpen ? t.close : t.menu}
+        </button>
+        {BAR.slice(0, 1).map((k) => {
+          const n = NAV.find((x) => x.k === k)!;
+          const on = n.match(pathname, search);
+          return (
+            <Link
+              key={k}
+              to={n.href}
+              className={on ? "is-on" : ""}
+              aria-current={on ? "page" : undefined}
+            >
+              <Icon k={k} size={20} />
+              {t[k]}
+            </Link>
+          );
+        })}
+        <Link to="/app/my-bets" aria-label={t.add} className="mq4s-plus-link">
+          <span className="mq4s-plus">
+            <Icon k="plus" size={22} />
+          </span>
+        </Link>
+        {BAR.slice(1).map((k) => {
+          const n = NAV.find((x) => x.k === k)!;
+          const on = n.match(pathname, search);
+          return (
+            <Link
+              key={k}
+              to={n.href}
+              className={on ? "is-on" : ""}
+              aria-current={on ? "page" : undefined}
+            >
+              <Icon k={k} size={20} />
+              {t[k]}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Sections menu: phones + narrow web */}
+      <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+        <DialogContent className="mq4s-panel" hideCloseButton>
+          <div className="mq4s-panel-user">
+            <span className="mq4s-ava is-dark">{initial}</span>
+            <span>
+              <DialogTitle>@{username}</DialogTitle>
+              <DialogDescription className="mq4s-dim">
+                MatchIQ · облік ставок
+              </DialogDescription>
+            </span>
+            <DialogClose className="mq4s-round is-light" aria-label={t.close}>
+              <Icon k="close" size={15} />
+            </DialogClose>
+          </div>
+          <div className="mq4s-panel-stats">
+            <span>
+              <span className="mq4s-dim">{t.bank}</span>
+              <b>
+                {new Intl.NumberFormat("uk-UA").format(
+                  Math.round(bankroll.uah.currentBank),
+                )}{" "}
+                ₴
+              </b>
+            </span>
+            <span>
+              <span className="mq4s-dim">{t.today}</span>
+              <b
+                className={
+                  todayProfit < 0 ? "is-red" : todayProfit > 0 ? "is-green" : ""
+                }
+              >
+                {money(todayProfit)}
+              </b>
+            </span>
+          </div>
+          <span className="mq4s-panel-title">{t.sections}</span>
+          <nav className="mq4s-panel-list" aria-label={t.sections}>
+            {NAV.filter((n) => n.k !== "pf").map((n) => {
+              const on = n.match(pathname, search);
+              return (
+                <Link
+                  key={n.k}
+                  to={n.href}
+                  className={on ? "is-on" : ""}
+                  aria-current={on ? "page" : undefined}
+                >
+                  <Icon k={n.k} size={18} />
+                  {t[n.k]}
+                </Link>
+              );
+            })}
+          </nav>
+          <span className="mq4s-panel-title">{t.account}</span>
+          <div className="mq4s-panel-list">
+            <Link
+              to="/app/profile"
+              className={pathname.startsWith("/app/profile") ? "is-on" : ""}
+            >
+              <Icon k="pf" size={18} />
+              {t.pf}
+            </Link>
+            <Link to={publicHref} target="_blank" rel="noreferrer">
+              <Icon k="out" size={18} />
+              {t.publicPage}
+            </Link>
+            <a href={SUPPORT_TG} target="_blank" rel="noreferrer">
+              <Icon k="tg" size={18} />
+              {t.help}
+            </a>
+          </div>
+          <button
+            type="button"
+            className="mq4s-panel-out"
+            onClick={() => {
+              setMenuOpen(false);
+              setLogoutOpen(true);
+            }}
+          >
+            {t.logout}
+          </button>
+        </DialogContent>
+      </Dialog>
+
+      {/* Logout confirmation */}
+      <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <DialogContent className="mq4s-confirm" hideCloseButton>
+          <DialogTitle>Вийти з акаунта?</DialogTitle>
+          <DialogDescription>
+            Записи, стратегії й цілі на сервері нікуди не дінуться — після входу
+            все буде на місці.
+          </DialogDescription>
+          {unsaved > 0 && (
+            <p className="mq4s-warn">
+              У цьому браузері є {unsaved} {unsaved === 1 ? "запис" : "записів"}
+              , яких немає в останньому бекапі. Збережіть копію перед виходом.
+            </p>
+          )}
+          <div className="mq4s-confirm-foot">
+            {unsaved > 0 && (
+              <button
+                type="button"
+                className="mq4s-link"
+                onClick={() => {
+                  setLogoutOpen(false);
+                  navigate("/app/profile?tab=backup");
+                }}
+              >
+                Спершу зберегти бекап
+              </button>
+            )}
+            <DialogClose className="mq4s-btn is-outline">Скасувати</DialogClose>
+            <button
+              type="button"
+              className="mq4s-btn is-red"
+              onClick={() => {
+                setLogoutOpen(false);
+                onLogout();
+              }}
+            >
+              Вийти
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
