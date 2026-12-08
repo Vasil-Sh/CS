@@ -5,6 +5,7 @@ import { logRender } from "@/lib/devLogger";
 import ScreenBanners from "@/components/ScreenBanners";
 import ProfileShell from "@/components/profile/ProfileShell";
 import { ensureAppFonts } from "@/lib/appFonts";
+import { useTimeReminder } from "@/components/profile/v4/useTimeReminder";
 
 ensureAppFonts();
 
@@ -15,6 +16,7 @@ export default function Layout() {
   const { user, isAuthenticated, logout } = useAuth();
   const username = user?.username ?? "";
   const [offline, setOffline] = useState(!navigator.onLine);
+  useTimeReminder(username);
 
   useEffect(() => {
     const goOffline = () => setOffline(true);

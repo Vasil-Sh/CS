@@ -90,7 +90,8 @@ export class BankrollService {
         currency === "USD" && exchangeRate > 0
           ? exchangeRate
           : existing.exchangeRate || 0,
-      manualAdjustments: 0,
+      // Money movements from the Profile live here — keep them.
+      manualAdjustments: existing.manualAdjustments || 0,
       lastUpdated: new Date().toISOString(),
     };
     // Write to localStorage FIRST (non-blocking), then sync to API
