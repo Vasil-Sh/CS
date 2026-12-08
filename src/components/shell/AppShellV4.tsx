@@ -43,6 +43,7 @@ const L: Record<Lang, Record<string, string>> = {
     account: "Акаунт",
     myProfile: "Мій профіль",
     publicPage: "Публічна сторінка",
+    publicProfile: "Публічний профіль",
     backup: "Бекап і відновлення",
     settings: "Мова й курс",
     write: "Написати нам у Telegram",
@@ -69,6 +70,7 @@ const L: Record<Lang, Record<string, string>> = {
     account: "Account",
     myProfile: "My profile",
     publicPage: "Public page",
+    publicProfile: "Public profile",
     backup: "Backup & restore",
     settings: "Language & rate",
     write: "Message us on Telegram",
@@ -291,6 +293,7 @@ export default function AppShellV4({
         .reduce((s, b) => s + (Number(b.profit) || 0), 0),
     [bets, today],
   );
+  const pending = bets.filter((b) => b.result === "Pending").length;
   const lastBackup = localStorage.getItem("matchiq_last_backup_date");
   const unsaved = lastBackup
     ? bets.filter(
@@ -524,8 +527,10 @@ export default function AppShellV4({
                   className={on ? "is-on" : ""}
                   aria-current={on ? "page" : undefined}
                 >
-                  <Icon k={n.k} size={18} />
                   {t[n.k]}
+                  {n.k === "jr" && pending > 0 && (
+                    <span className="mq4s-badge">{pending}</span>
+                  )}
                 </Link>
               );
             })}
@@ -536,15 +541,12 @@ export default function AppShellV4({
               to="/app/profile"
               className={pathname.startsWith("/app/profile") ? "is-on" : ""}
             >
-              <Icon k="pf" size={18} />
               {t.pf}
             </Link>
             <Link to={publicHref} target="_blank" rel="noreferrer">
-              <Icon k="out" size={18} />
-              {t.publicPage}
+              {t.publicProfile}
             </Link>
             <a href={SUPPORT_TG} target="_blank" rel="noreferrer">
-              <Icon k="tg" size={18} />
               {t.help}
             </a>
           </div>

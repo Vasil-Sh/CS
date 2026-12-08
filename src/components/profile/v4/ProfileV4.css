@@ -48,6 +48,31 @@
 }
 
 /* ── Head ── */
+.mq4p-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mq4p-head-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mq4p-short,
+.mq4p-head-pub {
+  display: none !important;
+}
+.mq4p-head-pub {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffffff26;
+  background: #ffffff0d;
+  color: #fff;
+  place-items: center;
+}
 .mq4p-head h1 {
   font-size: clamp(40px, 5vw, 56px);
   font-weight: 400;
@@ -1037,8 +1062,24 @@ i.mq4p-dot.is-yellow {
     height: 36px;
     padding: 0 14px;
   }
+  .mq4p-head h1 {
+    font-size: 32px;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
   .mq4p-head p {
     font-size: 12px;
+    margin-top: 6px;
+  }
+  .mq4p-long {
+    display: none;
+  }
+  .mq4p-short {
+    display: block !important;
+    color: #aab0bd;
+  }
+  .mq4p-head-pub {
+    display: grid !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {

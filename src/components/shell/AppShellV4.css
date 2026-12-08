@@ -357,8 +357,21 @@
   text-decoration: none;
   animation: mq4sItem 0.3s var(--ease, ease) both;
 }
-.mq4s-panel-list a svg {
-  color: #8f95a3;
+.mq4s-panel-list a {
+  justify-content: space-between;
+  padding: 0 14px 0 24px;
+}
+.mq4s-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e5533f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
 }
 .mq4s-panel-list a:hover {
   background: #f1f2f4;
@@ -505,17 +518,24 @@
     position: relative;
     padding: 14px 16px 4px;
   }
-  .mq4s-burger,
-  .mq4s-acc-name,
-  .mq4s-acc > svg {
+  .mq4s-right {
     display: none;
   }
-  .mq4s-acc {
-    padding: 2px;
-    height: 42px;
+  .mq4s-brand {
+    font-size: 16px;
+    gap: 8px;
   }
-  .mq4s-drop {
-    width: min(316px, calc(100vw - 32px));
+  .mq4s-brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .mq4s-head {
+    display: flex;
+  }
+  .mq4s.is-dark .mq4s-head {
+    background: transparent;
+    backdrop-filter: none;
   }
   .mq4s-main {
     padding-bottom: 96px;
