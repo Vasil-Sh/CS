@@ -17,12 +17,10 @@
 }
 
 .mq4s.is-dark {
-  background-color: #070c18;
-  background-image:
-    radial-gradient(1200px 420px at 50% 0%, #222c40 0%, transparent 75%),
-    radial-gradient(1100px 520px at 50% 100%, #233044 0%, transparent 72%);
+  background: transparent;
 }
-.mq4s.is-dark .mq4s-main > * {
+.mq4s.is-dark .mq4s-main > *,
+.mq4s.is-dark .mq4p {
   background: none;
 }
 
@@ -538,13 +536,13 @@
     backdrop-filter: none;
   }
   .mq4s-main {
-    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
   .mq4s-bar {
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 8px));
     z-index: 45;
     display: grid;
     grid-template-columns: repeat(5, 1fr);

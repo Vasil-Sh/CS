@@ -20,9 +20,6 @@
   flex-direction: column;
   gap: 20px;
   background-color: #070c18;
-  background-image:
-    radial-gradient(1200px 420px at 50% 0%, #222c40 0%, transparent 75%),
-    radial-gradient(1100px 520px at 50% 100%, #233044 0%, transparent 72%);
   line-height: 1.45;
 }
 .mq4p *,
@@ -1528,7 +1525,11 @@ i.mq4p-dot.is-yellow {
   background: #ffffff1f;
 }
 .mq4e-dashes i.is-on {
-  background: var(--sel);
+  background: #3a6cf0;
+  box-shadow: 0 0 10px #3a6cf080;
+}
+.mq4e-dashes i.is-done {
+  background: #00a045;
 }
 .mq4e-step {
   display: grid;
@@ -1632,7 +1633,28 @@ i.mq4p-dot.is-yellow {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+.mq4e-rec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #ffffff08;
+  font-size: 12px;
+  color: var(--soft);
+}
+.mq4e-rec span {
+  display: flex;
+  justify-content: space-between;
+}
+.mq4e-rec b {
+  color: #fff;
+}
+.mq4e-chev.is-open {
+  transform: rotate(90deg);
+}
 .mq4e-chev {
+  transition: transform 0.25s var(--ease);
   width: 32px;
   height: 32px;
   border: 0;

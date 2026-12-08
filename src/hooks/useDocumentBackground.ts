@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 
 /**
- * Paints <html> and <body> for a dark screen, so iOS overscroll, the area
- * under the status bar and short pages never show the light app background.
+ * Dark v4 screens: <html> gets the base colour and <body> a fixed glow layer
+ * (body.mq-dark-bg::before), so scrolling, iOS overscroll and the area under
+ * the status bar all show one continuous background with no seams.
  */
 export function useDocumentBackground(color: string | null) {
   useEffect(() => {
@@ -11,10 +12,12 @@ export function useDocumentBackground(color: string | null) {
     const body = document.body;
     const prev = [html.style.backgroundColor, body.style.backgroundColor];
     html.style.backgroundColor = color;
-    body.style.backgroundColor = color;
+    body.style.backgroundColor = "transparent";
+    body.classList.add("mq-dark-bg");
     return () => {
       html.style.backgroundColor = prev[0];
       body.style.backgroundColor = prev[1];
+      body.classList.remove("mq-dark-bg");
     };
   }, [color]);
 }
