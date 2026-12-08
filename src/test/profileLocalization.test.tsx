@@ -46,9 +46,9 @@ afterEach(() => {
   cleanup();
   setLang("uk");
 });
-const show = () =>
+const show = (entry = "/app/profile") =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <AppShellV4 username="locale-test" onLogout={() => {}}>
         <Profile />
       </AppShellV4>
@@ -72,8 +72,7 @@ it("profile v4 switches the app language from its settings and keeps the shell i
 
 it("localizes backup errors and confirmation dialogs without executing destructive actions", () => {
   setLang("en");
-  show();
-  fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
+  show("/app/profile?tab=backup");
   expect(
     screen.getByRole("region", { name: "Local data overview" }),
   ).toHaveTextContent("KB");

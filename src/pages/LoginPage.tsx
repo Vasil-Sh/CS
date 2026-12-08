@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDocumentBackground } from "@/hooks/useDocumentBackground";
 import { Link } from "react-router-dom";
 import { Check, Eye, EyeOff } from "lucide-react";
 import { useLogin, type LoginNotice } from "@/hooks/useLogin";
@@ -94,6 +95,7 @@ function Notice({
 }
 
 export default function LoginPage({ demo = false }: LoginPageProps) {
+  useDocumentBackground("#070c18");
   const {
     username,
     setUsername,

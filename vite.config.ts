@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => ({
             includeAssets: [
               "favicon.svg",
               "favicon.ico",
+              "apple-touch-icon.png",
               "robots.txt",
               "sitemap.xml",
               "assets/og-image.svg",
@@ -25,8 +26,8 @@ export default defineConfig(({ mode }) => ({
               short_name: "MatchIQ",
               description:
                 "Професійна аналітика ставок на CS2. EV-детектор, алгоритм Келлі, трекінг банкролу та AI-рекомендації.",
-              theme_color: "#111827",
-              background_color: "#f3f3f3",
+              theme_color: "#070c18",
+              background_color: "#070c18",
               display: "standalone",
               orientation: "portrait-primary",
               start_url: "/",

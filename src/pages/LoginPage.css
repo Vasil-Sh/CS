@@ -12,7 +12,8 @@
   min-height: 100vh;
   min-height: 100svh;
   box-sizing: border-box;
-  padding: 34px 48px 28px;
+  padding: calc(34px + env(safe-area-inset-top, 0px)) 48px
+    calc(28px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -483,7 +484,8 @@
 /* ── Phone (макет «Вхід · телефон», 390 px) ── */
 @media (max-width: 760px) {
   .mq-signin {
-    padding: 20px 16px 24px;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 16px
+      calc(24px + env(safe-area-inset-bottom, 0px));
     gap: 18px;
   }
   .mq-signin-grid {

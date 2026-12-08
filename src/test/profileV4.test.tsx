@@ -148,3 +148,30 @@ it("blocks a withdrawal bigger than the free bank and saves limits and the recor
   fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
   expect(p.onOpenBackups).toHaveBeenCalled();
 });
+
+it("shows the first steps for a new account and saves the start bank and the recommended limits", async () => {
+  bets.splice(0, bets.length);
+  store.clear();
+  const { BankrollService } = await import("@/lib/bankrollService");
+  const spy = vi.spyOn(BankrollService, "setInitialBank").mockResolvedValue();
+  render(
+    <MemoryRouter>
+      <ProfileV4 {...props()} />
+    </MemoryRouter>,
+  );
+  const steps = screen.getByRole("region", { name: "Перші кроки" });
+  expect(steps).toHaveTextContent("0 з 4");
+  fireEvent.change(within(steps).getByLabelText("Стартовий банк"), {
+    target: { value: "8000" },
+  });
+  fireEvent.click(within(steps).getByRole("button", { name: "Зберегти" }));
+  await vi.waitFor(() =>
+    expect(spy).toHaveBeenCalledWith("u", 8000, "UAH", 41.5),
+  );
+  fireEvent.click(
+    within(steps).getByRole("button", { name: "Прийняти рекомендовані" }),
+  );
+  expect(
+    (store.get("u:profile_prefs") as { dailyLossLimit: number }).dailyLossLimit,
+  ).toBe(600);
+});
