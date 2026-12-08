@@ -62,6 +62,7 @@ export default function ProfileV4Start(p: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const [rateDraft, setRateDraft] = useState<string | null>(null);
+  const [limitsOpen, setLimitsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const limitsDone = !!p.prefs.dailyLossLimit;
   const done = [p.bankSet != null, limitsDone, p.tgConnected, false];
@@ -156,7 +157,10 @@ export default function ProfileV4Start(p: Props) {
           </span>
           <span className="mq4e-dashes" aria-hidden="true">
             {done.map((d, i) => (
-              <i key={i} className={d ? "is-on" : ""} />
+              <i
+                key={i}
+                className={d ? "is-done" : i + 1 === active ? "is-on" : ""}
+              />
             ))}
           </span>
         </span>
@@ -170,7 +174,9 @@ export default function ProfileV4Start(p: Props) {
         sub={
           p.bankSet != null
             ? `${money(p.bankSet)} · точка відліку для ROI`
-            : "без нього не порахувати ROI і ліміти"
+            : p.isPhone
+              ? "без нього не порахувати ROI"
+              : "без нього не порахувати ROI і ліміти"
         }
       >
         {p.bankSet == null && (
@@ -199,9 +205,10 @@ export default function ProfileV4Start(p: Props) {
           (p.isPhone ? (
             <button
               type="button"
-              className="mq4e-chev"
-              aria-label="Прийняти рекомендовані ліміти"
-              onClick={acceptLimits}
+              className={`mq4e-chev${limitsOpen ? " is-open" : ""}`}
+              aria-label="Ліміти: показати рекомендовані"
+              aria-expanded={limitsOpen}
+              onClick={() => setLimitsOpen((v) => !v)}
             >
               ›
             </button>
@@ -227,7 +234,33 @@ export default function ProfileV4Start(p: Props) {
             </>
           ))
         }
-      />
+      >
+        {p.isPhone && limitsOpen && !limitsDone && (
+          <>
+            <div className="mq4e-rec">
+              <span>
+                Макс. ставка <b>5% банку</b>
+              </span>
+              <span>
+                Ліміт програшу <b>600 ₴ / день</b>
+              </span>
+              <span>
+                Сума за замовчуванням <b>2% банку</b>
+              </span>
+            </div>
+            <button
+              type="button"
+              className="mq4p-btn is-green mq4e-save"
+              onClick={() => {
+                acceptLimits();
+                setLimitsOpen(false);
+              }}
+            >
+              Прийняти рекомендовані
+            </button>
+          </>
+        )}
+      </Step>
       <Step
         n={3}
         active={active === 3}

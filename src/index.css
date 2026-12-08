@@ -254,3 +254,16 @@
     }
   }
 }
+
+/* Dark v4 screens (Login, Profile): one fixed glow layer behind the page,
+   so scrolling and overscroll never show a seam between backgrounds. */
+body.mq-dark-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1200px 420px at 50% 0%, #222c40 0%, transparent 75%),
+    radial-gradient(1100px 520px at 50% 100%, #233044 0%, transparent 72%);
+}
