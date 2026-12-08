@@ -1,3 +1,4 @@
+import { activeRecordPause } from "@/components/profile/v4/profileV4Model";
 import {
   useState,
   useEffect,
@@ -576,7 +577,9 @@ export function useBettingForm({
         (b) =>
           (b.strategy || "").trim() === primaryStrategy.name.trim() &&
           new Date(
-            typeof b.createdAt === "number" || typeof b.createdAt === "string" ? b.createdAt : b.date,
+            typeof b.createdAt === "number" || typeof b.createdAt === "string"
+              ? b.createdAt
+              : b.date,
           ).toDateString() === today,
       ).length;
       if (madeToday >= rules.limit.perDay) codes.push("limit");
@@ -614,7 +617,14 @@ export function useBettingForm({
         mode: modeOf[c],
       })),
     );
-  }, [formData.odds, formData.format, formData.betCategory, expressEvents, apiBets, primaryStrategy]);
+  }, [
+    formData.odds,
+    formData.format,
+    formData.betCategory,
+    expressEvents,
+    apiBets,
+    primaryStrategy,
+  ]);
 
   useEffect(() => {
     validateAgainstStrategy();
@@ -979,6 +989,13 @@ export function useBettingForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const pausedUntil = activeRecordPause(currentUser);
+    if (pausedUntil) {
+      toast.error(
+        `Пауза від записів до ${new Date(pausedUntil).toLocaleString("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} — її можна зняти в Профілі`,
+      );
+      return;
+    }
     if (!formValid) {
       const missing: Record<string, boolean> = {};
       if (!formData.team1) missing.team1 = true;
@@ -1044,7 +1061,9 @@ export function useBettingForm({
     }
     const blocking = strategyViolations.filter((v) => v.mode === "block");
     if (blocking.length > 0) {
-      toast.error(`Стратегія блокує цей запис: ${blocking.map((v) => v.message).join("; ")}`);
+      toast.error(
+        `Стратегія блокує цей запис: ${blocking.map((v) => v.message).join("; ")}`,
+      );
       return;
     }
     if (strategyViolations.length > 0) {

@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import {
   cleanup,
   fireEvent,
@@ -16,8 +17,12 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/hooks/useTheme", () => ({
   useTheme: () => ({ preference: "light", setTheme: vi.fn() }),
 }));
-vi.mock("@/components/profile/ProfileOverview", () => ({
-  default: ({ header }: { header: React.ReactNode }) => <>{header}</>,
+vi.mock("@/components/profile/v4/ProfileV4", () => ({
+  default: ({ onOpenBackups }: { onOpenBackups: () => void }) => (
+    <button type="button" onClick={onOpenBackups}>
+      Усі бекапи
+    </button>
+  ),
 }));
 vi.mock("@/lib/userDataService", () => ({
   UserDataService: { getUserData: vi.fn((_user, _key, fallback) => fallback) },
@@ -165,8 +170,12 @@ describe("backup screen", () => {
 
 describe("profile backup integration", () => {
   it("keeps a single navigation and opens a cancelable, explicit clear warning", () => {
-    render(<Profile />);
-    fireEvent.click(screen.getByRole("button", { name: "Дані та бекап" }));
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
     expect(
       screen.getAllByRole("navigation", { name: "Розділи профілю" }),
     ).toHaveLength(1);
@@ -190,8 +199,12 @@ describe("profile backup integration", () => {
       },
     );
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    render(<Profile />);
-    fireEvent.click(screen.getByRole("button", { name: "Дані та бекап" }));
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
     expect(screen.getByText("Ще не було")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Завантажити повний бекап" }),

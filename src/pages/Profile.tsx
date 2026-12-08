@@ -1,5 +1,6 @@
 import { pt, profileLocale } from "@/lib/profileTranslations";
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -11,11 +12,10 @@ import {
 import { toast } from "sonner";
 import { UserDataService } from "@/lib/userDataService";
 import { api } from "@/lib/apiClient";
-import ProfileOverview from "@/components/profile/ProfileOverview";
+import ProfileV4 from "@/components/profile/v4/ProfileV4";
 import ProfileBackup from "@/components/profile/ProfileBackup";
 import "./Profile.css";
 import "@/components/profile/ProfileRedesign.css";
-import { useTheme, type ThemePreference } from "@/hooks/useTheme";
 import { useAuth } from "@/contexts/AuthContext";
 import { setLang, getLang, t, onLangChange, type Lang } from "@/lib/i18n";
 import { logRender } from "@/lib/devLogger";
@@ -24,7 +24,6 @@ export default function Profile() {
   logRender("Profile");
   const { user } = useAuth();
   const username = user?.username || "User";
-  const { preference, setTheme } = useTheme();
   const isAdmin = user?.role === "admin";
   const [language, setLanguage] = useState<Lang>(getLang);
   useEffect(() => onLangChange(setLanguage), []);
@@ -32,7 +31,16 @@ export default function Profile() {
   const [isImporting, setIsImporting] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<string | null>("interface");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get("tab") === "backup" ? "backup" : "interface";
+  const [activeTab, setActiveTabState] = useState<string | null>(urlTab);
+  useEffect(() => setActiveTabState(urlTab), [urlTab]);
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    setSearchParams(tab === "backup" ? { tab: "backup" } : {}, {
+      replace: true,
+    });
+  };
 
   // -- Exchange rate --
   const [exchangeRate, setExchangeRate] = useState<number>(() => {
@@ -72,17 +80,10 @@ export default function Profile() {
   };
 
   // ── Backup last date ──
-  const BACKUP_REMINDER_DAYS = 7;
   const [lastBackup, setLastBackup] = useState(() =>
     localStorage.getItem("matchiq_last_backup_date"),
   );
   const lastBackupDate = lastBackup ? new Date(lastBackup) : null;
-  const daysSinceBackup = lastBackupDate
-    ? Math.floor(
-        (Date.now() - lastBackupDate.getTime()) / (1000 * 60 * 60 * 24),
-      )
-    : Infinity;
-  const needsBackupReminder = daysSinceBackup > BACKUP_REMINDER_DAYS;
 
   // ── Clear all data ──
   const clearAllData = async () => {
@@ -128,17 +129,6 @@ export default function Profile() {
     } finally {
       setIsClearing(false);
     }
-  };
-
-  const handleThemeChange = (newTheme: ThemePreference) => {
-    setTheme(newTheme);
-    toast.success(
-      newTheme === "system"
-        ? t("profile.ui.themeSystem")
-        : newTheme === "dark"
-          ? t("profile.ui.themeDark")
-          : t("profile.ui.themeLight"),
-    );
   };
 
   const handleLanguageChange = (newLang: Lang) => {
@@ -232,50 +222,10 @@ export default function Profile() {
     return (totalSize / 1024).toFixed(1);
   };
 
-  const getDataStats = () => {
-    // Fast path: localStorage cache (instant, sync)
-    const bets = UserDataService.getUserData(username, "mybets_data", []);
-    const riskyCache = (() => {
-      const userScoped = UserDataService.getUserData<unknown>(
-        username,
-        "admin_risky_teams",
-        [],
-      );
-      if (Array.isArray(userScoped) && userScoped.length > 0) return userScoped;
-      try {
-        const global = JSON.parse(
-          localStorage.getItem("admin_risky_teams") || "[]",
-        );
-        return Array.isArray(global) ? global : [];
-      } catch {
-        return [];
-      }
-    })();
-    const strategies = UserDataService.getUserData(
-      username,
-      "strategies_data",
-      [],
-    );
-    const goals = UserDataService.getUserData(username, "goals", []);
-    const tgGroups = UserDataService.getUserData(username, "tg_groups", []);
-    const tgBets = UserDataService.getUserData(username, "tg_bets", []);
-
-    return {
-      bets: Array.isArray(bets) ? bets.length : 0,
-      riskyTeams: Array.isArray(riskyCache) ? riskyCache.length : 0,
-      strategies: Array.isArray(strategies) ? strategies.length : 0,
-      goals: Array.isArray(goals) ? goals.length : 0,
-      tgGroups: Array.isArray(tgGroups) ? tgGroups.length : 0,
-      tgBets: Array.isArray(tgBets) ? tgBets.length : 0,
-    };
-  };
-
-  const [stats, setStats] = useState(getDataStats());
   const [storageSize, setStorageSize] = useState(getStorageSize());
 
   useEffect(() => {
     const refresh = () => {
-      setStats(getDataStats());
       setStorageSize(getStorageSize());
     };
     refresh();
@@ -497,33 +447,74 @@ export default function Profile() {
     </header>
   );
 
+  const clearDialog = (
+    <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
+      <DialogContent className="profile-studio-dialog backup-confirm-dialog">
+        <DialogHeader>
+          <DialogTitle>{t("profile.ui.clearTitle")}</DialogTitle>
+          <DialogDescription> {t("profile.ui.clearHint")} </DialogDescription>
+        </DialogHeader>
+        <p className="backup-confirm-warning">
+          {" "}
+          {t("profile.ui.clearWarning")}{" "}
+        </p>
+        <DialogFooter>
+          <button
+            type="button"
+            onClick={() => setClearConfirmOpen(false)}
+            className="profile-button"
+          >
+            {" "}
+            {t("profile.ui.cancel")}{" "}
+          </button>
+          <button
+            type="button"
+            onClick={clearAllData}
+            disabled={isClearing}
+            className="profile-button backup-confirm-delete"
+          >
+            {" "}
+            {t("profile.ui.delete")}{" "}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  if (activeTab !== "backup")
+    return (
+      <>
+        <ProfileV4
+          username={username}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          exchangeRate={exchangeRate}
+          onExchangeRateChange={(value) => {
+            setExchangeRate(value);
+            localStorage.setItem("matchiq_exchange_rate", String(value));
+            UserDataService.saveUserPrefs({
+              preferences: { exchangeRate: value },
+            }).catch(() => toast.error(t("profile.ui.syncRateFailed")));
+          }}
+          onFetchRate={fetchExchangeRate}
+          isFetchingRate={isFetchingRate}
+          lastBackupDate={lastBackupDate}
+          storageSize={storageSize}
+          isExporting={isExporting}
+          isImporting={isImporting}
+          isClearing={isClearing}
+          onExport={exportFullBackup}
+          onImport={importFullBackup}
+          onClear={() => setClearConfirmOpen(true)}
+          onOpenBackups={() => setActiveTab("backup")}
+        />
+        {clearDialog}
+      </>
+    );
+
   return (
     <div className={`mqp-page profile-view-${activeTab}`}>
       <div className="mqp-content" key={activeTab}>
-        {activeTab === "interface" && (
-          <ProfileOverview
-            header={profileHeader}
-            username={username}
-            stats={stats}
-            theme={preference}
-            language={language}
-            onThemeChange={handleThemeChange}
-            onLanguageChange={handleLanguageChange}
-            exchangeRate={exchangeRate}
-            onExchangeRateChange={(value) => {
-              setExchangeRate(value);
-              localStorage.setItem("matchiq_exchange_rate", String(value));
-              UserDataService.saveUserPrefs({
-                preferences: { exchangeRate: value },
-              }).catch(() => toast.error(t("profile.ui.syncRateFailed")));
-            }}
-            onFetchRate={fetchExchangeRate}
-            isFetchingRate={isFetchingRate}
-            lastBackupDate={lastBackupDate}
-            needsBackupReminder={needsBackupReminder}
-            onOpenBackup={() => setActiveTab("backup")}
-          />
-        )}
         {activeTab === "backup" && (
           <ProfileBackup
             header={profileHeader}
@@ -537,42 +528,7 @@ export default function Profile() {
             onClear={() => setClearConfirmOpen(true)}
           />
         )}
-
-        {/* ===== Clear data confirmation dialog ===== */}
-        <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
-          <DialogContent className="profile-studio-dialog backup-confirm-dialog">
-            <DialogHeader>
-              <DialogTitle>{t("profile.ui.clearTitle")}</DialogTitle>
-              <DialogDescription>
-                {" "}
-                {t("profile.ui.clearHint")}{" "}
-              </DialogDescription>
-            </DialogHeader>
-            <p className="backup-confirm-warning">
-              {" "}
-              {t("profile.ui.clearWarning")}{" "}
-            </p>
-            <DialogFooter>
-              <button
-                type="button"
-                onClick={() => setClearConfirmOpen(false)}
-                className="profile-button"
-              >
-                {" "}
-                {t("profile.ui.cancel")}{" "}
-              </button>
-              <button
-                type="button"
-                onClick={clearAllData}
-                disabled={isClearing}
-                className="profile-button backup-confirm-delete"
-              >
-                {" "}
-                {t("profile.ui.delete")}{" "}
-              </button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {clearDialog}
       </div>
     </div>
   );

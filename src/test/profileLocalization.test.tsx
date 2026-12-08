@@ -9,7 +9,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
 import Profile from "@/pages/Profile";
-import ProfileShell from "@/components/profile/ProfileShell";
+import AppShellV4 from "@/components/shell/AppShellV4";
 import { getLang, setLang } from "@/lib/i18n";
 import { profileDate, recordSummary } from "@/components/profile/profileModel";
 import type { Bet } from "@/types/betting";
@@ -19,7 +19,11 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { username: "locale-test", role: "user" } }),
 }));
 vi.mock("@/contexts/DataContext", () => ({
-  useData: () => ({ bets: [], isLoading: false }),
+  useData: () => ({
+    bets: [],
+    isLoading: false,
+    bankroll: { uah: { currentBank: 0 }, usd: { currentBank: 0 } },
+  }),
 }));
 vi.mock("@/hooks/useTheme", () => ({
   useTheme: () => ({ preference: "light", setTheme: vi.fn() }),
@@ -45,54 +49,31 @@ afterEach(() => {
 const show = () =>
   render(
     <MemoryRouter>
-      <ProfileShell username="locale-test" onLogout={() => {}}>
+      <AppShellV4 username="locale-test" onLogout={() => {}}>
         <Profile />
-      </ProfileShell>
+      </AppShellV4>
     </MemoryRouter>,
   );
 
-const pickLanguage = (name: string) => {
-  const trigger = screen.getByRole("combobox", { name: /Мова|Language/ });
-  fireEvent.keyDown(trigger, { key: "Enter" });
-  fireEvent.click(screen.getByRole("option", { name }));
-};
-
-it("switches the complete profile and navigation in place, including an existing validation error", async () => {
+it("profile v4 switches the app language from its settings and keeps the shell in step", () => {
   show();
-  const rate = screen.getByLabelText("Курс USD → UAH");
-  fireEvent.change(rate, { target: { value: "0" } });
-  fireEvent.blur(rate);
-  // the language picker is a Radix select now (not a native <select>): open it and pick English
-  pickLanguage("English");
-  expect(
-    screen.getByRole("heading", { name: "Your profile", level: 1 }),
-  ).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("combobox", { name: "Мова" }), {
+    target: { value: "en" },
+  });
+  expect(localStorage.getItem("matchiq_lang")).toBe("en");
   expect(
     screen.getByRole("navigation", { name: "Main navigation" }),
-  ).toHaveTextContent("Discipline");
-  expect(
-    screen.getByRole("heading", { name: "Recent activity" }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "Enter an exchange rate greater than zero.",
-  );
-  expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
-  expect(localStorage.getItem("matchiq_lang")).toBe("en");
-  fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
-  expect(toast.success).toHaveBeenCalledWith("Dark theme enabled");
-  pickLanguage("Українська");
-  expect(
-    screen.getByRole("heading", { name: "Ваш профіль", level: 1 }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "Введіть курс, більший за нуль.",
-  );
+  ).toHaveTextContent("Journal");
+  fireEvent.change(screen.getByRole("combobox", { name: "Мова" }), {
+    target: { value: "uk" },
+  });
+  expect(getLang()).toBe("uk");
 });
 
 it("localizes backup errors and confirmation dialogs without executing destructive actions", () => {
   setLang("en");
   show();
-  fireEvent.click(screen.getByRole("button", { name: "Data & backup" }));
+  fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
   expect(
     screen.getByRole("region", { name: "Local data overview" }),
   ).toHaveTextContent("KB");

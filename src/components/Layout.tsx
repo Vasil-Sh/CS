@@ -3,8 +3,9 @@ import { useLocation, useNavigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { logRender } from "@/lib/devLogger";
 import ScreenBanners from "@/components/ScreenBanners";
-import ProfileShell from "@/components/profile/ProfileShell";
+import AppShellV4 from "@/components/shell/AppShellV4";
 import { ensureAppFonts } from "@/lib/appFonts";
+import { useTimeReminder } from "@/components/profile/v4/useTimeReminder";
 
 ensureAppFonts();
 
@@ -15,6 +16,7 @@ export default function Layout() {
   const { user, isAuthenticated, logout } = useAuth();
   const username = user?.username ?? "";
   const [offline, setOffline] = useState(!navigator.onLine);
+  useTimeReminder(username);
 
   useEffect(() => {
     const goOffline = () => setOffline(true);
@@ -39,7 +41,7 @@ export default function Layout() {
   };
 
   return (
-    <ProfileShell username={username} onLogout={handleLogout}>
+    <AppShellV4 username={username} onLogout={handleLogout}>
       {offline && (
         <div
           role="status"
@@ -59,6 +61,6 @@ export default function Layout() {
         path={location.pathname}
         slot="bottom"
       />
-    </ProfileShell>
+    </AppShellV4>
   );
 }
