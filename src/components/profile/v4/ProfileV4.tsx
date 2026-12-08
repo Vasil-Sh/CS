@@ -28,6 +28,27 @@ import {
 } from "./profileV4Model";
 import { useProfileV4 } from "./useProfileV4";
 import { DeleteAccountDialog, MoneyMoveDialog } from "./ProfileV4Dialogs";
+import { TIMEZONES } from "./ProfileV4Sheets";
+import ProfileV4Phone from "./ProfileV4Phone";
+import ProfileV4Start from "./ProfileV4Start";
+import { useAppStore } from "@/stores/appStore";
+
+const PHONE_QUERY = "(max-width: 640px)";
+function useIsPhone() {
+  const [phone, setPhone] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !!window.matchMedia?.(PHONE_QUERY).matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.(PHONE_QUERY);
+    if (!mq) return;
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  return phone;
+}
 import "./ProfileV4.css";
 
 export interface ProfileV4Props {
@@ -48,16 +69,6 @@ export interface ProfileV4Props {
   onClear: () => void;
   onOpenBackups: () => void;
 }
-
-const TIMEZONES: [string, string][] = [
-  ["Europe/Kyiv", "Київ · UTC+2"],
-  ["Europe/Warsaw", "Варшава · UTC+1"],
-  ["Europe/Berlin", "Берлін · UTC+1"],
-  ["Europe/London", "Лондон · UTC+0"],
-  ["Europe/Lisbon", "Лісабон · UTC+0"],
-  ["America/New_York", "Нью-Йорк · UTC−5"],
-  ["Asia/Dubai", "Дубай · UTC+4"],
-];
 
 const PAUSES: [string, number][] = [
   ["Без паузи", 0],
@@ -223,8 +234,11 @@ const daysWord = (n: number) =>
       : "днів";
 
 export default function ProfileV4(p: ProfileV4Props) {
-  const { bets } = useData();
+  const { bets, isLoading } = useData();
   const v4 = useProfileV4(p.username);
+  const isPhone = useIsPhone();
+  const bankrollVersion = useAppStore((s) => s.bankrollVersion);
+  const bumpBankroll = useAppStore((s) => s.bumpBankroll);
   const { prefs, setPrefs, movements, maxStakePercent } = v4;
   const [moveOpen, setMoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -280,7 +294,8 @@ export default function ProfileV4(p: ProfileV4Props) {
       inPlay: inPlay(bets),
       at: bankAt(startUah, uahBets, movements),
     };
-  }, [bets, movements, p.username, today]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bankrollVersion: re-read the stored bank after it changes
+  }, [bets, movements, p.username, today, bankrollVersion]);
 
   const disc = useMemo(
     () => discipline(bets, bank.at, maxStakePercent, strategy, today),
@@ -371,6 +386,149 @@ export default function ProfileV4(p: ProfileV4Props) {
           text: ` — коеф. ${formatNumber(m.odds, 2)} поза стратегією`,
         },
   );
+
+  const dialogs = (
+    <>
+      <MoneyMoveDialog
+        open={moveOpen}
+        onOpenChange={setMoveOpen}
+        bank={bank.current}
+        inPlay={bank.inPlay}
+        profit={bank.stats.profit}
+        maxStakePercent={maxStakePercent}
+        prefs={prefs}
+        today={today}
+        onSave={(m) => {
+          v4.addMovement(m);
+          toast.success(
+            m.kind === "in"
+              ? `Відмічено: поклали ${money(m.amount)}`
+              : `Відмічено: зняли ${money(m.amount)}`,
+            {
+              description: `Банк тепер ${money(bank.current + (m.kind === "in" ? m.amount : -m.amount))}`,
+            },
+          );
+        }}
+      />
+      <DeleteAccountDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        records={bets.length}
+        publicUrl={publicUrl.replace(/^https?:\/\//, "")}
+        onExportCsv={exportCsv}
+      />
+    </>
+  );
+
+  const removeMovement = (m: (typeof movements)[number]) => {
+    v4.removeMovement(m.id);
+    toast("Рух коштів прибрано", {
+      action: {
+        label: "Скасувати",
+        onClick: () =>
+          v4.addMovement({
+            kind: m.kind,
+            amount: m.amount,
+            date: m.date,
+            note: m.note,
+          }),
+      },
+    });
+  };
+
+  // A new account: no records yet → «Перші кроки».
+  if (!isLoading && bets.length === 0) {
+    const data = BankrollService.getBankrollData(p.username);
+    const tg = UserDataService.getUserData<unknown[]>(
+      p.username,
+      "tg_groups",
+      [],
+    );
+    return (
+      <>
+        <ProfileV4Start
+          isPhone={isPhone}
+          username={p.username}
+          bankSet={
+            data && (data.initialBankUAH || data.initialBankUSD)
+              ? data.initialBankUAH
+              : null
+          }
+          tgConnected={Array.isArray(tg) && tg.length > 0}
+          prefs={prefs}
+          setPrefs={setPrefs}
+          maxStakePercent={maxStakePercent}
+          onMaxStake={v4.setMaxStake}
+          onSaveBank={async (amount, currency) => {
+            await BankrollService.setInitialBank(
+              p.username,
+              amount,
+              currency,
+              p.exchangeRate,
+            );
+            bumpBankroll();
+          }}
+          publicUrl={publicUrl}
+          language={p.language}
+          onLanguageChange={p.onLanguageChange}
+          exchangeRate={p.exchangeRate}
+          onExchangeRateChange={p.onExchangeRateChange}
+          onFetchRate={p.onFetchRate}
+          isFetchingRate={p.isFetchingRate}
+          onImport={p.onImport}
+          onDelete={() => setDeleteOpen(true)}
+        />
+        {dialogs}
+      </>
+    );
+  }
+
+  if (isPhone)
+    return (
+      <>
+        <ProfileV4Phone
+          vm={{
+            username: p.username,
+            language: p.language,
+            onLanguageChange: p.onLanguageChange,
+            exchangeRate: p.exchangeRate,
+            onFetchRate: p.onFetchRate,
+            isFetchingRate: p.isFetchingRate,
+            prefs,
+            setPrefs,
+            bank,
+            fromStart,
+            movements,
+            onRemoveMovement: removeMovement,
+            disc,
+            lost,
+            perDay: perDay || null,
+            tilt,
+            maxStakePercent,
+            maxStakeUah,
+            onMaxStake: v4.setMaxStake,
+            stakeNow,
+            pauseActive: !!pauseActive,
+            pauseChoice,
+            pauses: PAUSES,
+            supportUrl: SUPPORT_URL,
+            publicUrl,
+            copied,
+            onCopy: copyLink,
+            backupDays,
+            onBackup: p.onExport,
+            isExporting: p.isExporting,
+            onOpenBackups: p.onOpenBackups,
+            onExportCsv: exportCsv,
+            hasBets: bets.length > 0,
+            onMove: () => setMoveOpen(true),
+            onClear: p.onClear,
+            onDelete: () => setDeleteOpen(true),
+          }}
+        />
+        {dialogs}
+      </>
+    );
 
   return (
     <div className="mq4p">
@@ -1179,34 +1337,7 @@ export default function ProfileV4(p: ProfileV4Props) {
         Відповідальна гра: ліміти в Профілі.
       </p>
 
-      <MoneyMoveDialog
-        open={moveOpen}
-        onOpenChange={setMoveOpen}
-        bank={bank.current}
-        inPlay={bank.inPlay}
-        profit={bank.stats.profit}
-        maxStakePercent={maxStakePercent}
-        prefs={prefs}
-        today={today}
-        onSave={(m) => {
-          v4.addMovement(m);
-          toast.success(
-            m.kind === "in"
-              ? `Відмічено: поклали ${money(m.amount)}`
-              : `Відмічено: зняли ${money(m.amount)}`,
-            {
-              description: `Банк тепер ${money(bank.current + (m.kind === "in" ? m.amount : -m.amount))}`,
-            },
-          );
-        }}
-      />
-      <DeleteAccountDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        records={bets.length}
-        publicUrl={publicUrl.replace(/^https?:\/\//, "")}
-        onExportCsv={exportCsv}
-      />
+      {dialogs}
     </div>
   );
 }

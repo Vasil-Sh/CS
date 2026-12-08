@@ -57,7 +57,7 @@ export const DEFAULT_PREFS: ProfilePrefs = {
   timeReminder: false,
   timezone: "Europe/Kyiv",
   mainCurrency: "UAH",
-  publicProfile: true,
+  publicProfile: false,
   publicShowAmounts: false,
   publicPendingAfterFinish: true,
   publicDefaultGame: "all",

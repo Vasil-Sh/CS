@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useTheme } from "@/hooks/useTheme";
+import { useDocumentBackground } from "@/hooks/useDocumentBackground";
 import { getLang, onLangChange, type Lang } from "@/lib/i18n";
 import { useData } from "@/contexts/DataContext";
 // Page styles that every app screen used to get through the old shell.
@@ -252,6 +253,8 @@ export default function AppShellV4({
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { bets, bankroll } = useData();
+  const dark = DARK_V4.some((p) => pathname.startsWith(p));
+  useDocumentBackground(dark ? "#070c18" : null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accOpen, setAccOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -336,9 +339,7 @@ export default function AppShellV4({
   );
 
   return (
-    <div
-      className={`mq4s${DARK_V4.some((p) => pathname.startsWith(p)) ? " is-dark" : ""}`}
-    >
+    <div className={`mq4s${dark ? " is-dark" : ""}`}>
       <header className="mq4s-head">
         <Brand />
         <div className="mq4s-center">
