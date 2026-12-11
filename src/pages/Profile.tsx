@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { UserDataService } from "@/lib/userDataService";
 import { api } from "@/lib/apiClient";
 import ProfileV4 from "@/components/profile/v4/ProfileV4";
-import ProfileBackup from "@/components/profile/ProfileBackup";
+import ProfileV4Backup from "@/components/profile/v4/ProfileV4Backup";
 import "./Profile.css";
 import "@/components/profile/ProfileRedesign.css";
 import { useAuth } from "@/contexts/AuthContext";
@@ -414,39 +414,6 @@ export default function Profile() {
     reader.readAsText(file);
   };
 
-  const profileHeader = (
-    <header className="mqp-heading">
-      <div>
-        <p className="mqp-eyebrow">
-          <i aria-hidden="true" /> {t("profile.ui.personalSpace")}{" "}
-        </p>
-        <h1>
-          {activeTab === "backup"
-            ? t("profile.ui.backup")
-            : t("profile.ui.yourProfile")}
-        </h1>
-      </div>
-      <nav className="mqp-tabs" aria-label={t("profile.ui.sections")}>
-        <button
-          type="button"
-          aria-current={activeTab === "interface" ? "page" : undefined}
-          onClick={() => setActiveTab("interface")}
-        >
-          {" "}
-          {t("profile.ui.profile")}{" "}
-        </button>
-        <button
-          type="button"
-          aria-current={activeTab === "backup" ? "page" : undefined}
-          onClick={() => setActiveTab("backup")}
-        >
-          {" "}
-          {t("profile.ui.dataBackup")}{" "}
-        </button>
-      </nav>
-    </header>
-  );
-
   const clearDialog = (
     <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
       <DialogContent className="profile-studio-dialog backup-confirm-dialog">
@@ -513,23 +480,17 @@ export default function Profile() {
     );
 
   return (
-    <div className={`mqp-page profile-view-${activeTab}`}>
-      <div className="mqp-content" key={activeTab}>
-        {activeTab === "backup" && (
-          <ProfileBackup
-            header={profileHeader}
-            storageSize={storageSize}
-            lastBackupDate={lastBackupDate}
-            isExporting={isExporting}
-            isImporting={isImporting}
-            isClearing={isClearing}
-            onExport={exportFullBackup}
-            onImport={importFullBackup}
-            onClear={() => setClearConfirmOpen(true)}
-          />
-        )}
-        {clearDialog}
-      </div>
-    </div>
+    <ProfileV4Backup
+      username={username}
+      storageSize={storageSize}
+      lastBackupDate={lastBackupDate}
+      isExporting={isExporting}
+      isImporting={isImporting}
+      isClearing={isClearing}
+      onExport={exportFullBackup}
+      onImport={importFullBackup}
+      onClear={clearAllData}
+      onBack={() => setActiveTab("interface")}
+    />
   );
 }

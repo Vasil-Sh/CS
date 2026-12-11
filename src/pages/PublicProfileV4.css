@@ -978,22 +978,45 @@
   .pp4-id p {
     font-size: 12px;
   }
+  .pp4-id {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .pp4-id h1 {
+    font-size: 30px;
+    word-break: break-all;
+  }
+  /* Поділитися — кругла кнопка поруч з іменем */
   .pp4-share {
-    width: 100%;
+    width: 40px;
+    padding: 0;
     justify-content: center;
+    font-size: 0;
+    gap: 0;
+    border: 0;
+  }
+  .pp4-share-i {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+    border: 1px solid #ffffff26;
+    background: transparent;
   }
   .pp4-tools {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 0 16px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  .pp4-tools::-webkit-scrollbar {
-    display: none;
+  .pp4-seg.is-light {
+    width: 100%;
   }
-  .pp4-tools > * {
-    flex: none;
+  .pp4-seg.is-light button {
+    flex: 1;
+  }
+  .pp4-select {
+    flex: 1;
+  }
+  .pp4-select select {
+    width: 100%;
   }
   .pp4-small {
     margin-left: 0;
@@ -1027,8 +1050,44 @@
     display: none;
   }
   .pp4-bets {
-    padding: 62px 12px 16px;
+    padding: 16px 12px;
     border-radius: 24px;
+  }
+  /* На телефоні вкладки — звичайний ряд у картці, без «вирізу» */
+  .pp4-notch {
+    position: static;
+    transform: none;
+    order: 2;
+    display: flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: #f1f2f5;
+  }
+  .pp4-notch::before,
+  .pp4-notch::after {
+    display: none;
+  }
+  .pp4-notch button {
+    flex: 1;
+    justify-content: center;
+    height: 34px;
+    border: 0;
+    background: transparent;
+    color: #3a3f4b;
+  }
+  .pp4-notch button i {
+    background: #e3e6eb;
+  }
+  .pp4-notch button.is-on i {
+    background: #ffffff33;
+  }
+  .pp4-bets-h {
+    order: 1;
+  }
+  .pp4-rows,
+  .pp4-empty,
+  .pp4-bets-f {
+    order: 3;
   }
   .pp4-row {
     grid-template-columns: 52px minmax(0, 1fr) auto;

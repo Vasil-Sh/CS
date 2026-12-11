@@ -25,6 +25,8 @@ interface Props {
   onFetchRate: () => void;
   isFetchingRate: boolean;
   onImport: (file: File) => void;
+  /** Екран «Бекап» (Мобільна · бекап / Профіль v4 · екран «Бекап»). */
+  onOpenBackups?: () => void;
   onDelete: () => void;
 }
 
@@ -410,7 +412,11 @@ export default function ProfileV4Start(p: Props) {
   );
 
   const pub = (
-    <section className="mq4p-card mq4e-pub" aria-label="Публічний профіль">
+    <section
+      id="public"
+      className="mq4p-card mq4e-pub"
+      aria-label="Публічний профіль"
+    >
       <header className="mq4p-card-head">
         <span className="mq4p-ico" aria-hidden="true">
           ◉
@@ -487,7 +493,9 @@ export default function ProfileV4Start(p: Props) {
       <button
         type="button"
         className="mq4e-restore"
-        onClick={() => fileRef.current?.click()}
+        onClick={() =>
+          p.onOpenBackups ? p.onOpenBackups() : fileRef.current?.click()
+        }
       >
         <span>
           <b>

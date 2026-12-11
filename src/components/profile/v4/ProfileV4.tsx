@@ -443,6 +443,7 @@ export default function ProfileV4(p: ProfileV4Props) {
       <>
         <ProfileV4Start
           isPhone={isPhone}
+          onOpenBackups={p.onOpenBackups}
           username={p.username}
           bankSet={
             data && (data.initialBankUAH || data.initialBankUSD)
@@ -1125,6 +1126,7 @@ export default function ProfileV4(p: ProfileV4Props) {
       <div className="mq4p-grid mq4p-grid-2b">
         {/* ── Публічний профіль ── */}
         <Card
+          id="public"
           title="Публічний профіль"
           icon="◉"
           aside={

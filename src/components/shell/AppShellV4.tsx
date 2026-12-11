@@ -3,6 +3,7 @@
 // (макет: «Профіль v4 · Main» хедер, «Меню акаунта і вихід», «Мобільна · меню відкрите»)
 // ═══════════════════════════════════════════
 
+import UserAvatar from "@/components/UserAvatar";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -282,7 +283,13 @@ export default function AppShellV4({
     };
   }, [accOpen]);
 
-  const initial = (username || "?").slice(0, 1).toUpperCase();
+  const telegram = (() => {
+    try {
+      return localStorage.getItem("telegram") || "";
+    } catch {
+      return "";
+    }
+  })();
   const today = new Date().toISOString().slice(0, 10);
   const todayProfit = useMemo(
     () =>
@@ -398,14 +405,22 @@ export default function AppShellV4({
             aria-label="Меню облікового запису"
             onClick={() => setAccOpen((v) => !v)}
           >
-            <span className="mq4s-ava">{initial}</span>
+            <UserAvatar
+              username={username}
+              telegram={telegram}
+              className="mq4s-ava"
+            />
             <span className="mq4s-acc-name">@{username}</span>
             <Icon k="chev" size={12} />
           </button>
           {accOpen && (
             <div className="mq4s-drop" role="menu">
               <div className="mq4s-drop-user">
-                <span className="mq4s-ava is-dark">{initial}</span>
+                <UserAvatar
+                  username={username}
+                  telegram={telegram}
+                  className="mq4s-ava is-dark"
+                />
                 <span>
                   <b>@{username}</b>
                   <span className="mq4s-dim">matchiq · /user/{username}</span>
@@ -501,7 +516,11 @@ export default function AppShellV4({
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
         <DialogContent className="mq4s-panel" hideCloseButton>
           <div className="mq4s-panel-user">
-            <span className="mq4s-ava is-dark">{initial}</span>
+            <UserAvatar
+              username={username}
+              telegram={telegram}
+              className="mq4s-ava is-dark"
+            />
             <span>
               <DialogTitle>@{username}</DialogTitle>
               <DialogDescription className="mq4s-dim">

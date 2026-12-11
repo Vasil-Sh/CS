@@ -600,6 +600,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
 
       {/* ── Публічний профіль ── */}
       <Card
+        id="public"
         title="Публічний профіль"
         icon="◉"
         aside={
