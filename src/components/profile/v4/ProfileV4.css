@@ -2538,3 +2538,20 @@ i.mq4p-dot.is-yellow {
   background: #ff8a7a1f;
   color: var(--red);
 }
+.mq4m-tile-btn {
+  border: 0;
+  color: #fff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+}
+.mq4m-tile-l {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mq4m-tile-l svg {
+  color: #8fb0ff;
+}

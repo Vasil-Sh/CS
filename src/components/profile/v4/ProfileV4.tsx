@@ -438,9 +438,18 @@ export default function ProfileV4(p: ProfileV4Props) {
     });
   };
 
-  // A new account: no records yet → «Перші кроки».
-  if (!isLoading && bets.length === 0) {
-    const data = BankrollService.getBankrollData(p.username);
+  // A new account: «Перші кроки», доки не задано стартовий банк і ліміти.
+  // Щойно обидва кроки готові — звичайний профіль, навіть без записів.
+  const startData =
+    !isLoading && bets.length === 0
+      ? BankrollService.getBankrollData(p.username)
+      : null;
+  const setupDone =
+    !!startData &&
+    !!(startData.initialBankUAH || startData.initialBankUSD) &&
+    !!prefs.dailyLossLimit;
+  if (!isLoading && bets.length === 0 && !setupDone) {
+    const data = startData;
     return (
       <>
         <ProfileV4Start
