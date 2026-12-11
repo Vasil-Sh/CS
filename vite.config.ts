@@ -57,6 +57,7 @@ export default defineConfig(({ mode }) => ({
               globIgnores: [
                 "assets/{analytics,goals,profile,records,strategies,telegram,share-poster,public-profile,matches}/**",
                 "assets/*.png",
+                "splash/**",
               ],
               runtimeCaching: [
                 {

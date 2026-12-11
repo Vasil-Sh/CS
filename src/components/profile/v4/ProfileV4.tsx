@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProfileIcon } from "./profileIcons";
 import SubscriptionCard from "./SubscriptionCard";
-import { Link, useLocation } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useData } from "@/contexts/DataContext";
 import { BankrollService } from "@/lib/bankrollService";
@@ -9,6 +9,7 @@ import { UserDataService } from "@/lib/userDataService";
 import type { Lang } from "@/lib/i18n";
 import type { CS2Strategy } from "@/types/strategy";
 import {
+  dayDetails,
   bankAt,
   bankSeries,
   betDay,
@@ -33,6 +34,7 @@ import {
   DeleteAccountDialog,
   MoneyMoveDialog,
   BankDialog,
+  BankDaySheet,
   MoneyMoveSheet,
 } from "./ProfileV4Dialogs";
 import { TIMEZONES } from "./ProfileV4Sheets";
@@ -244,11 +246,13 @@ export default function ProfileV4(p: ProfileV4Props) {
   const { bets, isLoading } = useData();
   const v4 = useProfileV4(p.username);
   const isPhone = useIsPhone();
+  const navigate = useNavigate();
   const bankrollVersion = useAppStore((s) => s.bankrollVersion);
   const bumpBankroll = useAppStore((s) => s.bumpBankroll);
   const { prefs, setPrefs, movements, maxStakePercent } = v4;
   const [moveOpen, setMoveOpen] = useState(false);
   const [bankEdit, setBankEdit] = useState<"UAH" | "USD" | null>(null);
+  const [barSel, setBarSel] = useState<number | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rateDraft, setRateDraft] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -395,8 +399,21 @@ export default function ProfileV4(p: ProfileV4Props) {
         },
   );
 
+  const selPoint = barSel != null ? bank.series[barSel] || null : null;
   const dialogs = (
     <>
+      <BankDaySheet
+        point={selPoint}
+        prevBank={
+          barSel != null && barSel > 0 ? bank.series[barSel - 1].bank : null
+        }
+        details={selPoint ? dayDetails(bets, movements, selPoint.day) : null}
+        onOpenChange={(o) => !o && setBarSel(null)}
+        onJournal={() => {
+          setBarSel(null);
+          navigate("/app/my-bets?tab=records");
+        }}
+      />
       <BankDialog
         open={bankEdit != null}
         onOpenChange={(o) => !o && setBankEdit(null)}
@@ -596,6 +613,8 @@ export default function ProfileV4(p: ProfileV4Props) {
             hasBets: bets.length > 0,
             onMove: () => setMoveOpen(true),
             onUsd: () => setBankEdit("USD"),
+            onBar: (i: number) => setBarSel(i),
+            barSel,
             onUah: () => setBankEdit("UAH"),
             onRate: p.onExchangeRateChange,
             onClear: p.onClear,
@@ -759,8 +778,11 @@ export default function ProfileV4(p: ProfileV4Props) {
                           ? pt.label
                           : ""}
                   </span>
-                  <span
-                    className={`mq4p-bar is-${pt.kind}`}
+                  <button
+                    type="button"
+                    aria-label={`${shortDay(pt.day)}: ${money(pt.bank)}`}
+                    onClick={() => setBarSel(i)}
+                    className={`mq4p-bar is-${pt.kind}${barSel === i ? " is-sel" : ""}`}
                     style={{
                       height: `${Math.max(4, (pt.bank / maxBar) * 64)}px`,
                       animationDelay: `${i * 40}ms`,

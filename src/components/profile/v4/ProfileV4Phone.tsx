@@ -199,6 +199,8 @@ export interface PhoneVM {
   onMove: () => void;
   onUsd: () => void;
   onUah: () => void;
+  onBar: (i: number) => void;
+  barSel: number | null;
   onRate: (v: number) => void;
   onClear: () => void;
   onDelete: () => void;
@@ -531,8 +533,11 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
                 </span>
               ) : (
                 <span className="mq4p-bar-col" key={`${pt.day}-${i}`}>
-                  <span
-                    className={`mq4p-bar is-${pt.kind}`}
+                  <button
+                    type="button"
+                    aria-label={`${shortDay(pt.day)}: ${money(pt.bank)}`}
+                    onClick={() => vm.onBar(i)}
+                    className={`mq4p-bar is-${pt.kind}${vm.barSel === i ? " is-sel" : ""}`}
                     style={{
                       height: `${Math.max(4, (pt.bank / maxBar) * 48)}px`,
                       animationDelay: `${i * 40}ms`,

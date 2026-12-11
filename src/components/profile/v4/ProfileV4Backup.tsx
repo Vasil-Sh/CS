@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -70,21 +71,11 @@ export default function ProfileV4Backup(p: Props) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
-  const [typed, setTyped] = useState("");
   const [drag, setDrag] = useState(false);
   useLayoutEffect(enterSubscreen, []);
 
-  const counts = useMemo(() => {
-    const list = <T,>(key: string) =>
-      UserDataService.getUserData<T[]>(p.username, key, []) || [];
-    return {
-      bets: bets.length,
-      moves: list(MOVEMENTS_KEY).length,
-      strategies: list("strategies_data").length,
-      goals: list("goals").length,
-      risky: readCount("admin_risky_teams"),
-    };
-  }, [p.username, bets.length]);
+  const chips = useDataChips(p.username);
+  const counts = { bets: bets.length };
 
   const days = p.lastBackupDate
     ? Math.max(
@@ -100,16 +91,6 @@ export default function ProfileV4Backup(p: Props) {
       ).length
     : bets.length;
   const today = new Date().toISOString().slice(0, 10);
-
-  const chips: [string, number | true][] = [
-    ["Записи", counts.bets],
-    ["Банк і рух коштів", counts.moves],
-    ["Ліміти", true],
-    ["Стратегії", counts.strategies],
-    ["Цілі", counts.goals],
-    ["Ризиковані команди", counts.risky],
-    ["Налаштування", true],
-  ];
 
   function pick(file: File | undefined) {
     if (!file) return;
@@ -372,7 +353,6 @@ export default function ProfileV4Backup(p: Props) {
             type="button"
             className="mq4p-btn is-danger"
             onClick={() => {
-              setTyped("");
               setClearOpen(true);
             }}
             disabled={p.isClearing}
@@ -487,79 +467,120 @@ export default function ProfileV4Backup(p: Props) {
         </SwipeSheet>
       </Dialog>
 
-      {/* ── Шторка: очистити ── */}
-      <Dialog open={clearOpen} onOpenChange={setClearOpen}>
-        <SwipeSheet
-          className="mq4p-dialog mq4b-dlg"
-          onClose={() => setClearOpen(false)}
-        >
-          <div className="mq4b-dlg-head">
-            <span className="mq4b-dlg-ico is-red" aria-hidden="true">
-              ⌫
-            </span>
-            <button
-              type="button"
-              className="mq4p-round"
-              aria-label="Закрити"
-              onClick={() => setClearOpen(false)}
-            >
-              ✕
-            </button>
-          </div>
-          <span className="mq4b-step is-red">Небезпечна дія</span>
-          <DialogTitle>Очистити всі дані?</DialogTitle>
-          <DialogDescription>
-            Цю дію неможливо скасувати. Акаунт і налаштування залишаться.
-          </DialogDescription>
-          <ul className="mq4b-chips is-red">
-            {chips
-              .filter(([l]) => l !== "Налаштування")
-              .map(([l, v]) => (
-                <li key={l}>
-                  {l}
-                  {v !== true && ` · ${v}`}
-                </li>
-              ))}
-          </ul>
-          <label className="mq4b-type">
-            <span>
-              Введіть <b>ВИДАЛИТИ</b>
-            </span>
-            <input
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder="ВИДАЛИТИ"
-              autoComplete="off"
-              autoCapitalize="characters"
-            />
-          </label>
-          <button type="button" className="mq4b-link" onClick={p.onExport}>
-            Спершу зберегти бекап →
-          </button>
-          <div className="mq4b-row">
-            <button
-              type="button"
-              className="mq4p-btn is-outline"
-              onClick={() => setClearOpen(false)}
-            >
-              Скасувати
-            </button>
-            <button
-              type="button"
-              className="mq4p-btn mq4b-del"
-              disabled={
-                typed.trim().toUpperCase() !== "ВИДАЛИТИ" || p.isClearing
-              }
-              onClick={() => {
-                setClearOpen(false);
-                p.onClear();
-              }}
-            >
-              Видалити все
-            </button>
-          </div>
-        </SwipeSheet>
-      </Dialog>
+      <ClearDataSheet
+        open={clearOpen}
+        onOpenChange={setClearOpen}
+        username={p.username}
+        isClearing={p.isClearing}
+        onClear={p.onClear}
+        onExport={p.onExport}
+      />
     </div>
+  );
+}
+
+/** Що є в даних цього браузера — для «Що потрапить у файл» і «Очистити всі дані?». */
+export function useDataChips(username: string): [string, number | true][] {
+  const { bets } = useData();
+  return useMemo(() => {
+    const list = <T,>(key: string) =>
+      UserDataService.getUserData<T[]>(username, key, []) || [];
+    return [
+      ["Записи", bets.length],
+      ["Банк і рух коштів", list(MOVEMENTS_KEY).length],
+      ["Ліміти", true],
+      ["Стратегії", list("strategies_data").length],
+      ["Цілі", list("goals").length],
+      ["Ризиковані команди", readCount("admin_risky_teams")],
+      ["Налаштування", true],
+    ];
+  }, [username, bets.length]);
+}
+
+/** «Очистити всі дані?» — макет «Мобільна · очистити дані»: ввести ВИДАЛИТИ. */
+export function ClearDataSheet(p: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  username: string;
+  isClearing: boolean;
+  onClear: () => void;
+  onExport: () => void;
+}) {
+  const chips = useDataChips(p.username);
+  const [typed, setTyped] = useState("");
+  useEffect(() => {
+    if (p.open) setTyped("");
+  }, [p.open]);
+  return (
+    <Dialog open={p.open} onOpenChange={p.onOpenChange}>
+      <SwipeSheet
+        className="mq4p-dialog mq4b-dlg"
+        onClose={() => p.onOpenChange(false)}
+      >
+        <div className="mq4b-dlg-head">
+          <span className="mq4b-dlg-ico is-red" aria-hidden="true">
+            ⌫
+          </span>
+          <button
+            type="button"
+            className="mq4p-round"
+            aria-label="Закрити"
+            onClick={() => p.onOpenChange(false)}
+          >
+            ✕
+          </button>
+        </div>
+        <span className="mq4b-step is-red">Небезпечна дія</span>
+        <DialogTitle>Очистити всі дані?</DialogTitle>
+        <DialogDescription>
+          Цю дію неможливо скасувати. Акаунт і налаштування залишаться.
+        </DialogDescription>
+        <ul className="mq4b-chips is-red">
+          {chips
+            .filter(([l]) => l !== "Налаштування")
+            .map(([l, v]) => (
+              <li key={l}>
+                {l}
+                {v !== true && ` · ${v}`}
+              </li>
+            ))}
+        </ul>
+        <label className="mq4b-type">
+          <span>
+            Введіть <b>ВИДАЛИТИ</b>
+          </span>
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder="ВИДАЛИТИ"
+            autoComplete="off"
+            autoCapitalize="characters"
+          />
+        </label>
+        <button type="button" className="mq4b-link" onClick={p.onExport}>
+          Спершу зберегти бекап →
+        </button>
+        <div className="mq4b-row">
+          <button
+            type="button"
+            className="mq4p-btn is-outline"
+            onClick={() => p.onOpenChange(false)}
+          >
+            Скасувати
+          </button>
+          <button
+            type="button"
+            className="mq4p-btn mq4b-del"
+            disabled={typed.trim().toUpperCase() !== "ВИДАЛИТИ" || p.isClearing}
+            onClick={() => {
+              p.onOpenChange(false);
+              p.onClear();
+            }}
+          >
+            Видалити все
+          </button>
+        </div>
+      </SwipeSheet>
+    </Dialog>
   );
 }

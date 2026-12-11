@@ -21,12 +21,13 @@ export function useDocumentBackground(color: string | null) {
     return () => {
       users -= 1;
       // Let the next dark screen (mounting in the same commit) keep the background.
-      queueMicrotask(() => {
+      // a short delay: a lazy screen may take a moment to mount its own background
+      window.setTimeout(() => {
         if (users > 0) return;
         html.style.backgroundColor = "";
         body.style.backgroundColor = "";
         body.classList.remove("mq-dark-bg");
-      });
+      }, 250);
     };
   }, [color]);
 }

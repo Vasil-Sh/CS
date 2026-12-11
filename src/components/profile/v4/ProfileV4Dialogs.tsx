@@ -10,7 +10,11 @@ import {
   defaultStake,
   formatNumber,
   money,
+  signedMoney,
+  signedMovement,
   type BankMovement,
+  type BankPoint,
+  type DayDetails,
   type ProfilePrefs,
 } from "./profileV4Model";
 
@@ -292,10 +296,10 @@ export function DeleteAccountDialog(p: DeleteProps) {
             Експорт CSV
           </button>
         </div>
-        <div className="mq4p-dlg-foot">
+        <div className="mq4p-dlg-foot mq4p-del-foot">
           <DialogClose className="mq4p-btn is-outline">Закрити</DialogClose>
           <a
-            className="mq4p-btn is-danger"
+            className="mq4p-btn mq4p-del-go"
             href="https://t.me/cs2beet"
             target="_blank"
             rel="noreferrer"
@@ -527,6 +531,106 @@ export function MoneyMoveSheet(p: {
           {amount > 0
             ? `${kind === "in" ? "+" : "−"}${money(amount, cur)}`
             : ""}
+        </button>
+      </SwipeSheet>
+    </Dialog>
+  );
+}
+
+/** Стовпчик «Банк у часі»: що було в цей день (як деталі місяця в адмінці). */
+export function BankDaySheet(p: {
+  point: BankPoint | null;
+  prevBank: number | null;
+  details: DayDetails | null;
+  onOpenChange: (open: boolean) => void;
+  onJournal: () => void;
+}) {
+  const pt = p.point;
+  const d = p.details;
+  const change = pt && p.prevBank != null ? pt.bank - p.prevBank : null;
+  const moved = d ? d.moves.reduce((s, m) => s + signedMovement(m), 0) : 0;
+  const title = pt
+    ? new Date(`${pt.day}T12:00:00`).toLocaleDateString("uk-UA", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "";
+  const tone = (v: number) => (v > 0 ? "is-green" : v < 0 ? "is-red" : "");
+  return (
+    <Dialog open={!!pt} onOpenChange={p.onOpenChange}>
+      <SwipeSheet
+        className="mq4p-dialog mq4day"
+        onClose={() => p.onOpenChange(false)}
+      >
+        <div className="mq4day-head">
+          <span>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>
+              {pt?.kind === "start"
+                ? "Стартовий банк — від нього рахується ROI"
+                : pt?.kind === "now"
+                  ? "Банк зараз"
+                  : "Банк на кінець дня"}
+            </DialogDescription>
+          </span>
+          <DialogClose className="mq4p-round" aria-label="Закрити">
+            ✕
+          </DialogClose>
+        </div>
+        {pt && (
+          <dl className="mq4day-rows">
+            <div>
+              <dt>Банк</dt>
+              <dd>{money(pt.bank)}</dd>
+            </div>
+            {change != null && (
+              <div>
+                <dt>Зміна за день</dt>
+                <dd className={tone(change)}>
+                  {change === 0 ? "без змін" : signedMoney(change)}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Записи</dt>
+              <dd>
+                {d && d.records ? (
+                  <>
+                    <span className={tone(d.profit)}>
+                      {signedMoney(d.profit)}
+                    </span>
+                    <small>
+                      {" "}
+                      · {d.records}{" "}
+                      {d.records === 1
+                        ? "запис"
+                        : d.records < 5
+                          ? "записи"
+                          : "записів"}
+                      {d.wins || d.losses ? ` · ${d.wins}В ${d.losses}П` : ""}
+                      {d.pending ? ` · ${d.pending} очікує` : ""}
+                    </small>
+                  </>
+                ) : (
+                  <small>немає</small>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Рух коштів</dt>
+              <dd className={tone(moved)}>
+                {moved ? signedMoney(moved) : <small>не було</small>}
+              </dd>
+            </div>
+          </dl>
+        )}
+        <button
+          type="button"
+          className="mq4p-btn mq4day-go"
+          onClick={p.onJournal}
+        >
+          Відкрити журнал
         </button>
       </SwipeSheet>
     </Dialog>

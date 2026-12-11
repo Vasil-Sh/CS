@@ -433,3 +433,19 @@ html {
     max-height: calc(100dvh - var(--kb, 0px) - 12px) !important;
   }
 }
+/* Під шторкою, коли відкрита клавіатура, — той самий фон до самої клавіатури (без прозорої щілини) */
+@media (max-width: 640px) {
+  [data-kb].mq4p-dialog,
+  [data-kb].mq4m-sheet {
+    box-shadow:
+      0 220px 0 0 #191e2a,
+      0 440px 0 0 #191e2a,
+      0 660px 0 0 #191e2a !important;
+  }
+  [data-kb].mq4s-confirm {
+    box-shadow:
+      0 220px 0 0 #fff,
+      0 440px 0 0 #fff,
+      0 660px 0 0 #fff !important;
+  }
+}
