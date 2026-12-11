@@ -1,19 +1,13 @@
 import { pt, profileLocale } from "@/lib/profileTranslations";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { UserDataService } from "@/lib/userDataService";
 import { api } from "@/lib/apiClient";
 import ProfileV4 from "@/components/profile/v4/ProfileV4";
-import ProfileV4Backup from "@/components/profile/v4/ProfileV4Backup";
+import ProfileV4Backup, {
+  ClearDataSheet,
+} from "@/components/profile/v4/ProfileV4Backup";
 import {
   backFromSubscreen,
   openSubscreen,
@@ -418,40 +412,6 @@ export default function Profile() {
     reader.readAsText(file);
   };
 
-  const clearDialog = (
-    <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
-      <DialogContent className="profile-studio-dialog backup-confirm-dialog">
-        <DialogHeader>
-          <DialogTitle>{t("profile.ui.clearTitle")}</DialogTitle>
-          <DialogDescription> {t("profile.ui.clearHint")} </DialogDescription>
-        </DialogHeader>
-        <p className="backup-confirm-warning">
-          {" "}
-          {t("profile.ui.clearWarning")}{" "}
-        </p>
-        <DialogFooter>
-          <button
-            type="button"
-            onClick={() => setClearConfirmOpen(false)}
-            className="profile-button"
-          >
-            {" "}
-            {t("profile.ui.cancel")}{" "}
-          </button>
-          <button
-            type="button"
-            onClick={clearAllData}
-            disabled={isClearing}
-            className="profile-button backup-confirm-delete"
-          >
-            {" "}
-            {t("profile.ui.delete")}{" "}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-
   if (activeTab !== "backup")
     return (
       <>
@@ -482,7 +442,14 @@ export default function Profile() {
             setActiveTab("backup");
           }}
         />
-        {clearDialog}
+        <ClearDataSheet
+          open={clearConfirmOpen}
+          onOpenChange={setClearConfirmOpen}
+          username={username}
+          isClearing={isClearing}
+          onClear={clearAllData}
+          onExport={exportFullBackup}
+        />
       </>
     );
 

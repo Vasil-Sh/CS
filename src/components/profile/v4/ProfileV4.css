@@ -2821,3 +2821,24 @@ i.mq4p-dot.is-yellow {
 .mq-back .mq4p-disc span {
   animation: none !important;
 }
+
+/* Видалити акаунт: головна дія — червона, на телефоні кнопки на всю ширину */
+.mq4p-del-go {
+  background: #e5533f;
+  color: #fff;
+  text-decoration: none !important;
+}
+@media (max-width: 640px) {
+  .mq4p-dialog .mq4p-dlg-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    border-top: 0;
+    padding-top: 2px;
+  }
+  .mq4p-dialog .mq4p-dlg-foot .mq4p-btn {
+    width: 100%;
+    height: 50px;
+    font-size: 14px;
+  }
+}

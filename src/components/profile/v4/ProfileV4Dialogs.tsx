@@ -292,10 +292,10 @@ export function DeleteAccountDialog(p: DeleteProps) {
             Експорт CSV
           </button>
         </div>
-        <div className="mq4p-dlg-foot">
+        <div className="mq4p-dlg-foot mq4p-del-foot">
           <DialogClose className="mq4p-btn is-outline">Закрити</DialogClose>
           <a
-            className="mq4p-btn is-danger"
+            className="mq4p-btn mq4p-del-go"
             href="https://t.me/cs2beet"
             target="_blank"
             rel="noreferrer"
