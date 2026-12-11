@@ -1,4 +1,5 @@
 import { activeRecordPause } from "@/components/profile/v4/profileV4Model";
+import { setBetSource } from "@/components/telegram/v4/tgModel";
 import {
   useState,
   useEffect,
@@ -207,6 +208,8 @@ export function useBettingForm({
 
   // ── State ──
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** «Джерело»: id of a Telegram group, "own" (власний аналіз) or "". */
+  const [source, setSource] = useState("");
   const [isParsingMatch, setIsParsingMatch] = useState(false);
   const [primaryStrategy, setPrimaryStrategy] = useState<CS2Strategy | null>(
     null,
@@ -633,6 +636,7 @@ export function useBettingForm({
   // ── Handlers ──
   const clearForm = () => {
     setFormData(getDefaultFormData(primaryStrategy?.name));
+    setSource("");
     setExpressEvents([]);
     setStrategyViolations([]);
     setIsPrefilled(false);
@@ -912,6 +916,8 @@ export function useBettingForm({
             : undefined,
       };
       const localFallback = (apiId?: string | number) => {
+        const savedId = apiId ?? `local_${crypto.randomUUID()}`;
+        if (source) setBetSource(currentUser, String(savedId), source);
         const freshBets = UserDataService.getUserData<BetRecord[]>(
           currentUser,
           "mybets_data",
@@ -920,7 +926,7 @@ export function useBettingForm({
         UserDataService.setUserDataSync(currentUser, "mybets_data", [
           {
             ...record,
-            id: apiId ?? `local_${crypto.randomUUID()}`,
+            id: savedId,
             riskyTeams: record.riskyTeams.map((t) => t.name),
           } as unknown as BetRecord,
           ...freshBets,
@@ -974,6 +980,7 @@ export function useBettingForm({
         );
       else toast.success("Запис успішно створено!");
       setFormData(getDefaultFormData(primaryStrategy?.name));
+      setSource("");
       setExpressEvents([]);
       setStrategyViolations([]);
       setIsPrefilled(false);
@@ -1223,6 +1230,9 @@ export function useBettingForm({
     isValuePositive,
     isHighConfidence,
     tiltBlock,
+    source,
+    setSource,
+    currentUser,
     // Handlers
     clearForm,
     getLastStakeForGoal,

@@ -1,0 +1,376 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { useData } from "@/contexts/DataContext";
+import { api } from "@/lib/apiClient";
+import { UserDataService } from "@/lib/userDataService";
+import type { Bet } from "@/types/betting";
+import {
+  gamesOf,
+  handleOf,
+  readSources,
+  readTrust,
+  reliability,
+  statsOf,
+  writeTrust,
+  type GameKey,
+  type SetStats,
+  type TgGroup,
+  type Trust,
+} from "./tgModel";
+
+/** Old «Telegram» screen kept its own bets per group. */
+interface LegacyBet {
+  id: string;
+  groupId: string;
+  date: string;
+  match: string;
+  betType: string;
+  odds: number;
+  amount: number;
+  result: "Win" | "Loss" | "Pending";
+  profit: number;
+  createdAt?: number;
+}
+
+export interface VerifiedChannel {
+  handle: string;
+  title: string | null;
+  subscribers: number | null;
+  settled: number;
+  winrate: number | null;
+  roi: number | null;
+}
+export interface TgPromo {
+  id: string;
+  name: string;
+  handle: string;
+  subscribers: number | null;
+  description: string;
+  placement: string;
+  game: string;
+  url: string;
+}
+
+export interface GroupView {
+  group: TgGroup;
+  key: string;
+  handle: string;
+  games: GameKey[];
+  trust: Trust | null;
+  stats: SetStats;
+  bets: Bet[];
+  channel: VerifiedChannel | null;
+}
+
+export interface GroupForm {
+  name: string;
+  link: string;
+  games: GameKey[];
+  comment: string;
+  privateGroup: boolean;
+}
+
+export const groupKey = (g: TgGroup) => g._backendId || g.id;
+const gameText = (games: GameKey[]) =>
+  games.map((g) => (g === "cs2" ? "CS2" : "Dota 2")).join(", ");
+
+export function useTelegramV4() {
+  const { user } = useAuth();
+  const username = user?.username || "";
+  const { bets, deleteBet } = useData();
+
+  const [groups, setGroups] = useState<TgGroup[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [legacy, setLegacy] = useState<LegacyBet[]>([]);
+  const [trust, setTrustMap] = useState<Record<string, Trust>>({});
+  const [sources, setSourcesMap] = useState<Record<string, string>>({});
+  const [verified, setVerified] = useState<VerifiedChannel[]>([]);
+  const [promos, setPromos] = useState<TgPromo[]>([]);
+  const groupsRef = useRef(groups);
+  groupsRef.current = groups;
+
+  const persist = useCallback(
+    (next: TgGroup[]) => {
+      setGroups(next);
+      if (username)
+        UserDataService.setUserDataSync(username, "tg_groups", next);
+    },
+    [username],
+  );
+
+  // Groups: server first, device copy as a fallback (same as the old screen).
+  useEffect(() => {
+    if (!username) return;
+    let alive = true;
+    const local = UserDataService.getUserData<TgGroup[]>(
+      username,
+      "tg_groups",
+      [],
+    );
+    setLegacy(
+      UserDataService.getUserData<LegacyBet[]>(username, "tg_bets", []),
+    );
+    setTrustMap(readTrust(username));
+    setSourcesMap(readSources(username));
+    api
+      .get<TgGroup[]>("/telegram-groups")
+      .then(async (remote) => {
+        if (!alive) return;
+        if (Array.isArray(remote) && remote.length) {
+          persist(remote);
+          return;
+        }
+        persist(local);
+        const seeded: TgGroup[] = [];
+        for (const g of local) {
+          try {
+            const b = await api.post<{ id: string }>("/telegram-groups", {
+              name: g.name,
+              link: g.link || "",
+              hasChannel: g.hasChannel,
+              comment: g.comment || "",
+              game: g.game || "",
+            });
+            seeded.push({ ...g, _backendId: b.id });
+          } catch {
+            seeded.push(g);
+          }
+        }
+        if (alive && seeded.some((g) => g._backendId)) persist(seeded);
+      })
+      .catch(() => alive && persist(local))
+      .finally(() => alive && setLoaded(true));
+    // Account copy of trust & sources (another device may have set them).
+    UserDataService.fetchUserPrefs()
+      .then((res) => {
+        if (!alive) return;
+        const pr = (res?.preferences || {}) as {
+          tgTrust?: Record<string, Trust>;
+          betSources?: Record<string, string>;
+        };
+        if (pr.tgTrust && typeof pr.tgTrust === "object") {
+          const merged = { ...pr.tgTrust, ...readTrust(username) };
+          UserDataService.setUserDataSync(username, "tg_trust", merged);
+          setTrustMap(merged);
+        }
+        if (pr.betSources && typeof pr.betSources === "object") {
+          const merged = { ...pr.betSources, ...readSources(username) };
+          UserDataService.setUserDataSync(username, "bet_sources", merged);
+          setSourcesMap(merged);
+        }
+      })
+      .catch(() => {});
+    api
+      .get<{ channels: VerifiedChannel[] }>("/tg/verified-channels")
+      .then((r) => alive && setVerified(r?.channels || []))
+      .catch(() => {});
+    api
+      .get<{ telegram?: TgPromo[] }>("/ads/placements")
+      .then(
+        (r) =>
+          alive &&
+          setPromos(
+            (r?.telegram || []).filter((p) => p.placement === "telegram-top"),
+          ),
+      )
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [username, persist]);
+
+  // Keep sources fresh when «Додати запис» writes one in another tab/screen.
+  useEffect(() => {
+    const sync = () => username && setSourcesMap(readSources(username));
+    window.addEventListener("mq-sources", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("mq-sources", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [username]);
+
+  const setTrust = useCallback(
+    (key: string, value: Trust | null) => {
+      setTrustMap((prev) => {
+        const next = { ...prev };
+        if (value) next[key] = value;
+        else delete next[key];
+        writeTrust(username, next);
+        return next;
+      });
+    },
+    [username],
+  );
+
+  const setSources = useCallback(
+    (patch: Record<string, string | null>) => {
+      setSourcesMap((prev) => {
+        const next = { ...prev };
+        for (const [id, v] of Object.entries(patch)) {
+          if (v) next[id] = v;
+          else delete next[id];
+        }
+        UserDataService.setUserDataSync(username, "bet_sources", next);
+        UserDataService.saveUserPrefs({
+          preferences: { betSources: next },
+        }).catch(() => {});
+        return next;
+      });
+    },
+    [username],
+  );
+
+  const views = useMemo((): GroupView[] => {
+    const byHandle = new Map(
+      verified.map((c) => [c.handle.toLowerCase(), c] as const),
+    );
+    return groups.map((g) => {
+      const key = groupKey(g);
+      const own = bets.filter((b) => {
+        const s = b.id != null ? sources[String(b.id)] : undefined;
+        return s === key || s === g.id;
+      });
+      const old: Bet[] = legacy
+        .filter((b) => b.groupId === g.id || b.groupId === key)
+        .map((b) => ({
+          id: `tg-${b.id}`,
+          match: b.match,
+          betType: b.betType,
+          odds: b.odds,
+          amount: b.amount,
+          date: b.date,
+          result: b.result,
+          profit: b.profit,
+        }));
+      const all = [...own, ...old];
+      const handle = handleOf(g.link);
+      return {
+        group: g,
+        key,
+        handle,
+        games: gamesOf(g),
+        trust: trust[key] || null,
+        stats: statsOf(all),
+        bets: all,
+        channel: handle ? byHandle.get(handle.toLowerCase()) || null : null,
+      };
+    });
+  }, [groups, bets, sources, legacy, trust, verified]);
+
+  // Records by source: from groups, own analysis, none.
+  const split = useMemo(() => {
+    const keys = new Set(groups.flatMap((g) => [g.id, groupKey(g)]));
+    const fromGroups: Bet[] = [];
+    const own: Bet[] = [];
+    const none: Bet[] = [];
+    for (const b of bets) {
+      const s = b.id != null ? sources[String(b.id)] : undefined;
+      if (s && keys.has(s)) fromGroups.push(b);
+      else if (s === "own") own.push(b);
+      else none.push(b);
+    }
+    const legacyBets = views.flatMap((v) =>
+      v.bets.filter((b) => String(b.id).startsWith("tg-")),
+    );
+    return {
+      fromGroups: [...fromGroups, ...legacyBets],
+      own,
+      none,
+      total: bets.length + legacyBets.length,
+    };
+  }, [bets, sources, groups, views]);
+
+  const saveGroup = useCallback(
+    (form: GroupForm, editing: TgGroup | null) => {
+      const body = {
+        name: form.name.trim(),
+        link: form.link.trim(),
+        hasChannel: !form.privateGroup,
+        comment: form.comment.trim(),
+        game: gameText(form.games),
+      };
+      if (editing) {
+        persist(
+          groupsRef.current.map((g) =>
+            g.id === editing.id ? { ...g, ...body } : g,
+          ),
+        );
+        api.put(`/telegram-groups/${groupKey(editing)}`, body).catch(() => {});
+        toast.success("Зміни збережено");
+        return editing.id;
+      }
+      const fresh: TgGroup = {
+        id: crypto.randomUUID(),
+        ...body,
+        createdAt: new Date().toISOString(),
+      };
+      persist([...groupsRef.current, fresh]);
+      api
+        .post<{ id?: string }>("/telegram-groups", body)
+        .then((b) => {
+          if (!b?.id) return;
+          persist(
+            groupsRef.current.map((g) =>
+              g.id === fresh.id ? { ...g, _backendId: b.id } : g,
+            ),
+          );
+        })
+        .catch(() => {});
+      toast.success("Групу додано");
+      return fresh.id;
+    },
+    [persist],
+  );
+
+  const removeGroup = useCallback(
+    (view: GroupView) => {
+      const { group, key } = view;
+      persist(groupsRef.current.filter((g) => g.id !== group.id));
+      // Its records go too (the dialog asked to confirm that).
+      const ids = view.bets.map((b) => String(b.id));
+      for (const id of ids) if (!id.startsWith("tg-")) deleteBet(id);
+      const keepOld = legacy.filter(
+        (b) => b.groupId !== group.id && b.groupId !== key,
+      );
+      setLegacy(keepOld);
+      UserDataService.setUserDataSync(username, "tg_bets", keepOld);
+      setSources(Object.fromEntries(ids.map((id) => [id, null])));
+      setTrust(key, null);
+      api.delete(`/telegram-groups/${key}`).catch(() => {});
+      toast.success("Групу видалено");
+    },
+    [persist, deleteBet, legacy, username, setSources, setTrust],
+  );
+
+  const adEvent = useCallback((kind: "impression" | "click", id: string) => {
+    api
+      .post("/ad-events", {
+        kind,
+        placement: "telegram-top",
+        entityId: id,
+        userKey: "",
+      })
+      .catch(() => {});
+  }, []);
+
+  return {
+    username,
+    loaded,
+    groups,
+    views,
+    split,
+    trust,
+    setTrust,
+    sources,
+    setSources,
+    verified,
+    promos,
+    saveGroup,
+    removeGroup,
+    adEvent,
+    reliabilityOf: reliability,
+  };
+}
+export type TelegramVM = ReturnType<typeof useTelegramV4>;

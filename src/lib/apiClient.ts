@@ -124,6 +124,9 @@ async function request<T>(
 
 export { ApiError } from "./matchTypes";
 
+/** Absolute API address, for plain <img src> requests (avatars). */
+export const apiUrl = (path: string) => `${API_BASE}${path}`;
+
 // ═══════════════════════════════════════════
 // Typed API helpers
 // ═══════════════════════════════════════════
