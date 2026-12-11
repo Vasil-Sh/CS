@@ -79,6 +79,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem("userRole", data.role);
         localStorage.setItem("username", data.username);
         localStorage.setItem("telegram", data.telegram || "");
+        // Підписка для картки в Профілі (план, пробний період, дата кінця)
+        localStorage.setItem(
+          "subscription",
+          JSON.stringify({
+            username: data.username,
+            plan: data.plan ?? null,
+            trialEndDate: data.trialEndDate ?? null,
+            startDate: data.startDate ?? null,
+            endDate: data.endDate ?? null,
+          }),
+        );
       } catch {
         // Token expired/invalid — clear and set to null
         markSessionExpired();

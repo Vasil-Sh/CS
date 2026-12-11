@@ -15,6 +15,7 @@ import {
   type StakeMode,
 } from "./profileV4Model";
 import { ProfileIcon } from "./profileIcons";
+import SubscriptionCard from "./SubscriptionCard";
 import { LangSheet, TzSheet, TIMEZONES } from "./ProfileV4Sheets";
 import { ShellIcon } from "@/components/shell/AppShellV4";
 
@@ -382,6 +383,8 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
           </svg>
         </Link>
       </header>
+
+      <SubscriptionCard username={vm.username} isPhone />
 
       {/* ── Банк і рух коштів ── */}
       <Card
