@@ -70,7 +70,9 @@ const gameOfBet = (b: Bet): GameKey | null =>
 const score = (v: GroupView) =>
   v.stats.settled
     ? (v.stats.roi ?? 0) * Math.min(1, v.stats.settled / 20)
-    : -1e9;
+    : v.channel?.settled
+      ? (v.channel.roi ?? 0) * Math.min(1, v.channel.settled / 50) - 1e6
+      : -1e9;
 
 export const TRUST_NOTE: Record<Trust | "none", string> = {
   trust: "Прогнози групи в «Додати запис» — без попереджень.",
@@ -356,21 +358,32 @@ export default function TelegramV4() {
                         </span>
                       </span>
                     </span>
-                    <span className="mq4t-mrow-end">
-                      <b
-                        style={{
-                          color: roiColor(v.stats.settled ? v.stats.roi : null),
-                        }}
-                      >
-                        {roiText(v.stats)}
-                      </b>
-                      <span>
-                        {v.stats.settled} ·{" "}
-                        {reliability(v.stats.settled) === "none"
-                          ? "немає записів"
-                          : relLabel(v.stats.settled)}
+                    {!v.stats.settled && v.channel?.settled ? (
+                      <span className="mq4t-mrow-end">
+                        <b style={{ color: roiColor(v.channel.roi) }}>
+                          {pct(v.channel.roi)}
+                        </b>
+                        <span>канал · {v.channel.settled} прогн.</span>
                       </span>
-                    </span>
+                    ) : (
+                      <span className="mq4t-mrow-end">
+                        <b
+                          style={{
+                            color: roiColor(
+                              v.stats.settled ? v.stats.roi : null,
+                            ),
+                          }}
+                        >
+                          {roiText(v.stats)}
+                        </b>
+                        <span>
+                          {v.stats.settled} ·{" "}
+                          {reliability(v.stats.settled) === "none"
+                            ? "немає записів"
+                            : relLabel(v.stats.settled)}
+                        </span>
+                      </span>
+                    )}
                   </button>
                 ))}
                 {!list.length && (
@@ -530,42 +543,77 @@ export default function TelegramV4() {
                       </span>
                     </span>
                     <Last5 last={v.stats.last5} dark={on} />
-                    <span className="mq4t-col">
-                      <b>
-                        {v.stats.settled
-                          ? pct(v.stats.winrate).replace("+", "")
-                          : "—"}
-                      </b>
-                      <span className="mq4t-sub">
-                        беззб.{" "}
-                        {v.stats.breakeven != null
-                          ? `${Math.round(v.stats.breakeven)}%`
-                          : "—"}
+                    {!v.stats.settled && v.channel?.settled ? (
+                      <span className="mq4t-col">
+                        <b>
+                          {v.channel.winrate != null
+                            ? `${v.channel.winrate}%`
+                            : "—"}
+                        </b>
+                        <span className="mq4t-sub">канал · {wl(v)}</span>
                       </span>
-                    </span>
-                    <span className="mq4t-col is-r">
-                      <b
-                        className="mq4t-roi"
-                        style={{
-                          color: v.stats.settled
-                            ? v.stats.roi! > 0
-                              ? "#00a045"
-                              : v.stats.roi! < 0
-                                ? "#d8452f"
-                                : undefined
-                            : "#8f95a3",
-                        }}
-                      >
-                        {roiText(v.stats)}
-                      </b>
-                      <span className="mq4t-sub">
-                        {v.stats.settled
-                          ? `${v.stats.settled} розрах.`
-                          : "немає"}
+                    ) : (
+                      <span className="mq4t-col">
+                        <b>
+                          {v.stats.settled
+                            ? pct(v.stats.winrate).replace("+", "")
+                            : "—"}
+                        </b>
+                        <span className="mq4t-sub">
+                          беззб.{" "}
+                          {v.stats.breakeven != null
+                            ? `${Math.round(v.stats.breakeven)}%`
+                            : "—"}
+                        </span>
                       </span>
-                    </span>
+                    )}
+                    {!v.stats.settled && v.channel?.settled ? (
+                      <span className="mq4t-col is-r">
+                        <b
+                          className="mq4t-roi"
+                          style={{
+                            color:
+                              (v.channel.roi ?? 0) > 0
+                                ? "#00a045"
+                                : (v.channel.roi ?? 0) < 0
+                                  ? "#d8452f"
+                                  : undefined,
+                          }}
+                        >
+                          {pct(v.channel.roi)}
+                        </b>
+                        <span className="mq4t-sub">
+                          канал · {v.channel.settled} прогн.
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="mq4t-col is-r">
+                        <b
+                          className="mq4t-roi"
+                          style={{
+                            color: v.stats.settled
+                              ? v.stats.roi! > 0
+                                ? "#00a045"
+                                : v.stats.roi! < 0
+                                  ? "#d8452f"
+                                  : undefined
+                              : "#8f95a3",
+                          }}
+                        >
+                          {roiText(v.stats)}
+                        </b>
+                        <span className="mq4t-sub">
+                          {v.stats.settled
+                            ? `${v.stats.settled} розрах.`
+                            : "немає"}
+                        </span>
+                      </span>
+                    )}
                     <span className="is-r">
-                      <RelChip settled={v.stats.settled} dark={on} />
+                      <RelChip
+                        settled={v.stats.settled || v.channel?.settled || 0}
+                        dark={on}
+                      />
                     </span>
                   </button>
                 );
@@ -620,11 +668,15 @@ const relLabel = (n: number) =>
   })[reliability(n)];
 export const statusDot = (v: GroupView) =>
   v.channel ? C.green : v.group.hasChannel === false ? C.yellow : "#8f95a3";
+const wl = (v: GroupView) =>
+  v.channel?.won != null && v.channel.lost != null
+    ? `${v.channel.won}–${v.channel.lost}`
+    : `${v.channel?.settled} прогн.`;
 export const statusText = (v: GroupView, long?: boolean) =>
   v.channel
     ? long
-      ? "збирається · перевірений канал"
-      : "збирається"
+      ? `збирається · ${wl(v)}${v.channel.pending ? ` · ${v.channel.pending} в грі` : ""}`
+      : `збирається · ${wl(v)}`
     : v.group.hasChannel === false
       ? long
         ? "приватна · збір з’явиться з ботом"
@@ -1095,7 +1147,9 @@ function GroupDetail({
             {v.channel ? pct(v.channel.roi) : "—"}
           </b>
           <span className="mq4t-cap">
-            {v.channel ? "якби брали все по 100 ₴" : "з’явиться з парсером"}
+            {v.channel
+              ? `${wl(v)}${v.channel.winrate != null ? ` · вінрейт ${v.channel.winrate}%` : ""} · по 100 ₴`
+              : "з’явиться з парсером"}
           </span>
         </span>
         <span className="mq4t-dtile is-mine">

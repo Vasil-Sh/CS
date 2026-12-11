@@ -729,6 +729,14 @@ export function GroupStatsSheet({
                     ? `${v.channel.roi > 0 ? "+" : v.channel.roi < 0 ? "−" : ""}${Math.abs(v.channel.roi)}%`
                     : "—"}
                 </b>
+                {v.channel && (
+                  <span className="mq4t-cap">
+                    {chWL(v)}
+                    {v.channel.winrate != null
+                      ? ` · вінрейт ${v.channel.winrate}%`
+                      : ""}
+                  </span>
+                )}
               </span>
               <span className="is-mine">
                 <span className="mq4t-cap">Ваш вибір · {s.settled}</span>
@@ -763,7 +771,7 @@ export function GroupStatsSheet({
               <i style={{ background: v.channel ? C.green : "#8f95a3" }} />
               <b>
                 {v.channel
-                  ? "Збирається · перевірений канал"
+                  ? `Збирається · ${chWL(v)}${v.channel.pending ? ` · ${v.channel.pending} в грі` : ""}`
                   : "Збір прогнозів · скоро"}
               </b>
             </span>
@@ -808,8 +816,15 @@ export function GroupStatsSheet({
   );
 }
 
+const chWL = (v: GroupView) =>
+  v.channel?.won != null && v.channel.lost != null
+    ? `${v.channel.won}–${v.channel.lost}`
+    : `${v.channel?.settled || 0} прогн.`;
+
 function statsNote(v: GroupView) {
   const s = v.stats;
+  if (!s.settled && v.channel?.settled)
+    return `Канал за нашою перевіркою: ${v.channel.settled} розрахованих прогнозів. Ваших записів з групи ще немає — вкажіть її в полі «Джерело», щоб порівняти свій вибір.`;
   if (!s.settled)
     return "Записів з цієї групи ще немає — вкажіть її в полі «Джерело», коли додаєте запис.";
   const base =

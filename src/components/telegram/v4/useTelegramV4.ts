@@ -40,6 +40,9 @@ export interface VerifiedChannel {
   settled: number;
   winrate: number | null;
   roi: number | null;
+  won?: number;
+  lost?: number;
+  pending?: number;
 }
 /** A parser source from the admin panel («Telegram-джерела»), admin accounts only. */
 export interface CatalogChannel {
@@ -53,6 +56,9 @@ export interface CatalogChannel {
   settled: number;
   roi: number | null;
   winrate: number | null;
+  won: number;
+  lost: number;
+  pending: number;
 }
 interface AdminSource {
   handle: string;
@@ -64,6 +70,7 @@ interface AdminSource {
   all?: {
     won?: number;
     lost?: number;
+    pending?: number;
     roi?: number | null;
     winrate?: number | null;
     ours?: { won?: number; lost?: number; roi?: number | null };
@@ -233,6 +240,9 @@ export function useTelegramV4() {
                 isPrivate,
                 isTest: !!c.isTest,
                 settled: oursN || n,
+                won: oursN ? ours?.won || 0 : c.all?.won || 0,
+                lost: oursN ? ours?.lost || 0 : c.all?.lost || 0,
+                pending: c.all?.pending || 0,
                 roi:
                   oursN && ours?.roi != null ? ours.roi : (c.all?.roi ?? null),
                 winrate: c.all?.winrate ?? null,
@@ -300,8 +310,14 @@ export function useTelegramV4() {
           title: c.title,
           subscribers: c.subscribers,
           settled: c.settled,
-          winrate: c.winrate,
+          winrate:
+            c.won + c.lost
+              ? Math.round((c.won / (c.won + c.lost)) * 100)
+              : c.winrate,
           roi: c.roi,
+          won: c.won,
+          lost: c.lost,
+          pending: c.pending,
         });
     return groups.map((g) => {
       const key = groupKey(g);
