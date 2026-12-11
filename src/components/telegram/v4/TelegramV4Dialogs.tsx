@@ -131,6 +131,8 @@ export function GroupFormDialog({
   const errLink = linkError(f.link);
   const errName = tried && !f.name.trim() ? "Вкажіть назву групи" : "";
   const errGame = tried && !f.games.length ? "Оберіть гру" : "";
+  const errNoLink =
+    tried && !f.link.trim() ? "Вкажіть посилання на групу або канал" : "";
   const toggleGame = (g: GameKey) =>
     setF((p) => ({
       ...p,
@@ -140,7 +142,7 @@ export function GroupFormDialog({
     }));
   const submit = () => {
     setTried(true);
-    if (!f.name.trim() || !f.games.length || errLink) return;
+    if (!f.name.trim() || !f.link.trim() || !f.games.length || errLink) return;
     onSave(
       { ...f, link: normLink(f.link), privateGroup: f.privateGroup || invite },
       t,
@@ -201,18 +203,20 @@ export function GroupFormDialog({
             {errName && <span className="mq4t-err">{errName}</span>}
           </label>
           <label className="mq4t-fl">
-            <span className="mq4t-lab">Посилання на групу або канал</span>
+            <span className="mq4t-lab">
+              Посилання на групу або канал <b>*</b>
+            </span>
             <input
-              className={`mq4t-fin${errLink && tried ? " is-err" : ""}`}
+              className={`mq4t-fin${(errLink && tried) || errNoLink ? " is-err" : ""}`}
               value={f.link}
               inputMode="url"
               autoCapitalize="off"
               placeholder="https://t.me/назва_групи"
-              aria-invalid={!!(errLink && tried)}
+              aria-invalid={!!((errLink && tried) || errNoLink)}
               onChange={(e) => setF({ ...f, link: e.target.value })}
             />
-            {errLink && tried ? (
-              <span className="mq4t-err">{errLink}</span>
+            {(errLink && tried) || errNoLink ? (
+              <span className="mq4t-err">{errNoLink || errLink}</span>
             ) : (
               <span className="mq4t-hint">
                 {invite
