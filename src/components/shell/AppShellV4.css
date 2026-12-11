@@ -538,6 +538,31 @@
     background: transparent;
     backdrop-filter: none;
   }
+  /* Варіант A: вміст плавно темніє під нижньою панеллю, щоб вона не зливалась з картками */
+  .mq4s::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(150px + env(safe-area-inset-bottom, 0px));
+    z-index: 44;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      hsl(var(--background) / 0) 0%,
+      hsl(var(--background) / 0.9) 55%,
+      hsl(var(--background)) 100%
+    );
+  }
+  .mq4s.is-dark::after {
+    background: linear-gradient(
+      180deg,
+      #070c1800 0%,
+      #070c18e6 55%,
+      #070c18 100%
+    );
+  }
   .mq4s-main {
     padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
