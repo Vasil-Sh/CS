@@ -27,6 +27,9 @@ vi.mock("@/components/profile/v4/ProfileV4", () => ({
 vi.mock("@/lib/userDataService", () => ({
   UserDataService: { getUserData: vi.fn((_user, _key, fallback) => fallback) },
 }));
+vi.mock("@/contexts/DataContext", () => ({
+  useData: () => ({ bets: [] }),
+}));
 vi.mock("@/lib/apiClient", () => ({ api: { post: vi.fn() } }));
 
 function props() {
@@ -168,8 +171,8 @@ describe("backup screen", () => {
   );
 });
 
-describe("profile backup integration", () => {
-  it("keeps a single navigation and opens a cancelable, explicit clear warning", () => {
+describe("profile backup integration (екран «Бекап» v4)", () => {
+  it("opens the backup screen and asks to type ВИДАЛИТИ before clearing", () => {
     render(
       <MemoryRouter>
         <Profile />
@@ -177,16 +180,17 @@ describe("profile backup integration", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
     expect(
-      screen.getAllByRole("navigation", { name: "Розділи профілю" }),
-    ).toHaveLength(1);
-    expect(
-      screen.getByRole("button", { name: "Дані та бекап" }),
-    ).toHaveAttribute("aria-current", "page");
+      screen.getByRole("heading", { level: 1, name: "Бекап" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Очистити всі дані" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Локальний JSON-бекап не відновлює серверні дані",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Скасувати" }));
+    const dialog = screen.getByRole("dialog");
+    const del = within(dialog).getByRole("button", { name: "Видалити все" });
+    expect(del).toBeDisabled();
+    fireEvent.change(within(dialog).getByPlaceholderText("ВИДАЛИТИ"), {
+      target: { value: "видалити" },
+    });
+    expect(del).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Скасувати" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("updates last-export metadata immediately, without a page reload", () => {
@@ -205,18 +209,12 @@ describe("profile backup integration", () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Усі бекапи" }));
-    expect(screen.getByText("Ще не було")).toBeInTheDocument();
+    expect(screen.getByText("ще не було")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Завантажити повний бекап" }),
     );
-    expect(screen.queryByText("Ще не було")).not.toBeInTheDocument();
-    expect(
-      screen
-        .getByRole("region", { name: "Огляд локальних даних" })
-        .querySelector("time"),
-    ).toHaveAttribute(
-      "datetime",
-      localStorage.getItem("matchiq_last_backup_date"),
-    );
+    expect(screen.queryByText("ще не було")).not.toBeInTheDocument();
+    expect(screen.getByText("сьогодні")).toBeInTheDocument();
+    expect(localStorage.getItem("matchiq_last_backup_date")).toBeTruthy();
   });
 });

@@ -1,4 +1,5 @@
 // Профіль v4 — новий користувач: перші кроки (макети PdEmpty і PdMobileEmpty)
+import { ProfileIcon } from "./profileIcons";
 import { useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -25,6 +26,8 @@ interface Props {
   onFetchRate: () => void;
   isFetchingRate: boolean;
   onImport: (file: File) => void;
+  /** Екран «Бекап» (Мобільна · бекап / Профіль v4 · екран «Бекап»). */
+  onOpenBackups?: () => void;
   onDelete: () => void;
 }
 
@@ -189,6 +192,17 @@ export default function ProfileV4Start(p: Props) {
     </div>
   );
 
+  const dashes = (
+    <span className="mq4e-dashes" aria-hidden="true">
+      {done.map((d, i) => (
+        <i
+          key={i}
+          className={d ? "is-done" : i + 1 === active ? "is-on" : ""}
+        />
+      ))}
+    </span>
+  );
+
   const steps = (
     <section className="mq4p-card mq4e-steps" aria-label="Перші кроки">
       <div className="mq4e-steps-head">
@@ -200,21 +214,20 @@ export default function ProfileV4Start(p: Props) {
               : "Налаштуйте профіль за 2 хвилини"}
           </h2>
         </span>
-        <span className="mq4e-progress">
-          <span className="mq4p-k">
+        {p.isPhone ? (
+          <span className="mq4p-k mq4e-count">
             <b>{count} з 3</b>
-            {!p.isPhone && " готово"}
           </span>
-          <span className="mq4e-dashes" aria-hidden="true">
-            {done.map((d, i) => (
-              <i
-                key={i}
-                className={d ? "is-done" : i + 1 === active ? "is-on" : ""}
-              />
-            ))}
+        ) : (
+          <span className="mq4e-progress">
+            <span className="mq4p-k">
+              <b>{count} з 3</b> готово
+            </span>
+            {dashes}
           </span>
-        </span>
+        )}
       </div>
+      {p.isPhone && dashes}
 
       <Step
         n={1}
@@ -241,9 +254,9 @@ export default function ProfileV4Start(p: Props) {
           <>
             {bankForm}
             <p className="mq4p-k">
-              Скільки зараз на вашому рахунку в букмекера. Гроші не проходять
-              через MatchIQ — це лише точка відліку для ROI.
-              {!p.isPhone && " Є рахунок і в доларах? Додасте потім."}
+              {p.isPhone
+                ? "Скільки зараз на рахунку в букмекера. Гроші не проходять через MatchIQ — це точка відліку для ROI."
+                : "Скільки зараз на вашому рахунку в букмекера. Гроші не проходять через MatchIQ — це лише точка відліку для ROI. Є рахунок і в доларах? Додасте потім."}
             </p>
             {bankEdit && (
               <button
@@ -410,10 +423,14 @@ export default function ProfileV4Start(p: Props) {
   );
 
   const pub = (
-    <section className="mq4p-card mq4e-pub" aria-label="Публічний профіль">
+    <section
+      id="public"
+      className="mq4p-card mq4e-pub"
+      aria-label="Публічний профіль"
+    >
       <header className="mq4p-card-head">
         <span className="mq4p-ico" aria-hidden="true">
-          ◉
+          <ProfileIcon name="eye" />
         </span>
         <h2>Публічний профіль</h2>
         <span className="mq4p-card-aside">
@@ -452,8 +469,13 @@ export default function ProfileV4Start(p: Props) {
       <p className={p.isPhone ? "mq4p-k" : "mq4p-foot-note"}>
         {!p.isPhone && <i className="mq4p-dot is-yellow" aria-hidden="true" />}
         <span>
-          Радимо вмикати після <b>20 розрахованих записів</b> — на меншій
-          кількості{" "}
+          Радимо вмикати після{" "}
+          {p.isPhone ? (
+            "20 розрахованих записів"
+          ) : (
+            <b>20 розрахованих записів</b>
+          )}{" "}
+          — на меншій кількості{" "}
           {p.isPhone ? "статистика випадкова" : "вінрейт і ROI випадкові"}.
         </span>
       </p>
@@ -487,7 +509,9 @@ export default function ProfileV4Start(p: Props) {
       <button
         type="button"
         className="mq4e-restore"
-        onClick={() => fileRef.current?.click()}
+        onClick={() =>
+          p.onOpenBackups ? p.onOpenBackups() : fileRef.current?.click()
+        }
       >
         <span>
           <b>
@@ -548,7 +572,7 @@ export default function ProfileV4Start(p: Props) {
         <section className="mq4p-card" aria-label="Дані">
           <header className="mq4p-card-head">
             <span className="mq4p-ico" aria-hidden="true">
-              ⇩
+              <ProfileIcon name="db" />
             </span>
             <h2>Дані</h2>
           </header>
@@ -560,7 +584,19 @@ export default function ProfileV4Start(p: Props) {
             Інструмент обліку, не букмекер — не приймає ставки й не зберігає
             кошти.
           </span>
-          <span />
+          <button
+            type="button"
+            className="mq4m-legal-link"
+            onClick={() => {
+              if (!limitsDone) setLimitsOpen(true);
+              else openLimitsEditor();
+              document
+                .querySelector(".mq4e-steps")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          >
+            Ліміти →
+          </button>
         </div>
       </div>
     );
@@ -584,7 +620,7 @@ export default function ProfileV4Start(p: Props) {
         <section className="mq4p-card" aria-label="Банк і рух коштів">
           <header className="mq4p-card-head">
             <span className="mq4p-ico" aria-hidden="true">
-              ₴
+              <ProfileIcon name="bank" />
             </span>
             <h2>Банк і рух коштів</h2>
             <span className="mq4p-card-aside">
@@ -616,7 +652,7 @@ export default function ProfileV4Start(p: Props) {
         <section className="mq4p-card" aria-label="Дисципліна і ліміти">
           <header className="mq4p-card-head">
             <span className="mq4p-ico" aria-hidden="true">
-              ◎
+              <ProfileIcon name="shield" />
             </span>
             <h2>Дисципліна і ліміти</h2>
             <span className="mq4p-card-aside">
@@ -653,7 +689,7 @@ export default function ProfileV4Start(p: Props) {
         <section className="mq4p-card" aria-label="Налаштування">
           <header className="mq4p-card-head">
             <span className="mq4p-ico" aria-hidden="true">
-              ⚙
+              <ProfileIcon name="gear" />
             </span>
             <h2>Налаштування</h2>
             <span className="mq4p-card-aside">
@@ -751,7 +787,7 @@ export default function ProfileV4Start(p: Props) {
         <section className="mq4p-card" aria-label="Дані й акаунт">
           <header className="mq4p-card-head">
             <span className="mq4p-ico" aria-hidden="true">
-              ⇩
+              <ProfileIcon name="db" />
             </span>
             <h2>Дані й акаунт</h2>
           </header>

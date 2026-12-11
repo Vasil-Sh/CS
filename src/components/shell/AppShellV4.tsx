@@ -3,6 +3,7 @@
 // (макет: «Профіль v4 · Main» хедер, «Меню акаунта і вихід», «Мобільна · меню відкрите»)
 // ═══════════════════════════════════════════
 
+import UserAvatar from "@/components/UserAvatar";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -116,12 +117,36 @@ const NAV: {
   },
   { k: "pf", href: "/app/profile", match: (p) => p.startsWith("/app/profile") },
 ];
-const BAR: Key[] = ["mt", "an", "pf"];
+const DEFAULT_BAR: Key[] = ["mt", "an", "pf"];
+/** Порядок розділів у боковому меню (макет «Мобільна · меню»). */
+const PANEL: Key[] = ["mt", "jr", "an", "gl", "st", "rt", "tg"];
+/** Нижня панель: 3 розділи з Профіль → Налаштування → «Нижня панель». */
+function readBar(username: string): Key[] {
+  try {
+    const raw = localStorage.getItem(`user_${username}_profile_prefs`);
+    const bar = raw ? (JSON.parse(raw) as { navBar?: string[] }).navBar : null;
+    const keys = NAV.map((n) => n.k as string);
+    return bar && bar.length === 3 && bar.every((k) => keys.includes(k))
+      ? (bar as Key[])
+      : DEFAULT_BAR;
+  } catch {
+    return DEFAULT_BAR;
+  }
+}
 /** Screens already on the dark v4 look: the shell shares their background. */
 const DARK_V4 = ["/app/profile"];
 
 const ICON: Record<
-  Key | "menu" | "close" | "plus" | "tgPlane" | "chev" | "out",
+  | Key
+  | "menu"
+  | "close"
+  | "plus"
+  | "tgPlane"
+  | "chev"
+  | "out"
+  | "eye"
+  | "help"
+  | "door",
   ReactNode
 > = {
   mt: (
@@ -186,9 +211,30 @@ const ICON: Record<
   ),
   chev: <path d="m6 9 6 6 6-6" />,
   out: <path d="M7 17 17 7M8 7h9v9" />,
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01" />
+    </>
+  ),
+  door: (
+    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h12" />
+  ),
 };
 
-function Icon({ k, size = 18 }: { k: keyof typeof ICON; size?: number }) {
+export function ShellIcon({
+  k,
+  size = 18,
+}: {
+  k: keyof typeof ICON;
+  size?: number;
+}) {
   return (
     <svg
       width={size}
@@ -256,6 +302,17 @@ export default function AppShellV4({
   const dark = DARK_V4.some((p) => pathname.startsWith(p));
   useDocumentBackground(dark ? "#070c18" : null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [BAR, setBar] = useState<Key[]>(() => readBar(username));
+  useEffect(() => {
+    const sync = () => setBar(readBar(username));
+    sync();
+    window.addEventListener("mq-prefs", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("mq-prefs", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [username]);
   const [accOpen, setAccOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const accRef = useRef<HTMLDivElement>(null);
@@ -282,7 +339,13 @@ export default function AppShellV4({
     };
   }, [accOpen]);
 
-  const initial = (username || "?").slice(0, 1).toUpperCase();
+  const telegram = (() => {
+    try {
+      return localStorage.getItem("telegram") || "";
+    } catch {
+      return "";
+    }
+  })();
   const today = new Date().toISOString().slice(0, 10);
   const todayProfit = useMemo(
     () =>
@@ -322,7 +385,7 @@ export default function AppShellV4({
       <Link to={publicHref} role="menuitem" target="_blank" rel="noreferrer">
         {t.publicPage}
         <span className="mq4s-dim">
-          <Icon k="out" size={13} />
+          <ShellIcon k="out" size={13} />
         </span>
       </Link>
       <Link to="/app/profile?tab=backup" role="menuitem">
@@ -363,7 +426,7 @@ export default function AppShellV4({
                   className={on ? "is-on" : ""}
                   aria-current={on ? "page" : undefined}
                 >
-                  <Icon k={n.k} size={15} />
+                  <ShellIcon k={n.k} size={15} />
                   {t[n.k]}
                 </Link>
               );
@@ -377,7 +440,7 @@ export default function AppShellV4({
             aria-label={t.write}
             title={t.write}
           >
-            <Icon k="tgPlane" size={15} />
+            <ShellIcon k="tgPlane" size={15} />
           </a>
         </div>
         <div className="mq4s-right" ref={accRef}>
@@ -388,7 +451,7 @@ export default function AppShellV4({
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
           >
-            <Icon k="menu" size={16} />
+            <ShellIcon k="menu" size={16} />
           </button>
           <button
             type="button"
@@ -398,14 +461,22 @@ export default function AppShellV4({
             aria-label="Меню облікового запису"
             onClick={() => setAccOpen((v) => !v)}
           >
-            <span className="mq4s-ava">{initial}</span>
+            <UserAvatar
+              username={username}
+              telegram={telegram}
+              className="mq4s-ava"
+            />
             <span className="mq4s-acc-name">@{username}</span>
-            <Icon k="chev" size={12} />
+            <ShellIcon k="chev" size={12} />
           </button>
           {accOpen && (
             <div className="mq4s-drop" role="menu">
               <div className="mq4s-drop-user">
-                <span className="mq4s-ava is-dark">{initial}</span>
+                <UserAvatar
+                  username={username}
+                  telegram={telegram}
+                  className="mq4s-ava is-dark"
+                />
                 <span>
                   <b>@{username}</b>
                   <span className="mq4s-dim">matchiq · /user/{username}</span>
@@ -421,7 +492,7 @@ export default function AppShellV4({
               >
                 {t.write}
                 <span className="mq4s-dim">
-                  <Icon k="out" size={13} />
+                  <ShellIcon k="out" size={13} />
                 </span>
               </a>
               <hr />
@@ -457,7 +528,7 @@ export default function AppShellV4({
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
         >
-          <Icon k={menuOpen ? "close" : "menu"} size={20} />
+          <ShellIcon k={menuOpen ? "close" : "menu"} size={20} />
           {menuOpen ? t.close : t.menu}
         </button>
         {BAR.slice(0, 1).map((k) => {
@@ -470,14 +541,14 @@ export default function AppShellV4({
               className={on ? "is-on" : ""}
               aria-current={on ? "page" : undefined}
             >
-              <Icon k={k} size={20} />
+              <ShellIcon k={k} size={20} />
               {t[k]}
             </Link>
           );
         })}
         <Link to="/app/my-bets" aria-label={t.add} className="mq4s-plus-link">
           <span className="mq4s-plus">
-            <Icon k="plus" size={22} />
+            <ShellIcon k="plus" size={22} />
           </span>
         </Link>
         {BAR.slice(1).map((k) => {
@@ -490,7 +561,7 @@ export default function AppShellV4({
               className={on ? "is-on" : ""}
               aria-current={on ? "page" : undefined}
             >
-              <Icon k={k} size={20} />
+              <ShellIcon k={k} size={20} />
               {t[k]}
             </Link>
           );
@@ -501,7 +572,11 @@ export default function AppShellV4({
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
         <DialogContent className="mq4s-panel" hideCloseButton>
           <div className="mq4s-panel-user">
-            <span className="mq4s-ava is-dark">{initial}</span>
+            <UserAvatar
+              username={username}
+              telegram={telegram}
+              className="mq4s-ava is-dark"
+            />
             <span>
               <DialogTitle>@{username}</DialogTitle>
               <DialogDescription className="mq4s-dim">
@@ -509,7 +584,7 @@ export default function AppShellV4({
               </DialogDescription>
             </span>
             <DialogClose className="mq4s-round is-light" aria-label={t.close}>
-              <Icon k="close" size={15} />
+              <ShellIcon k="close" size={15} />
             </DialogClose>
           </div>
           <div className="mq4s-panel-stats">
@@ -535,7 +610,7 @@ export default function AppShellV4({
           </div>
           <span className="mq4s-panel-title">{t.sections}</span>
           <nav className="mq4s-panel-list" aria-label={t.sections}>
-            {NAV.filter((n) => n.k !== "pf").map((n) => {
+            {PANEL.map((k) => NAV.find((x) => x.k === k)!).map((n) => {
               const on = n.match(pathname, search);
               return (
                 <Link
@@ -544,7 +619,8 @@ export default function AppShellV4({
                   className={on ? "is-on" : ""}
                   aria-current={on ? "page" : undefined}
                 >
-                  {t[n.k]}
+                  <ShellIcon k={n.k} size={20} />
+                  <span className="mq4s-panel-l">{t[n.k]}</span>
                   {n.k === "jr" && pending > 0 && (
                     <span className="mq4s-badge">{pending}</span>
                   )}
@@ -558,13 +634,16 @@ export default function AppShellV4({
               to="/app/profile"
               className={pathname.startsWith("/app/profile") ? "is-on" : ""}
             >
-              {t.pf}
+              <ShellIcon k="pf" size={20} />
+              <span className="mq4s-panel-l">{t.pf}</span>
             </Link>
             <Link to={publicHref} target="_blank" rel="noreferrer">
-              {t.publicProfile}
+              <ShellIcon k="eye" size={20} />
+              <span className="mq4s-panel-l">{t.publicProfile}</span>
             </Link>
             <a href={SUPPORT_TG} target="_blank" rel="noreferrer">
-              {t.help}
+              <ShellIcon k="help" size={20} />
+              <span className="mq4s-panel-l">{t.help}</span>
             </a>
           </div>
           <button
@@ -575,7 +654,8 @@ export default function AppShellV4({
               setLogoutOpen(true);
             }}
           >
-            {t.logout}
+            <ShellIcon k="door" size={20} />
+            {lang === "en" ? "Log out" : "Вийти"}
           </button>
         </DialogContent>
       </Dialog>

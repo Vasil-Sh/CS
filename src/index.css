@@ -276,3 +276,29 @@ html:has(body.mq-dark-bg)::-webkit-scrollbar,
 body.mq-dark-bg::-webkit-scrollbar {
   display: none;
 }
+
+/* Avatar: initials + Telegram photo fading in (components/UserAvatar.tsx) */
+.mq-av {
+  position: relative;
+  overflow: hidden;
+}
+.mq-av-ini {
+  position: relative;
+}
+.mq-av-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  opacity: 0;
+  filter: blur(6px);
+  transition:
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+.mq-av-img.is-on {
+  opacity: 1;
+  filter: none;
+}

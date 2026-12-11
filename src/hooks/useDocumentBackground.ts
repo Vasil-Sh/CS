@@ -1,23 +1,32 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 /**
  * Dark v4 screens: <html> gets the base colour and <body> a fixed glow layer
  * (body.mq-dark-bg::before), so scrolling, iOS overscroll and the area under
  * the status bar all show one continuous background with no seams.
+ *
+ * Runs before paint (layout effect) and counts users, so swapping one dark
+ * screen for another (splash → profile) never shows a white frame in between.
  */
+let users = 0;
 export function useDocumentBackground(color: string | null) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!color) return;
     const html = document.documentElement;
     const body = document.body;
-    const prev = [html.style.backgroundColor, body.style.backgroundColor];
+    users += 1;
     html.style.backgroundColor = color;
     body.style.backgroundColor = "transparent";
     body.classList.add("mq-dark-bg");
     return () => {
-      html.style.backgroundColor = prev[0];
-      body.style.backgroundColor = prev[1];
-      body.classList.remove("mq-dark-bg");
+      users -= 1;
+      // Let the next dark screen (mounting in the same commit) keep the background.
+      queueMicrotask(() => {
+        if (users > 0) return;
+        html.style.backgroundColor = "";
+        body.style.backgroundColor = "";
+        body.classList.remove("mq-dark-bg");
+      });
     };
   }, [color]);
 }

@@ -14,6 +14,8 @@ import {
   type PublicProfileData,
 } from "@/components/public-profile/publicProfileModel";
 import { useDocumentBackground } from "@/hooks/useDocumentBackground";
+import UserAvatar from "@/components/UserAvatar";
+import { readPrefs } from "@/components/profile/v4/profileV4Model";
 import "./PublicProfileV4.css";
 
 /** Макет «Профіль v4 · публічний профіль» (+ «не знайдено» / «приховано»). */
@@ -98,6 +100,18 @@ export default function PublicProfile() {
   const currentError = error?.key === requestKey ? error : null;
   const loading = !data && !currentError;
   const authed = isAuthed();
+  const me = (() => {
+    try {
+      return localStorage.getItem("username") || "";
+    } catch {
+      return "";
+    }
+  })();
+  // Власник дивиться свій журнал, а публічний профіль вимкнено в налаштуваннях
+  const ownHidden =
+    authed &&
+    me.toLowerCase() === username.toLowerCase() &&
+    !readPrefs(me).publicProfile;
 
   function updateFilter(key: string, value: string) {
     if (regionRef.current) setLoadingHeight(regionRef.current.offsetHeight);
@@ -249,11 +263,42 @@ export default function PublicProfile() {
         </nav>
       </header>
 
-      {isError && !loading ? (
+      {ownHidden ? (
+        <main className="pp4-state-wrap">
+          <section className="pp4-card pp4-state" role="status">
+            <span className="pp4-state-ico" aria-hidden="true">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </svg>
+            </span>
+            <h1>Профіль приховано</h1>
+            <p>
+              Ваш публічний журнал вимкнено — за посиланням інші побачать цей
+              екран. Радимо вмикати після 20 розрахованих записів: на меншій
+              кількості статистика випадкова.
+            </p>
+            <div className="pp4-state-act">
+              <Link to="/app/profile#public" className="pp4-btn is-go is-lg">
+                Налаштувати в Профілі
+              </Link>
+            </div>
+          </section>
+        </main>
+      ) : isError && !loading ? (
         <main className="pp4-state-wrap">
           <section className="pp4-card pp4-state" role="alert">
             <span className="pp4-state-ico" aria-hidden="true">
-              {currentError?.hidden ? "🔒" : currentError?.missing ? "?" : "!"}
+              {currentError?.hidden ? "⦸" : currentError?.missing ? "?" : "!"}
             </span>
             <h1>{errTitle}</h1>
             <p>{errText}</p>
@@ -288,9 +333,11 @@ export default function PublicProfile() {
             className="pp4-id"
             aria-label={`Картка ${name}: ${gameOptions.find((g) => g.value === game)!.cardLabel}`}
           >
-            <span className="pp4-ava" aria-hidden="true">
-              {initials(name).slice(0, 1)}
-            </span>
+            <UserAvatar
+              username={name}
+              telegram={data?.telegram}
+              className="pp4-ava"
+            />
             <span className="pp4-id-t">
               <h1>@{name}</h1>
               <p>

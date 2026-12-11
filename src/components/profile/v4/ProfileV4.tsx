@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ProfileIcon } from "./profileIcons";
+import SubscriptionCard from "./SubscriptionCard";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useData } from "@/contexts/DataContext";
@@ -443,6 +445,7 @@ export default function ProfileV4(p: ProfileV4Props) {
       <>
         <ProfileV4Start
           isPhone={isPhone}
+          onOpenBackups={p.onOpenBackups}
           username={p.username}
           bankSet={
             data && (data.initialBankUAH || data.initialBankUSD)
@@ -558,11 +561,13 @@ export default function ProfileV4(p: ProfileV4Props) {
         </Link>
       </header>
 
+      <SubscriptionCard username={p.username} isPhone={false} />
+
       <div className="mq4p-grid mq4p-grid-2">
         {/* ── Банк і рух коштів ── */}
         <Card
           title="Банк і рух коштів"
-          icon="₴"
+          icon={<ProfileIcon name="bank" />}
           aside={
             bank.inPlay > 0 && (
               <span className="mq4p-pill is-yellow">
@@ -572,10 +577,33 @@ export default function ProfileV4(p: ProfileV4Props) {
           }
         >
           <div className="mq4p-banks">
-            <div className="mq4p-tile">
-              <span className="mq4p-k">Банк · гривні</span>
-              <b className="mq4p-big">{money(bank.current)}</b>
-              <span className="mq4p-k">основний · ставки в ₴</span>
+            <div className="mq4p-tile mq4p-banktile">
+              <span className="mq4p-banktile-t">
+                <span className="mq4p-k">Банк · гривні</span>
+                <b className="mq4p-big">{money(bank.current)}</b>
+                <span className="mq4p-k">основний · ставки в ₴</span>
+              </span>
+              <button
+                type="button"
+                className="mq4p-pen"
+                aria-label="Редагувати банк ₴: відмітити рух коштів"
+                title="Відмітити рух коштів"
+                onClick={() => setMoveOpen(true)}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z" />
+                </svg>
+              </button>
             </div>
             <div className="mq4p-tile">
               <span className="mq4p-k">Банк · долари</span>
@@ -683,9 +711,11 @@ export default function ProfileV4(p: ProfileV4Props) {
             {[...movements].reverse().map((m) => (
               <div className="mq4p-hrow" key={m.id}>
                 <span
-                  className={`mq4p-dot ${m.kind === "in" ? "is-green" : "is-red"}`}
+                  className={`mq4p-hico ${m.kind === "in" ? "is-green" : "is-red"}`}
                   aria-hidden="true"
-                />
+                >
+                  {m.kind === "in" ? "+" : "−"}
+                </span>
                 <span className="mq4p-hmain">
                   <b>
                     {m.kind === "in"
@@ -725,7 +755,9 @@ export default function ProfileV4(p: ProfileV4Props) {
             ))}
             {bank.usd && (
               <div className="mq4p-hrow">
-                <span className="mq4p-dot is-green" aria-hidden="true" />
+                <span className="mq4p-hico is-green" aria-hidden="true">
+                  +
+                </span>
                 <span className="mq4p-hmain">
                   <b>Банк у доларах</b>
                   <span>окремий рахунок у букмекера</span>
@@ -737,7 +769,9 @@ export default function ProfileV4(p: ProfileV4Props) {
               </div>
             )}
             <div className="mq4p-hrow">
-              <span className="mq4p-dot" aria-hidden="true" />
+              <span className="mq4p-hico" aria-hidden="true">
+                <ProfileIcon name="bank" />
+              </span>
               <span className="mq4p-hmain">
                 <b>Стартовий банк</b>
                 <span>{shortDay(bank.startDay)} · від нього рахується ROI</span>
@@ -761,7 +795,7 @@ export default function ProfileV4(p: ProfileV4Props) {
         {/* ── Ліміти й відповідальна гра ── */}
         <Card
           title="Ліміти й відповідальна гра"
-          icon="◎"
+          icon={<ProfileIcon name="shield" />}
           aside={<span className="mq4p-k">діють у «Додати запис»</span>}
         >
           <div className="mq4p-tile">
@@ -1037,7 +1071,7 @@ export default function ProfileV4(p: ProfileV4Props) {
       <Card
         id="settings"
         title="Налаштування"
-        icon="⚙"
+        icon={<ProfileIcon name="gear" />}
         aside={
           <span className="mq4p-k">
             <i className="mq4p-dot is-green" />{" "}
@@ -1125,8 +1159,9 @@ export default function ProfileV4(p: ProfileV4Props) {
       <div className="mq4p-grid mq4p-grid-2b">
         {/* ── Публічний профіль ── */}
         <Card
+          id="public"
           title="Публічний профіль"
-          icon="◉"
+          icon={<ProfileIcon name="eye" />}
           aside={
             <span className="mq4p-inline">
               <Toggle
@@ -1210,7 +1245,7 @@ export default function ProfileV4(p: ProfileV4Props) {
         {/* ── Дані й акаунт ── */}
         <Card
           title="Дані й акаунт"
-          icon="⇩"
+          icon={<ProfileIcon name="db" />}
           aside={
             backupStale && (
               <span className="mq4p-pill is-cream">Час оновити бекап</span>

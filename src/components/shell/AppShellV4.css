@@ -740,3 +740,48 @@
     translate: 0 100%;
   }
 }
+
+/* ── Бокове меню — як «Мобільна · меню» (іконки, порядок, вихід) ── */
+.mq4s-panel {
+  width: min(300px, 82vw) !important;
+}
+.mq4s-panel .mq4s-panel-list {
+  gap: 2px;
+}
+.mq4s-panel .mq4s-panel-list a {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 0 14px;
+  border-radius: 999px;
+}
+.mq4s-panel .mq4s-panel-list a svg {
+  flex: none;
+  color: #7d8391;
+}
+.mq4s-panel .mq4s-panel-list a.is-on svg {
+  color: #fff;
+}
+.mq4s-panel-l {
+  flex: 1;
+  min-width: 0;
+}
+.mq4s-panel .mq4s-badge {
+  margin-left: auto;
+}
+.mq4s-panel .mq4s-panel-title {
+  padding: 10px 4px 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.mq4s-panel .mq4s-panel-out {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: auto;
+  margin: auto -14px 0;
+  padding: 12px 28px 10px;
+  font-weight: 600;
+}
+.mq4s-panel .mq4s-panel-out svg {
+  flex: none;
+}

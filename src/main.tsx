@@ -71,8 +71,8 @@ async function bootstrap() {
 
     initErrorMonitoring();
 
-    // index.html paints <body> dark for the first frame; screens choose their own background from here on.
-    document.body.style.backgroundColor = "";
+    // index.html paints <body> dark; the splash keeps it dark and useDocumentBackground
+    // hands it to the screen (light screens get their own colour once no dark screen is mounted).
     const root = createRoot(rootEl);
     root.render(
       <AuthProvider>

@@ -202,7 +202,10 @@ export default function LegalPage({ doc }: { doc: keyof typeof docs }) {
           </section>
         ))}
         <nav className="mq-legal-switch" aria-label="Правові документи">
-          <Link to="/privacy" aria-current={doc === "privacy" ? "page" : undefined}>
+          <Link
+            to="/privacy"
+            aria-current={doc === "privacy" ? "page" : undefined}
+          >
             Політика конфіденційності
           </Link>
           <Link to="/terms" aria-current={doc === "terms" ? "page" : undefined}>

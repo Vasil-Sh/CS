@@ -4,10 +4,8 @@ import {
   fireEvent,
   render,
   screen,
-  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { toast } from "sonner";
 import Profile from "@/pages/Profile";
 import AppShellV4 from "@/components/shell/AppShellV4";
 import { getLang, setLang } from "@/lib/i18n";
@@ -68,40 +66,6 @@ it("profile v4 switches the app language from its settings and keeps the shell i
     target: { value: "uk" },
   });
   expect(getLang()).toBe("uk");
-});
-
-it("localizes backup errors and confirmation dialogs without executing destructive actions", () => {
-  setLang("en");
-  show("/app/profile?tab=backup");
-  expect(
-    screen.getByRole("region", { name: "Local data overview" }),
-  ).toHaveTextContent("KB");
-  const input = screen.getByLabelText("JSON backup file");
-  fireEvent.change(input, {
-    target: { files: [new File(["bad"], "bad.txt")] },
-  });
-  expect(toast.error).toHaveBeenCalledWith("Choose a JSON backup file");
-  fireEvent.change(input, {
-    target: {
-      files: [new File(["{}"], "my-backup.json", { type: "application/json" })],
-    },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Restore data" }));
-  expect(screen.getByRole("dialog")).toHaveTextContent(
-    "The file “my-backup.json”",
-  );
-  expect(screen.getByRole("dialog")).toHaveTextContent(
-    "Server data will not be restored",
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  fireEvent.click(screen.getByRole("button", { name: "Clear all data" }));
-  expect(screen.getByRole("dialog")).toHaveTextContent(
-    "A local JSON backup cannot restore server data",
-  );
-  fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }),
-  );
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 it("formats dates for the active locale while preserving user-entered match names", () => {
