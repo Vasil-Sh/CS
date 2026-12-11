@@ -104,25 +104,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("Public profile screen", () => {
-  it("uses immediate keyboard feedback and restores pointer motion on touch or mouse", async () => {
-    mount();
-    await screen.findByText("100%");
-    const filter = screen.getByRole("button", { name: "CS2" });
-    fireEvent.keyDown(filter, { key: "Tab" });
-    expect(document.querySelector(".public-profile")).toHaveAttribute(
-      "data-input",
-      "keyboard",
-    );
-    fireEvent.pointerDown(filter, { pointerType: "touch" });
-    expect(document.querySelector(".public-profile")).toHaveAttribute(
-      "data-input",
-      "pointer",
-    );
-  });
   it("preserves the data region footprint while a new filter is loading", async () => {
     mount();
     await screen.findByText("100%");
-    const region = document.querySelector(".public-data-region")!;
+    const region = document.querySelector(".pp4-region")!;
     Object.defineProperty(region, "offsetHeight", {
       value: 720,
       configurable: true,
@@ -162,9 +147,6 @@ describe("Public profile screen", () => {
       screen.getByRole("region", { name: "Картка admin: Усі ігри" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Falcons")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Статистика профілю" }),
-    ).toBeInTheDocument();
   });
   it("uses a single global filter and fetches aggregates, not just recent-row filtering", async () => {
     mount();
@@ -205,9 +187,7 @@ describe("Public profile screen", () => {
       "true",
     );
     expect(screen.getByText("+200 ₴")).toBeInTheDocument();
-    expect(
-      document.querySelector(".public-main-profit strong")?.textContent,
-    ).toContain("$");
+    expect(document.querySelector(".pp4-month b")?.textContent).toContain("$");
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it("requests a scoped period and resets filters from the empty state", async () => {
@@ -291,12 +271,8 @@ describe("Public profile screen", () => {
     );
     mount();
     await screen.findByText("100%");
-    expect(document.querySelector(".public-main-profit strong")).toHaveClass(
-      "public-negative",
-    );
-    expect(document.querySelector(".public-chart-bar")).toHaveClass(
-      "is-negative",
-    );
+    expect(document.querySelector(".pp4-month b")).toHaveClass("is-red");
+    expect(document.querySelector(".pp4-div .is-neg i")).toBeInTheDocument();
   });
   it("preserves all filter choices when controls are changed in one render cycle", async () => {
     mount();

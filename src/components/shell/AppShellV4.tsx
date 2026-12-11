@@ -338,6 +338,16 @@ export default function AppShellV4({
     </>
   );
 
+  // Позиція синьої смужки в нижній панелі: 0 — Меню, 1 — перший розділ, 2 — «+», 3.. — решта.
+  const barIndex = menuOpen
+    ? 0
+    : (() => {
+        const at = BAR.findIndex((k) =>
+          NAV.find((x) => x.k === k)!.match(pathname, search),
+        );
+        return at < 0 ? -1 : at === 0 ? 1 : at + 2;
+      })();
+
   return (
     <div className={`mq4s${dark ? " is-dark" : ""}`}>
       <header className="mq4s-head">
@@ -434,7 +444,13 @@ export default function AppShellV4({
       <main className="mq4s-main">{children}</main>
 
       {/* Phones: bottom bar */}
-      <nav className="mq4s-bar" aria-label={t.bottom}>
+      <nav
+        className="mq4s-bar"
+        aria-label={t.bottom}
+        style={{ ["--i" as string]: barIndex < 0 ? 0 : barIndex }}
+        data-ind={barIndex < 0 ? "off" : "on"}
+      >
+        <span className="mq4s-bar-ind" aria-hidden="true" />
         <button
           type="button"
           className={menuOpen ? "is-on" : ""}

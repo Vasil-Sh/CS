@@ -604,16 +604,32 @@
   .mq4s-bar > .is-on {
     color: #fff;
   }
-  .mq4s-bar > .is-on::before {
-    content: "";
+  /* Синя смужка перетікає під обраний розділ з «пружиною» (Анімації · навігація · 01) */
+  .mq4s-bar-ind {
     position: absolute;
     top: 0;
-    left: 50%;
+    left: calc(4px + (100% - 8px) * (var(--i, 0) + 0.5) / 5 - 14px);
     width: 28px;
     height: 3px;
-    margin-left: -14px;
     border-radius: 0 0 3px 3px;
     background: var(--sel);
+    box-shadow: 0 0 10px #3a6cf0aa;
+    transition:
+      left 0.34s cubic-bezier(0.3, 1.4, 0.5, 1),
+      opacity 0.2s ease;
+    pointer-events: none;
+  }
+  .mq4s-bar[data-ind="off"] .mq4s-bar-ind {
+    opacity: 0;
+  }
+  .mq4s-bar > :is(a, button) svg {
+    transition: transform 0.16s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .mq4s-bar > :is(a, button):active svg {
+    transform: scale(0.86);
+  }
+  .mq4s-bar > :is(a, button) {
+    transition: color 0.25s ease;
   }
   .mq4s-plus {
     width: 48px;
@@ -686,6 +702,41 @@
 }
 @keyframes mq4sSheetUp {
   from {
+    translate: 0 100%;
+  }
+}
+
+/* ── Закриття: Radix чекає кінця анімації, коли data-state="closed" ── */
+.mq4s-panel[data-state="closed"] {
+  animation: mq4sPanelOut 0.2s cubic-bezier(0.4, 0, 1, 1) both !important;
+}
+.mq4s-panel[data-state="closed"] .mq4s-panel-list a {
+  animation: none;
+}
+@keyframes mq4sPanelOut {
+  to {
+    translate: -100% 0;
+  }
+}
+.mq4s-panel .mq4s-round {
+  transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.mq4s-panel[data-state="open"] .mq4s-round {
+  animation: mq4sSpinIn 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes mq4sSpinIn {
+  from {
+    transform: rotate(-90deg);
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) {
+  .mq4s-confirm[data-state="closed"] {
+    animation: mq4sSheetOut 0.22s cubic-bezier(0.4, 0, 1, 1) both !important;
+  }
+}
+@keyframes mq4sSheetOut {
+  to {
     translate: 0 100%;
   }
 }
