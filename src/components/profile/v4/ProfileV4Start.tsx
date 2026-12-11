@@ -1,7 +1,7 @@
 // Профіль v4 — новий користувач: перші кроки (макети PdEmpty і PdMobileEmpty)
 import { ProfileIcon } from "./profileIcons";
 import { useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { Lang } from "@/lib/i18n";
 import { formatNumber, money, type ProfilePrefs } from "./profileV4Model";
@@ -58,7 +58,6 @@ function Step(p: {
 }
 
 export default function ProfileV4Start(p: Props) {
-  const navigate = useNavigate();
   const [raw, setRaw] = useState("10 000");
   const [cur, setCur] = useState<"UAH" | "USD">("UAH");
   const [saving, setSaving] = useState(false);
@@ -71,7 +70,7 @@ export default function ProfileV4Start(p: Props) {
   const [lossDraft, setLossDraft] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const limitsDone = !!p.prefs.dailyLossLimit;
-  const done = [p.bankSet != null, limitsDone, false];
+  const done = [p.bankSet != null, limitsDone];
   const count = done.filter(Boolean).length;
   const active =
     p.bankSet == null || bankEdit ? 1 : !limitsDone || limitsEdit ? 2 : 3;
@@ -209,19 +208,21 @@ export default function ProfileV4Start(p: Props) {
         <span>
           <span className="mq4p-k">Перші кроки</span>
           <h2>
-            {p.isPhone
-              ? "Налаштуйте профіль"
-              : "Налаштуйте профіль за 2 хвилини"}
+            {count === 2
+              ? "Профіль налаштовано"
+              : p.isPhone
+                ? "Налаштуйте профіль"
+                : "Налаштуйте профіль за 2 хвилини"}
           </h2>
         </span>
         {p.isPhone ? (
           <span className="mq4p-k mq4e-count">
-            <b>{count} з 3</b>
+            <b>{count} з 2</b>
           </span>
         ) : (
           <span className="mq4e-progress">
             <span className="mq4p-k">
-              <b>{count} з 3</b> готово
+              <b>{count} з 2</b> готово
             </span>
             {dashes}
           </span>
@@ -389,36 +390,6 @@ export default function ProfileV4Start(p: Props) {
           )
         )}
       </Step>
-      <Step
-        n={3}
-        active={active === 3}
-        done={false}
-        title="Перший запис"
-        sub={
-          p.isPhone
-            ? "з’являться підсумок і форма"
-            : "після нього з’являться підсумок, дисципліна й форма"
-        }
-        action={
-          p.isPhone ? (
-            <Link
-              to="/app/my-bets"
-              className="mq4e-chev"
-              aria-label="Додати перший запис"
-            >
-              ›
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className="mq4p-btn is-outline"
-              onClick={() => navigate("/app/my-bets")}
-            >
-              Додати запис →
-            </button>
-          )
-        }
-      />
     </section>
   );
 
