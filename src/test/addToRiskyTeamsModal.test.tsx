@@ -49,7 +49,7 @@ describe("team note dialog", () => {
     );
     expect(screen.getByRole("radio", { name: "Lynn Vision" })).toBeChecked();
     expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "Під питанням",
+      "Перевірити",
     );
     expect(screen.getByRole("combobox", { name: "Гра" })).toHaveTextContent(
       "CS2",
@@ -88,7 +88,7 @@ describe("team note dialog", () => {
       />,
     );
     expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "БАН",
+      "Не ставити",
     );
     expect(screen.getByRole("textbox", { name: "Нотатка" })).toHaveValue(
       "Існуюча нотатка",
@@ -98,7 +98,7 @@ describe("team note dialog", () => {
     ).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: "Chinggis Warriors" }));
     expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "Під питанням",
+      "Перевірити",
     );
     expect(screen.getByRole("textbox", { name: "Нотатка" })).toHaveValue("");
   });
@@ -117,21 +117,17 @@ describe("team note dialog", () => {
     expect(screen.getByRole("textbox", { name: "Нотатка" })).toHaveValue("");
   });
 
-  it("offers all eight statuses and updates the helper for the selected one", () => {
+  it("offers the registry statuses and updates the helper for the selected one", () => {
     render(<AddToRiskyTeamsModal {...props()} />);
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Статус" }), {
       key: "ArrowDown",
     });
-    expect(screen.getAllByRole("option")).toHaveLength(8);
-    fireEvent.click(screen.getByRole("option", { name: "Стабільні" }));
+    expect(screen.getAllByRole("option")).toHaveLength(7);
+    fireEvent.click(screen.getByRole("option", { name: "Надійні" }));
     expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "Стабільні",
+      "Надійні",
     );
-    expect(
-      screen.getByText(
-        "Позначка за спостереженнями, а не гарантія результату.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText("Підтверджена динаміка")).toBeVisible();
   });
 
   it("allows changing the game and preserves its storage key", async () => {
@@ -166,7 +162,7 @@ describe("team note dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Зберегти примітку" }));
     const entry = {
       name: "Chinggis Warriors",
-      status: "Під питанням",
+      status: "Перевірити",
       game: "CS",
       notes: "Склад\nДруга примітка",
     };
@@ -219,7 +215,8 @@ describe("team note dialog", () => {
       ),
     );
     expect(JSON.parse(localStorage.getItem("admin_risky_teams")!)).toEqual([
-      { ...existing, notes: "Нова" },
+      // old «Стабільні» moves to the new «Надійні»
+      { ...existing, notes: "Нова", status: "Надійні" },
       opponent,
     ]);
     expect(post).not.toHaveBeenCalled();

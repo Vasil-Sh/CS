@@ -64,6 +64,11 @@ function namesMatch(a: string, b: string): boolean {
   return false;
 }
 
+/** Do two team names (raw) mean the same team? */
+export function teamNamesMatch(a: string, b: string): boolean {
+  return namesMatch(normalizeTeamName(a), normalizeTeamName(b));
+}
+
 /** Map form-level game filter to storage-level game key */
 export function getGameFilterValue(formGame: "CS2" | "Dota2"): string {
   return formGame === "CS2" ? "CS" : "Дота";

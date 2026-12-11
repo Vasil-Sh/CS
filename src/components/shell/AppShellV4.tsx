@@ -135,7 +135,7 @@ function readBar(username: string): Key[] {
   }
 }
 /** Screens already on the dark v4 look: the shell shares their background. */
-const DARK_V4 = ["/app/profile", "/app/telegram"];
+const DARK_V4 = ["/app/profile", "/app/telegram", "/app/risky-teams"];
 
 const ICON: Record<
   | Key

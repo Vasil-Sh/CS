@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { levelOfStatus } from "@/components/risk/v4/riskModel";
 import SourcePicker from "@/components/telegram/v4/SourcePicker";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -28,28 +29,10 @@ import { getBetTypeLabel } from "@/lib/displayHelpers";
 import { proxyLogoUrl } from "@/lib/logoProxy";
 import "./mybets/RecordCompactForm.css";
 
-const statusTone = (value: string) => {
-  switch (value) {
-    case "БАН":
-      return "ban";
-    case "Ризиковані":
-      return "warning";
-    case "Нестабільні":
-      return "unstable";
-    case "Обережно":
-      return "caution";
-    case "Під питанням":
-      return "question";
-    case "Неоцінена":
-      return "neutral";
-    case "Стабільні":
-      return "safe";
-    case "Надійна":
-      return "reliable";
-    default:
-      return "neutral";
-  }
-};
+const statusTone = (value: string) =>
+  ({ block: "ban", warn: "caution", remind: "question", good: "reliable" })[
+    levelOfStatus(value)
+  ];
 
 import { useBettingForm, type MatchPrefillData } from "@/hooks/useBettingForm";
 export type { MatchPrefillData } from "@/hooks/useBettingForm";
