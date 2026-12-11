@@ -8,7 +8,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
-import { googleSheetsRiskyTeamsService } from "@/lib/googleSheetsRiskyTeams";
+import {
+  SheetError,
+  googleSheetsRiskyTeamsService,
+} from "@/lib/googleSheetsRiskyTeams";
 import type { TeamView } from "./useRiskV4";
 import {
   COLORS,
@@ -1618,12 +1621,19 @@ export function ImportDialog({
       );
       if (!list.length)
         setErr(
-          "Таблиця закрита або порожня. У Google Sheets: «Поділитися» → «Усі, хто має посилання» → «Читач».",
+          "Таблицю відкрито, але команд у ній не знайшли. Колонка A — назва команди, B — статус, гра й нотатка.",
         );
       else setRows(list as Team[]);
-    } catch {
+    } catch (e) {
+      const why = e instanceof SheetError ? e.reason : "network";
       setErr(
-        "Таблиця закрита — ми її не бачимо. Відкрийте доступ «Усі, хто має посилання» → «Читач» і спробуйте ще раз.",
+        why === "closed"
+          ? "Таблиця закрита — ми її не бачимо. «Поділитися» → «Загальний доступ»: «Усі, хто має посилання» → «Може переглядати»."
+          : why === "missing"
+            ? "Такої таблиці немає — перевірте посилання."
+            : why === "empty"
+              ? "Таблиця порожня."
+              : "Не вдалося відкрити таблицю — перевірте з’єднання і спробуйте ще раз.",
       );
     } finally {
       setBusy(false);
@@ -1703,7 +1713,7 @@ export function ImportDialog({
                   <i>✓</i> Доступ за посиланням
                 </b>
                 <span className="mq4t-cap">
-                  «Поділитися» → «Усі, хто має посилання» → «Читач»
+                  «Поділитися» → «Усі, хто має посилання» → «Може переглядати»
                 </span>
               </div>
               <div className="mq4r-istep is-on">
