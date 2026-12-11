@@ -2,6 +2,7 @@
 // Risky Teams — через backend API + fallback на Google Sheets CSV
 // ═══════════════════════════════════════════
 
+import { readRiskStatuses } from "@/components/risk/v4/riskModel";
 import { api } from "./apiClient";
 
 export interface RiskyTeamFromSheet {
@@ -30,6 +31,13 @@ const STATUS_EMOJIS: Record<string, string> = {
 };
 
 const GAMES = ["CS", "CS2", "CS:GO", "Dota2", "Дота", "Dota"];
+
+/** Why a Google Sheets table could not be read. */
+export class SheetError extends Error {
+  constructor(public reason: "closed" | "missing" | "empty" | "network") {
+    super(reason);
+  }
+}
 
 /** Normalize game name from API/CSV to internal format: Dota2/Dota → Дота, CS2/CS:GO → CS */
 function normalizeGame(game?: string): string {
@@ -68,14 +76,22 @@ class GoogleSheetsRiskyTeamsService {
       }
     }
 
-    // 2. Fallback: read directly from Google Sheets CSV (dev only)
-    if (import.meta.env.DEV && customSheetId) {
+    // 2. A user's own table: read its public CSV straight from Google Sheets.
+    if (customSheetId) {
       try {
         const gidParam = sheetGid ? `&gid=${sheetGid}` : "";
         const url = `https://docs.google.com/spreadsheets/d/${customSheetId}/gviz/tq?tqx=out:csv${gidParam}`;
-        const response = await fetch(url);
+        let response: Response;
+        try {
+          response = await fetch(url, { credentials: "omit" });
+        } catch {
+          throw new SheetError("network");
+        }
         const text = await response.text();
-        if (!text.trim()) return [];
+        // A closed table answers with Google's sign-in page (HTML), not CSV.
+        if (!response.ok || /^\s*<(!doctype|html)/i.test(text))
+          throw new SheetError(response.status === 404 ? "missing" : "closed");
+        if (!text.trim()) throw new SheetError("empty");
 
         const rows = text.split("\n").filter((r) => r.trim());
         const parsed: RiskyTeamFromSheet[] = [];
@@ -124,10 +140,12 @@ class GoogleSheetsRiskyTeamsService {
           );
         return parsed;
       } catch (err: unknown) {
+        if (err instanceof SheetError) throw err;
         console.error(
           "[RiskyTeams] Failed to fetch from Google Sheets:",
           (err as Error).message,
         );
+        throw new SheetError("network");
       }
     }
 
@@ -264,6 +282,21 @@ function parseStatusCell(cell: string): {
     }
   }
 
+  // A registry status written as text: «Тільки LAN: …», «Не ставити, CS: …»
+  if (!status) {
+    const names = readRiskStatuses()
+      .map((x) => x.name)
+      .sort((a, b) => b.length - a.length);
+    const lower = cell.toLowerCase();
+    const hit = names.find((n) => lower.startsWith(n.toLowerCase()));
+    if (hit) {
+      status = hit;
+      notes = notes
+        .slice(hit.length)
+        .replace(/^[\s:,·—-]+/, "")
+        .trim();
+    }
+  }
   // If no emoji found, try text-based status
   if (!status) {
     const lower = cell.toLowerCase();
