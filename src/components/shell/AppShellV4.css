@@ -519,7 +519,12 @@
     position: relative;
     padding: calc(22px + env(safe-area-inset-top, 0px)) 16px 6px;
   }
+  /* phones: only the menu button stays at the top right */
   .mq4s-right {
+    margin-left: auto;
+    grid-column: -2;
+  }
+  .mq4s-right > :not(.mq4s-burger) {
     display: none;
   }
   .mq4s-brand {

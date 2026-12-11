@@ -12,7 +12,6 @@ import { googleSheetsRiskyTeamsService } from "@/lib/googleSheetsRiskyTeams";
 import type { TeamView } from "./useRiskV4";
 import {
   COLORS,
-  DEFAULT_STATUSES,
   FALLBACK,
   LEVEL,
   LEVEL_HINT,
@@ -302,7 +301,6 @@ export function TeamFormDialog({
                     aria-pressed={game === g}
                     onClick={() => setGame(g)}
                   >
-                    {game === g ? "✓ " : ""}
                     {g === "CS" ? "CS2" : "Dota 2"}
                   </button>
                 ))}
@@ -445,11 +443,7 @@ export function TeamFormDialog({
             >
               Видалити з реєстру
             </button>
-          ) : (
-            <span className="mq4t-cap">
-              <b style={{ color: "#ff8a7a" }}>*</b> обов’язкові поля
-            </span>
-          )}
+          ) : null}
           <DialogClose className="mq4p-btn is-outline">Скасувати</DialogClose>
           <button
             type="button"
@@ -865,19 +859,20 @@ export function DeleteTeamDialog({
         {view && (
           <>
             <div className="mq4t-dlg-body">
-              <div className="mq4t-dlg-head">
+              <div className="mq4t-dlg-head is-del">
                 <span className="mq4t-dlg-ico is-red">
                   <Ico n="trash" s={18} />
                 </span>
-                <span />
+                <span className="mq4r-hgrow">
+                  <span className="mq4t-lab is-red">Видалення</span>
+                  <DialogTitle className="mq4t-del-h">
+                    Прибрати {view.team.name} з реєстру?
+                  </DialogTitle>
+                </span>
                 <DialogClose className="mq4p-round" aria-label="Закрити">
                   <Ico n="close" />
                 </DialogClose>
               </div>
-              <span className="mq4t-lab is-red">Видалення</span>
-              <DialogTitle className="mq4t-del-h">
-                Прибрати {view.team.name} з реєстру?
-              </DialogTitle>
               <div className="mq4t-del-card">
                 <TeamAv team={view.team} size={36} />
                 <span>
@@ -956,16 +951,6 @@ export function StatusesDialog({
     [next[i], next[j]] = [next[j], next[i]];
     onSave(next);
   };
-  const reset = () => {
-    const keep = statuses.filter(
-      (s) => s.custom && !DEFAULT_STATUSES.some((d) => d.name === s.name),
-    );
-    onSave([
-      ...DEFAULT_STATUSES.filter((d) => !d.custom),
-      ...keep,
-      ...DEFAULT_STATUSES.filter((d) => d.custom),
-    ]);
-  };
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <SwipeSheet className="mq4p-dialog mq4t-dlg" onClose={onClose}>
@@ -974,9 +959,8 @@ export function StatusesDialog({
             sup="Реєстр команд · стрілками змініть порядок"
             title="Ваші статуси"
           />
-          <DialogDescription className="mq4t-cap is-soft">
-            Порядок — це порядок колонок на карті. Рівень визначає, як MatchIQ
-            попереджає в Матчах.
+          <DialogDescription className="mq4t-sr">
+            Порядок статусів — це порядок колонок на карті.
           </DialogDescription>
           <div className="mq4r-slist">
             {statuses.map((s, i) => {
@@ -989,15 +973,13 @@ export function StatusesDialog({
                     className="mq4r-srow-n"
                     onClick={() => onEdit(s.name)}
                   >
-                    <span>
-                      <b>{s.name}</b>
-                      {s.custom && <em>власний</em>}
-                    </span>
+                    <b>{s.name}</b>
                     <span className="mq4t-cap">
                       {LEVEL[s.level].icon} {LEVEL[s.level].chip} · {n}{" "}
                       {teamWord(n)}
                     </span>
                   </button>
+                  {s.custom && <em className="mq4r-own">власний</em>}
                   <span className="mq4r-arrows">
                     <button
                       type="button"
@@ -1005,7 +987,7 @@ export function StatusesDialog({
                       disabled={i === 0}
                       onClick={() => move(i, -1)}
                     >
-                      <Ico n="up" s={14} />
+                      ↑
                     </button>
                     <button
                       type="button"
@@ -1013,7 +995,7 @@ export function StatusesDialog({
                       disabled={i === statuses.length - 1}
                       onClick={() => move(i, 1)}
                     >
-                      <Ico n="down" s={14} />
+                      ↓
                     </button>
                   </span>
                 </div>
@@ -1023,22 +1005,11 @@ export function StatusesDialog({
           <button type="button" className="mq4r-newst" onClick={onNew}>
             + Новий статус
           </button>
-          <div className="mq4r-legend">
-            {(["block", "warn", "remind", "good"] as Level[]).map((l) => (
-              <span key={l}>
-                <b>
-                  {LEVEL[l].icon} {LEVEL[l].chip}
-                </b>
-                <span>{LEVEL_HINT[l]}</span>
-              </span>
-            ))}
-          </div>
         </div>
         <div className="mq4t-dlg-foot">
-          <button type="button" className="mq4t-inl is-soft" onClick={reset}>
-            Скинути до стандартних
-          </button>
-          <DialogClose className="mq4p-btn is-green">Готово</DialogClose>
+          <DialogClose className="mq4p-btn is-green mq4r-full">
+            Готово
+          </DialogClose>
         </div>
       </SwipeSheet>
     </Dialog>
@@ -1448,17 +1419,20 @@ export function StatusDeleteDialog({
     <Dialog open={!!name} onOpenChange={(o) => !o && onClose()}>
       <SwipeSheet className="mq4p-dialog mq4t-dlg is-narrow" onClose={onClose}>
         <div className="mq4t-dlg-body">
-          <div className="mq4t-dlg-head">
+          <div className="mq4t-dlg-head is-del">
             <span className="mq4t-dlg-ico is-red">
               <Ico n="trash" s={18} />
             </span>
-            <span />
+            <span className="mq4r-hgrow">
+              <span className="mq4t-lab is-red">Видалення статусу</span>
+              <DialogTitle className="mq4t-del-h">
+                Видалити «{name}»?
+              </DialogTitle>
+            </span>
             <DialogClose className="mq4p-round" aria-label="Закрити">
               <Ico n="close" />
             </DialogClose>
           </div>
-          <span className="mq4t-lab is-red">Видалення статусу</span>
-          <DialogTitle className="mq4t-del-h">Видалити «{name}»?</DialogTitle>
           <DialogDescription className="mq4t-cap is-soft is-lh">
             {inIt.length
               ? `У цьому статусі ${inIt.length} ${teamWord(inIt.length)}. Оберіть, куди їх перенести, — нотатки й історія ставок збережуться.`
