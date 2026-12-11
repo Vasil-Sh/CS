@@ -147,10 +147,10 @@ export function TzSheet(p: {
       <div className="mq4m-opts" role="radiogroup" aria-label="Часовий пояс">
         {!q && (
           <Option
-            on={v === auto && !TIMEZONES.some(([z]) => z === v)}
+            on={v === "auto"}
             title="Автоматично"
             sub={`з телефону · ${auto}`}
-            onPick={() => setV(auto)}
+            onPick={() => setV("auto")}
           />
         )}
         {list.map(([z, l]) => (

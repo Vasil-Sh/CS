@@ -2922,3 +2922,7 @@ button.mq4p-bar:active {
 .mq4day .is-green {
   color: var(--green);
 }
+/* Нижня панель: без зайвої висоти під карткою */
+.mq4p.mq4n {
+  min-height: 0;
+}

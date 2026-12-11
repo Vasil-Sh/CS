@@ -393,7 +393,9 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
   const maxBar = Math.max(1, ...bank.series.map((s) => s.bank));
   const moveDay = [...vm.movements].reverse()[0];
   const tz =
-    TIMEZONES.find(([v]) => v === prefs.timezone)?.[1] || "Київ · UTC+2";
+    prefs.timezone === "auto"
+      ? `Автоматично · ${Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replace("_", " ")}`
+      : TIMEZONES.find(([v]) => v === prefs.timezone)?.[1] || "Київ · UTC+2";
 
   if (navOpen)
     return (
@@ -978,7 +980,6 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
           type="button"
           className="mq4m-kv mq4m-tap"
           onClick={vm.onExportCsv}
-          disabled={!vm.hasBets}
         >
           <span>Експорт CSV</span>
           <b>›</b>

@@ -365,6 +365,13 @@ export default function ProfileV4(p: ProfileV4Props) {
   };
 
   const exportCsv = () => {
+    if (!bets.length) {
+      toast("Ще немає записів для експорту", {
+        description:
+          "Додайте перший запис — і CSV відкриється в Excel чи Google Sheets",
+      });
+      return;
+    }
     const blob = new Blob([journalCsv(bets)], {
       type: "text/csv;charset=utf-8;",
     });
@@ -404,6 +411,7 @@ export default function ProfileV4(p: ProfileV4Props) {
     <>
       <BankDaySheet
         point={selPoint}
+        usd={bank.usd ? bank.usd.currentBank : null}
         prevBank={
           barSel != null && barSel > 0 ? bank.series[barSel - 1].bank : null
         }
@@ -1232,6 +1240,9 @@ export default function ProfileV4(p: ProfileV4Props) {
                 toast.success("Часовий пояс збережено");
               }}
             >
+              <option value="auto">
+                Автоматично · {Intl.DateTimeFormat().resolvedOptions().timeZone}
+              </option>
               {TIMEZONES.map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
