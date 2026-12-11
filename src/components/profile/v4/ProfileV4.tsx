@@ -439,11 +439,6 @@ export default function ProfileV4(p: ProfileV4Props) {
   // A new account: no records yet → «Перші кроки».
   if (!isLoading && bets.length === 0) {
     const data = BankrollService.getBankrollData(p.username);
-    const tg = UserDataService.getUserData<unknown[]>(
-      p.username,
-      "tg_groups",
-      [],
-    );
     return (
       <>
         <ProfileV4Start
@@ -454,7 +449,6 @@ export default function ProfileV4(p: ProfileV4Props) {
               ? data.initialBankUAH
               : null
           }
-          tgConnected={Array.isArray(tg) && tg.length > 0}
           prefs={prefs}
           setPrefs={setPrefs}
           maxStakePercent={maxStakePercent}
@@ -535,7 +529,7 @@ export default function ProfileV4(p: ProfileV4Props) {
       <header className="mq4p-head">
         <span className="mq4p-head-text">
           <h1>Профіль</h1>
-          <p className="mq4p-short">банк, правила й налаштування</p>
+          <p className="mq4p-short">Банк, правила й налаштування</p>
           <p className="mq4p-long">
             Ваш банк, ліміти й налаштування. Записи й вінрейт — у{" "}
             <Link to="/app/my-bets">Журналі</Link>, графіки — в{" "}

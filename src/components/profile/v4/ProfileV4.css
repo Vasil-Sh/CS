@@ -1777,3 +1777,36 @@ i.mq4p-dot.is-yellow {
   padding: 16px;
   border-radius: 24px;
 }
+.mq4e-edit {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #ffffff26;
+  background: transparent;
+  color: var(--soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.mq4e-edit:active {
+  background: #ffffff14;
+}
+.mq4e-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mq4e-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mq4m.mq4e .mq4e-fields {
+  grid-template-columns: 1fr;
+}
+.mq4m.mq4e .mq4e-actions {
+  flex-direction: column;
+  align-items: stretch;
+}

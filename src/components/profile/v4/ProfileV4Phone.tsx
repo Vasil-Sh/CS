@@ -220,7 +220,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       <header className="mq4m-top">
         <span>
           <h1>Профіль</h1>
-          <p>банк, правила й налаштування</p>
+          <p>Банк, правила й налаштування</p>
         </span>
         <Link
           to={`/user/${encodeURIComponent(vm.username)}`}
