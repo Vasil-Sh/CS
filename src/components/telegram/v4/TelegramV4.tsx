@@ -1246,7 +1246,26 @@ export function TrustSeg({
 function Example() {
   return (
     <span className="mq4t-ex" aria-hidden="true">
-      <span className="mq4t-ex-ball" />
+      <span className="mq4t-ex-ball">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M21.4 3.6 2.9 10.8c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.6 4.6 3.4c.8.6 1.9.1 2.1-.8l3.1-15.1c.2-1.1-.9-2-2-1.6z"
+            fill="#fff"
+          />
+          <path d="m9.3 14.6 8.3-6.8-6.6 8.1" fill="#c8e6f7" />
+        </svg>
+      </span>
+      <svg className="mq4t-ex-path" viewBox="0 0 90 110">
+        <path
+          d="M6 6 C 0 50, 30 86, 84 92"
+          fill="none"
+          stroke="#4cc3f5"
+          strokeWidth="2"
+          strokeDasharray="3 6"
+          strokeLinecap="round"
+        />
+        <circle cx="84" cy="92" r="4" fill="#4cc3f5" />
+      </svg>
       <span className="mq4t-ex-card">
         <span className="mq4t-ex-h">
           <span className="mq4t-ex-av">КП</span>
@@ -1265,18 +1284,26 @@ function Example() {
           </span>
         </span>
         <span className="mq4t-ex-bars">
-          {[10, 18, 6, 26, 16, 6, 30, 20].map((h, i) => (
+          {[40, 70, 30, 85, 55, 25, 100, 60].map((h, i) => (
             <i
               key={i}
               style={{
-                height: h,
-                background: i === 2 || i === 5 ? "#e5533f" : "#00a045",
+                height: `${h}%`,
+                background: i === 2 || i === 5 ? "#c23a26" : "#0a8a3d",
+                animationDelay: `${0.48 + i * 0.08}s`,
               }}
             />
           ))}
         </span>
         <span className="mq4t-ex-f">
-          Прибуток за записами <b>+1 260 ₴</b>
+          <span>Прибуток за записами</span> <b>+1 260 ₴</b>
+        </span>
+      </span>
+      <span className="mq4t-ex-chip">
+        <span>↻</span>
+        <span>
+          <b>Прогнози з каналу — у статистику</b>
+          <span>автоматичний збір · бета</span>
         </span>
       </span>
     </span>
@@ -1430,6 +1457,7 @@ function PhoneEmpty({
           className="mq4p-btn is-green mq4t-mfull"
           onClick={onAdd}
         >
+          <Ico n="plus" s={18} />
           Додати групу
         </button>
         <button type="button" className="mq4t-link is-center" onClick={onHow}>
