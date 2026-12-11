@@ -1,26 +1,77 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Check, ChevronDown, Info, Loader2 } from "lucide-react";
-import { PlayerCard } from "@/components/public-profile/PlayerCard";
-import { GameMark } from "@/components/public-profile/GameMark";
-import { ProfitChart } from "@/components/public-profile/ProfitChart";
-import { RecentBets } from "@/components/public-profile/RecentBets";
 import {
+  betDate,
   displayValue,
   formatNumber,
   gameOptions,
+  monthLabel,
   periodOptions,
   readProfileFilters,
+  resultLabel,
   signedNumber,
+  type PublicBet,
   type PublicProfileData,
 } from "@/components/public-profile/publicProfileModel";
-import "./PublicProfile.css";
-import "./PublicProfileRedesign.css";
-import { ensureAppFonts } from "@/lib/appFonts";
+import { useDocumentBackground } from "@/hooks/useDocumentBackground";
+import "./PublicProfileV4.css";
 
-ensureAppFonts();
+/** Макет «Профіль v4 · публічний профіль» (+ «не знайдено» / «приховано»). */
+
+const initials = (name?: string) => {
+  const words = (name || "")
+    .split(/[\s_.-]+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter(Boolean);
+  if (!words.length) return "?";
+  return (
+    words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)
+  ).toUpperCase();
+};
+
+/** Результат у % від ставки: виграш — (кф − 1)·100, програш — −100. */
+function betPercent(bet: PublicBet): number | null {
+  if (bet.result === "Win") return Math.round((bet.odds - 1) * 100);
+  if (bet.result === "Loss") return -100;
+  if (["Refund", "Void", "Push"].includes(bet.result)) return 0;
+  return null;
+}
+const pct = (v: number | null) =>
+  v === null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
+
+function isAuthed() {
+  try {
+    return Boolean(localStorage.getItem("authToken"));
+  } catch {
+    return false;
+  }
+}
+
+function Logo() {
+  return (
+    <Link to="/" className="pp4-logo" aria-label="MatchIQ — на головну">
+      <span className="pp4-logo-mark" aria-hidden="true">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7" />
+          <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />
+        </svg>
+      </span>
+      MatchIQ
+    </Link>
+  );
+}
 
 export default function PublicProfile() {
+  useDocumentBackground("#070c18");
   const { username = "" } = useParams<{ username: string }>();
   const [params, setParams] = useSearchParams();
   const filterParams = useRef(params);
@@ -34,17 +85,19 @@ export default function PublicProfile() {
     key: string;
     message: string;
     missing?: boolean;
+    hidden?: boolean;
   } | null>(null);
   const [retry, setRetry] = useState(0);
   const [copied, setCopied] = useState(false);
   const [shareError, setShareError] = useState(false);
-  const [inputMode, setInputMode] = useState<"pointer" | "keyboard">("pointer");
+  const [tab, setTab] = useState<"all" | "win" | "loss">("all");
   const regionRef = useRef<HTMLDivElement>(null);
   const [loadingHeight, setLoadingHeight] = useState<number>();
   const requestKey = `${username}:${game}:${period}:${retry}`;
   const data = response?.key === requestKey ? response.data : null;
   const currentError = error?.key === requestKey ? error : null;
   const loading = !data && !currentError;
+  const authed = isAuthed();
 
   function updateFilter(key: string, value: string) {
     if (regionRef.current) setLoadingHeight(regionRef.current.offsetHeight);
@@ -75,7 +128,9 @@ export default function PublicProfile() {
           throw new Error(
             res.status === 404
               ? "not-found"
-              : "Не вдалося завантажити статистику. Спробуйте ще раз.",
+              : res.status === 403
+                ? "hidden"
+                : "Не вдалося завантажити статистику. Спробуйте ще раз.",
           );
         const result: PublicProfileData = await res.json();
         if (
@@ -100,6 +155,7 @@ export default function PublicProfile() {
           key: requestKey,
           message,
           missing: message === "not-found",
+          hidden: message === "hidden",
         });
       });
     return () => controller.abort();
@@ -113,7 +169,7 @@ export default function PublicProfile() {
   }, [username]);
   useEffect(() => {
     if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2500);
+    const timer = window.setTimeout(() => setCopied(false), 1800);
     return () => window.clearTimeout(timer);
   }, [copied]);
   async function share() {
@@ -127,89 +183,144 @@ export default function PublicProfile() {
   }
 
   const unit = currency === "USD" ? "$" : "₴";
-  const profit = data
-    ? displayValue(data.stats.displayProfit, currency, data.exchangeRate)
-    : null;
-  const activeGame = gameOptions.find((item) => item.value === game)!;
-  const activePeriod = periodOptions.find((item) => item.value === period)!;
   const name = data?.username || username;
+  const activePeriod = periodOptions.find((item) => item.value === period)!;
+  const stats = data?.stats;
+  const decided = stats ? stats.wins + stats.losses : 0;
+  const winRate = stats?.winRate ?? null;
+  const recent = data?.recentBets || [];
+  const shown = recent.filter((b) =>
+    tab === "win"
+      ? b.result === "Win"
+      : tab === "loss"
+        ? b.result === "Loss"
+        : true,
+  );
+  const settled = recent.filter(
+    (b) => b.result === "Win" || b.result === "Loss",
+  );
+  let streak = 0;
+  for (const b of settled) {
+    if (b.result === settled[0].result) streak += 1;
+    else break;
+  }
+  const months = (data?.monthlyProfit || []).map((m) => ({
+    ...m,
+    value: displayValue(m.profit, currency, data?.exchangeRate ?? null),
+  }));
+  const maxMonth = Math.max(1, ...months.map((m) => Math.abs(m.value || 0)));
+  const roi = stats?.roi ?? null;
+
+  const isError = Boolean(currentError);
+  const errTitle = currentError?.hidden
+    ? "Профіль приховано"
+    : currentError?.missing
+      ? "Профіль не знайдено"
+      : "Статистика недоступна";
+  const errText = currentError?.hidden
+    ? `Власник @${name} закрив публічний журнал. Якщо посилання надсилали вам нещодавно, попросіть увімкнути доступ.`
+    : currentError?.missing
+      ? "Перевірте ім’я користувача в посиланні — можливо, у ньому помилка або акаунт видалено."
+      : currentError?.message;
+
   return (
-    <div
-      className="public-profile"
-      data-input={inputMode}
-      onKeyDownCapture={() => setInputMode("keyboard")}
-      onPointerDownCapture={() => setInputMode("pointer")}
-    >
-      <a className="public-skip" href="#public-statistics">
-        Перейти до статистики
-      </a>
-      <header className="public-header">
-        <nav className="public-wrap public-nav" aria-label="Публічна навігація">
-          <Link
-            to="/"
-            className="public-logo public-brand"
-            aria-label="MatchIQ — на головну"
-          >
-            <span className="public-brand-mark" aria-hidden="true">
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7" />
-                <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />
-              </svg>
-            </span>
-            MatchIQ
-          </Link>
-          <span className="public-nav-label">
-            <i aria-hidden="true" />
-            Публічний профіль
-          </span>
-          <Link to="/login" className="public-login">
-            Увійти
-            <span className="public-pill-arrow" aria-hidden="true">
-              <ArrowUpRight size={15} />
-            </span>
-          </Link>
+    <div className="pp4">
+      <header className="pp4-top">
+        <Logo />
+        <span className="pp4-chip">
+          <i aria-hidden="true" />
+          Публічний журнал · лише перегляд
+        </span>
+        <nav className="pp4-top-r" aria-label="Публічна навігація">
+          {authed ? (
+            <Link to="/app/profile" className="pp4-back">
+              ← Профіль
+            </Link>
+          ) : (
+            <>
+              <Link to="/login" className="pp4-what">
+                Що таке MatchIQ?
+              </Link>
+              <Link to="/login" className="pp4-btn is-go">
+                Увійти
+              </Link>
+            </>
+          )}
         </nav>
       </header>
-      <main className="public-wrap public-layout">
-        <aside className="public-identity-column">
-          <PlayerCard
-            username={name}
-            game={game}
-            copied={copied}
-            onShare={share}
-          />
-          <div className="public-disclosure">
-            <Info size={19} aria-hidden="true" />
-            <p>
-              Дані з журналу користувача.
-              {data &&
-              data.stats.completedBets > 0 &&
-              data.stats.completedBets < 30 ? (
-                <span>
-                  Завершених ставок: {data.stats.completedBets}. Мала вибірка —
-                  недостатня для надійних висновків.
-                </span>
-              ) : (
-                <span>
-                  Результати не є незалежно підтвердженою статистикою.
-                </span>
+
+      {isError && !loading ? (
+        <main className="pp4-state-wrap">
+          <section className="pp4-card pp4-state" role="alert">
+            <span className="pp4-state-ico" aria-hidden="true">
+              {currentError?.hidden ? "🔒" : currentError?.missing ? "?" : "!"}
+            </span>
+            <h1>{errTitle}</h1>
+            <p>{errText}</p>
+            <div className="pp4-state-act">
+              {currentError?.missing || currentError?.hidden ? (
+                <>
+                  <Link to="/login" className="pp4-btn is-go is-lg">
+                    Створити свій журнал
+                  </Link>
+                  <Link to="/" className="pp4-btn is-out is-lg">
+                    На головну
+                  </Link>
+                </>
+              ) : null}
+              {!currentError?.hidden && (
+                <button
+                  type="button"
+                  className={
+                    currentError?.missing ? "pp4-link" : "pp4-btn is-out is-lg"
+                  }
+                  onClick={() => setRetry((value) => value + 1)}
+                >
+                  Спробувати ще раз
+                </button>
               )}
-            </p>
-          </div>
-          <div className="public-sr-only" role="status">
+            </div>
+          </section>
+        </main>
+      ) : (
+        <main className="pp4-main" id="public-statistics">
+          <section
+            className="pp4-id"
+            aria-label={`Картка ${name}: ${gameOptions.find((g) => g.value === game)!.cardLabel}`}
+          >
+            <span className="pp4-ava" aria-hidden="true">
+              {initials(name).slice(0, 1)}
+            </span>
+            <span className="pp4-id-t">
+              <h1>@{name}</h1>
+              <p>
+                Публічний журнал ·{" "}
+                {gameOptions.find((g) => g.value === game)!.cardLabel} ·{" "}
+                {activePeriod.label.toLowerCase()}
+                {stats?.pendingBets ? (
+                  <>
+                    {" · "}
+                    <span>Очікують результату: {stats.pendingBets}</span>
+                  </>
+                ) : null}
+              </p>
+            </span>
+            <button
+              type="button"
+              className={`pp4-share${copied ? " is-done" : ""}`}
+              onClick={share}
+            >
+              <span className="pp4-share-i" aria-hidden="true">
+                {copied ? "✓" : "↗"}
+              </span>
+              {copied ? "Скопійовано" : "Поділитися"}
+            </button>
+          </section>
+          <div className="pp4-sr" role="status">
             {copied ? "Посилання на профіль скопійовано" : ""}
           </div>
           {shareError && (
-            <div className="public-share-fallback" role="alert">
+            <div className="pp4-fallback" role="alert">
               <p>Скопіюйте посилання вручну:</p>
               <input
                 aria-label="Посилання на профіль"
@@ -219,17 +330,10 @@ export default function PublicProfile() {
               />
             </div>
           )}
-        </aside>
-        <div className="public-content" id="public-statistics">
-          <div className="public-title-row">
-            <div>
-              <p className="public-eyebrow">Публічний журнал</p>
-              <h1>Статистика профілю</h1>
-            </div>
-          </div>
-          <div className="public-toolbar">
+
+          <div className="pp4-tools">
             <div
-              className="public-game-filter"
+              className="pp4-seg is-light"
               role="group"
               aria-label="Гра для всієї статистики"
             >
@@ -238,54 +342,56 @@ export default function PublicProfile() {
                   key={item.value}
                   type="button"
                   aria-pressed={game === item.value}
+                  className={game === item.value ? "is-on" : ""}
                   onClick={() => updateFilter("game", item.value)}
                 >
-                  <GameMark game={item.value} />
-                  {item.label}
-                  <span className="public-filter-check">
-                    {game === item.value && <Check size={12} />}
-                  </span>
+                  {item.value === "all" ? "Усі ігри" : item.label}
                 </button>
               ))}
             </div>
-            <div className="public-toolbar-options">
-              <label className="public-period">
-                <span className="public-sr-only">Період статистики</span>
-                <select
-                  value={period}
-                  onChange={(event) =>
-                    updateFilter("period", event.target.value)
-                  }
-                >
-                  {periodOptions.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={16} aria-hidden="true" />
-              </label>
-              <div
-                className="public-currency"
-                role="group"
-                aria-label="Валюта статистики"
+            <label className="pp4-select">
+              <select
+                aria-label="Період статистики"
+                value={period}
+                onChange={(event) => updateFilter("period", event.target.value)}
               >
-                {(["UAH", "USD"] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={currency === value}
-                    onClick={() => updateFilter("currency", value)}
-                  >
-                    {value}
-                  </button>
+                {periodOptions.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
                 ))}
-              </div>
+              </select>
+              <span className="pp4-select-i" aria-hidden="true">
+                ▾
+              </span>
+            </label>
+            <div
+              className="pp4-seg"
+              role="group"
+              aria-label="Валюта статистики"
+            >
+              {(["UAH", "USD"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={currency === value}
+                  className={currency === value ? "is-on" : ""}
+                  onClick={() => updateFilter("currency", value)}
+                >
+                  {value}
+                </button>
+              ))}
             </div>
+            {stats && stats.completedBets > 0 && stats.completedBets < 30 && (
+              <span className="pp4-small">
+                Мала вибірка · {stats.completedBets} розрахованих
+              </span>
+            )}
           </div>
+
           <div
             ref={regionRef}
-            className="public-data-region"
+            className="pp4-region"
             aria-busy={loading}
             style={
               loading && loadingHeight
@@ -293,186 +399,362 @@ export default function PublicProfile() {
                 : undefined
             }
           >
-            {loading ? (
-              <div className="public-loading" role="status">
-                <Loader2 className="public-spinner" size={25} />
-                <span>Завантажуємо статистику…</span>
-                <div className="public-skeleton" />
-                <div className="public-skeleton" />
+            {loading || !stats || !data ? (
+              <div className="pp4-loading" role="status">
+                <span className="pp4-sr">Завантажуємо статистику…</span>
+                <div className="pp4-skel" />
+                <div className="pp4-skel" />
+                <div className="pp4-skel is-wide" />
               </div>
-            ) : currentError ? (
-              <section className="public-panel public-state" role="alert">
-                <h2>
-                  {currentError.missing
-                    ? "Профіль не знайдено"
-                    : "Статистика недоступна"}
-                </h2>
-                <p>
-                  {currentError.missing
-                    ? "Перевірте ім’я користувача в посиланні."
-                    : currentError.message}
-                </p>
-                <button
-                  type="button"
-                  className="public-button"
-                  onClick={() => setRetry((value) => value + 1)}
-                >
-                  Спробувати ще раз
-                </button>
-              </section>
             ) : (
-              data && (
-                <div className="public-data-content">
+              <>
+                <div className="pp4-grid">
+                  <section className="pp4-card pp4-form" aria-label="Форма">
+                    <div className="pp4-card-h">
+                      <span className="pp4-lab">Форма та ігри</span>
+                      <span className="pp4-pill">
+                        {gameOptions.find((g) => g.value === game)!.cardLabel}
+                      </span>
+                    </div>
+                    <div className="pp4-form-body">
+                      <span
+                        className="pp4-ring"
+                        style={{
+                          ["--p" as string]: `${winRate ?? 0}`,
+                        }}
+                      >
+                        <span>
+                          <b>
+                            {formatNumber(winRate, 0)}
+                            {winRate !== null && "%"}
+                          </b>
+                          <small>виграшів</small>
+                        </span>
+                      </span>
+                      <div className="pp4-wl">
+                        <div>
+                          <span className="pp4-wl-h">
+                            <b>Виграші</b>
+                            <span>
+                              {stats.wins} із {decided}
+                            </span>
+                          </span>
+                          <span className="pp4-track">
+                            <i
+                              className="is-green"
+                              style={{
+                                width: `${decided ? (stats.wins / decided) * 100 : 0}%`,
+                              }}
+                            />
+                          </span>
+                        </div>
+                        <div>
+                          <span className="pp4-wl-h">
+                            <b>Програші</b>
+                            <span>{stats.losses}</span>
+                          </span>
+                          <span className="pp4-track">
+                            <i
+                              className="is-red"
+                              style={{
+                                width: `${decided ? (stats.losses / decided) * 100 : 0}%`,
+                              }}
+                            />
+                          </span>
+                        </div>
+                        {stats.refunds > 0 && (
+                          <span className="pp4-dim">
+                            Повернення / скасування: {stats.refunds}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <hr />
+                    <div className="pp4-card-h">
+                      <span className="pp4-lab is-sm">Останні результати</span>
+                      {streak > 1 && (
+                        <span className="pp4-dim">
+                          Серія: {streak}{" "}
+                          {settled[0].result === "Win" ? "виграші" : "програші"}{" "}
+                          поспіль
+                        </span>
+                      )}
+                    </div>
+                    <div className="pp4-last">
+                      {recent.length ? (
+                        recent.map((b, i) => (
+                          <span
+                            key={i}
+                            className={
+                              b.result === "Win"
+                                ? "is-w"
+                                : b.result === "Loss"
+                                  ? "is-l"
+                                  : ""
+                            }
+                            title={`${b.match} · ${resultLabel(b.result)}`}
+                          >
+                            {b.result === "Win"
+                              ? "В"
+                              : b.result === "Loss"
+                                ? "П"
+                                : b.result === "Pending"
+                                  ? "…"
+                                  : "="}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="pp4-dim">Ще немає записів</span>
+                      )}
+                    </div>
+                  </section>
+
                   <section
-                    className="public-panel public-kpis"
+                    className="pp4-card pp4-kpi"
                     aria-label="Ключові показники"
                   >
-                    <div className="public-main-profit">
-                      <span>Загальний прибуток</span>
-                      <strong
-                        className={
-                          profit !== null && profit > 0
-                            ? "public-positive"
-                            : profit !== null && profit < 0
-                              ? "public-negative"
-                              : ""
-                        }
-                      >
-                        {signedNumber(profit)}
-                        {profit !== null && <small> {unit}</small>}
-                      </strong>
-                      <p>
-                        Складові: {signedNumber(data.stats.profitUAH)} ₴{" "}
-                        <span> / </span> {signedNumber(data.stats.profitUSD)} $
-                      </p>
-                    </div>
-                    <dl>
+                    <dl className="pp4-kpis">
                       <div>
-                        <dt>ROI</dt>
+                        <dt>ROI · {activePeriod.label.toLowerCase()}</dt>
                         <dd
-                          title={
-                            data.stats.roi === null
-                              ? undefined
-                              : `${signedNumber(data.stats.roi)}%`
-                          }
+                          className={`is-big${roi !== null && roi < 0 ? " is-red" : roi !== null && roi > 0 ? " is-green" : ""}`}
                         >
-                          {signedNumber(
-                            data.stats.roi === null
-                              ? null
-                              : Math.round(data.stats.roi),
-                          )}
-                          {data.stats.roi !== null && "%"}
+                          {signedNumber(roi === null ? null : Math.round(roi))}
+                          {roi !== null && "%"}
                         </dd>
-                        <span>Прибуток / сума ставок</span>
+                        <span>прибуток / сума ставок</span>
                       </div>
                       <div>
-                        <dt>Виграшів</dt>
+                        <dt>Вінрейт</dt>
                         <dd>
-                          {formatNumber(data.stats.winRate, 0)}
-                          {data.stats.winRate !== null && "%"}
+                          {formatNumber(winRate, 0)}
+                          {winRate !== null && <i>%</i>}
                         </dd>
-                        <span>
-                          {data.stats.wins} із{" "}
-                          {data.stats.wins + data.stats.losses}
-                        </span>
+                        <span>без повернень</span>
                       </div>
                       <div>
-                        <dt>Завершені ставки</dt>
-                        <dd>{formatNumber(data.stats.completedBets)}</dd>
+                        <dt>Сер. коефіцієнт</dt>
+                        <dd>{formatNumber(stats.avgOdds, 2)}</dd>
+                        <span>за завершеними ставками</span>
+                      </div>
+                      <div>
+                        <dt>Завершені</dt>
+                        <dd>
+                          {formatNumber(stats.completedBets)}
+                          <i>ставок</i>
+                        </dd>
                         <span>
-                          {data.stats.pendingBets
-                            ? `Очікують результату: ${data.stats.pendingBets}`
-                            : activePeriod.label}
+                          {stats.pendingBets
+                            ? `ще ${stats.pendingBets} очікують`
+                            : activePeriod.label.toLowerCase()}
                         </span>
                       </div>
                     </dl>
+                    <div className="pp4-months">
+                      <div className="pp4-card-h">
+                        <span className="pp4-lab is-sm">
+                          Прибуток за місяцями
+                        </span>
+                        <span className="pp4-dim">
+                          мінус ← 0 → плюс · {unit}
+                        </span>
+                      </div>
+                      {months.length ? (
+                        months.map((m) => {
+                          const w = (
+                            (Math.abs(m.value || 0) / maxMonth) *
+                            100
+                          ).toFixed(1);
+                          const neg = (m.value || 0) < 0;
+                          return (
+                            <div key={m.month} className="pp4-month">
+                              <span>{monthLabel(m.month)}</span>
+                              <span className="pp4-div">
+                                <span className="is-neg">
+                                  {neg && <i style={{ width: `${w}%` }} />}
+                                </span>
+                                <span className="is-pos">
+                                  {!neg && <i style={{ width: `${w}%` }} />}
+                                </span>
+                              </span>
+                              <b className={neg ? "is-red" : "is-green"}>
+                                {m.value === null
+                                  ? "—"
+                                  : `${signedNumber(Math.round(m.value))} ${unit}`}
+                              </b>
+                              <span className="pp4-dim">
+                                {m.count}{" "}
+                                {m.count === 1
+                                  ? "запис"
+                                  : m.count < 5
+                                    ? "записи"
+                                    : "записів"}
+                              </span>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="pp4-dim">Немає завершених місяців</p>
+                      )}
+                    </div>
                   </section>
-                  <div className="public-scope-note">
-                    <span>
-                      {activeGame.cardLabel} · {activePeriod.label}
-                    </span>
-                    <span>
-                      {data.exchangeRate
-                        ? `Курс ${formatNumber(data.exchangeRate, 2)} ₴/$ · ${data.exchangeRateSource === "profile" ? "із налаштувань профілю" : "з останньої ставки"}`
-                        : "Курс для конвертації не задано"}
-                    </span>
-                  </div>
-                  {(!data.stats.conversionComplete ||
-                    (currency === "USD" && !data.exchangeRate)) && (
-                    <p className="public-conversion-warning" role="status">
-                      Загальний прибуток не показано: бракує даних для
-                      конвертації. Суми в рядках журналу залишаються в
-                      оригінальних валютах.
-                    </p>
-                  )}
-                  <div className="public-results-grid">
-                    <section
-                      className="public-panel public-chart-panel"
-                      aria-labelledby="public-chart-title"
-                    >
-                      <div className="public-section-heading">
-                        <h2 id="public-chart-title">Результати за місяцями</h2>
-                        <span>{unit}</span>
-                      </div>
-                      <ProfitChart
-                        data={data.monthlyProfit}
-                        currency={currency}
-                        rate={data.exchangeRate}
-                      />
-                    </section>
-                    <section
-                      className="public-panel public-summary"
-                      aria-labelledby="public-summary-title"
-                    >
-                      <div className="public-section-heading">
-                        <h2 id="public-summary-title">Підсумки</h2>
-                      </div>
-                      <dl>
-                        <div>
-                          <dt>Виграші</dt>
-                          <dd>{data.stats.wins}</dd>
-                        </div>
-                        <div>
-                          <dt>Програші</dt>
-                          <dd>{data.stats.losses}</dd>
-                        </div>
-                        <div>
-                          <dt>Середній коефіцієнт</dt>
-                          <dd>{formatNumber(data.stats.avgOdds, 2)}</dd>
-                        </div>
-                        {data.stats.refunds > 0 && (
-                          <div>
-                            <dt>Повернення / скасування</dt>
-                            <dd>{data.stats.refunds}</dd>
-                          </div>
-                        )}
-                      </dl>
-                      <p>Відсоток виграшів — без повернень.</p>
-                    </section>
-                  </div>
-                  <RecentBets
-                    bets={data.recentBets}
-                    total={data.stats.totalBets}
-                    filtered={game !== "all" || period !== "all"}
-                    onReset={resetFilters}
-                  />
                 </div>
-              )
+
+                <section className="pp4-bets" aria-labelledby="pp4-bets-t">
+                  <div
+                    className="pp4-notch"
+                    role="group"
+                    aria-label="Фільтр ставок"
+                  >
+                    {(
+                      [
+                        ["all", "Усі", recent.length],
+                        [
+                          "win",
+                          "Виграші",
+                          recent.filter((b) => b.result === "Win").length,
+                        ],
+                        [
+                          "loss",
+                          "Програші",
+                          recent.filter((b) => b.result === "Loss").length,
+                        ],
+                      ] as const
+                    ).map(([k, l, n]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={tab === k}
+                        className={tab === k ? "is-on" : ""}
+                        onClick={() => setTab(k)}
+                      >
+                        {l}
+                        <i>{n}</i>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="pp4-bets-h">
+                    <h2 id="pp4-bets-t">Останні ставки</h2>
+                    <span>
+                      {recent.length} із {stats.totalBets}
+                    </span>
+                  </div>
+                  {shown.length ? (
+                    <ul className="pp4-rows">
+                      {shown.map((b, i) => {
+                        const p = betPercent(b);
+                        const st =
+                          b.result === "Win"
+                            ? "win"
+                            : b.result === "Loss"
+                              ? "loss"
+                              : "";
+                        return (
+                          <li key={`${b.date}-${i}`} className="pp4-row">
+                            <span className="pp4-avs" aria-hidden="true">
+                              <span>
+                                {initials(
+                                  b.team1 ||
+                                    b.match.split(/\s+vs\.?\s+|\s+—\s+/i)[0],
+                                )}
+                              </span>
+                              <span>
+                                {initials(
+                                  b.team2 ||
+                                    b.match.split(/\s+vs\.?\s+|\s+—\s+/i)[1],
+                                )}
+                              </span>
+                            </span>
+                            <span className="pp4-row-t">
+                              <b>
+                                {b.team1 && b.team2 ? (
+                                  <>
+                                    <span>{b.team1}</span> —{" "}
+                                    <span>{b.team2}</span>
+                                  </>
+                                ) : (
+                                  b.match
+                                )}
+                              </b>
+                              <small>
+                                {betDate(b.date)} · {b.game}
+                                {b.betType ? ` · ${b.betType}` : ""}
+                              </small>
+                            </span>
+                            <span className="pp4-odds">
+                              <small>коеф.</small>{" "}
+                              {b.odds.toFixed(2).replace(".", ",")}
+                            </span>
+                            <span className={`pp4-st${st ? ` is-${st}` : ""}`}>
+                              {resultLabel(b.result)}
+                            </span>
+                            <span
+                              className={`pp4-amt${p !== null && p > 0 ? " is-green" : p !== null && p < 0 ? " is-red" : ""}`}
+                            >
+                              {pct(p)}
+                              {b.profit !== null && (
+                                <small>
+                                  {signedNumber(Math.round(b.profit))}{" "}
+                                  {b.currency === "USD" ? "$" : "₴"}
+                                </small>
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : stats.totalBets === 0 ? (
+                    <div className="pp4-empty">
+                      <p>
+                        {game !== "all" || period !== "all"
+                          ? "За цими фільтрами ставок немає"
+                          : "Ще немає записів"}
+                      </p>
+                      {(game !== "all" || period !== "all") && (
+                        <button
+                          type="button"
+                          className="pp4-btn is-dark"
+                          onClick={resetFilters}
+                        >
+                          Показати всі ставки
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="pp4-empty">
+                      <p>Серед останніх ставок таких немає</p>
+                    </div>
+                  )}
+                  <p className="pp4-bets-f">
+                    Результат показано у % від ставки, поруч — сума в
+                    оригінальній валюті запису.
+                  </p>
+                </section>
+              </>
             )}
           </div>
-        </div>
-      </main>
-      <footer className="public-wrap public-footer">
-        <Link to="/" className="public-logo">
-          Match<span>IQ</span>
-        </Link>
-        <p>
-          Дані з журналу користувача. Минулі результати не гарантують майбутніх.
-          MatchIQ не приймає ставки. 18+.
-        </p>
-        <Link to="/" className="public-footer-cta">
-          Створити свій журнал →
-        </Link>
+
+          {!authed && (
+            <section className="pp4-card pp4-cta">
+              <span>
+                <h2>Ведіть свій журнал так само</h2>
+                <p>
+                  Записи, стратегії, цілі й аналітика в одному місці. MatchIQ —
+                  інструмент обліку, не букмекер: не приймає ставки.
+                </p>
+              </span>
+              <Link to="/login" className="pp4-btn is-go is-lg">
+                Створити свій журнал
+              </Link>
+            </section>
+          )}
+        </main>
+      )}
+
+      <footer className="pp4-foot">
+        Дані з журналу користувача. Минулі результати не гарантують майбутніх.
+        MatchIQ — інструмент обліку, не букмекер: не приймає ставки. 21+ ·
+        Відповідальна гра: ліміти в Профілі.
       </footer>
     </div>
   );

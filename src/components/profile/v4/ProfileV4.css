@@ -1810,3 +1810,69 @@ i.mq4p-dot.is-yellow {
   flex-direction: column;
   align-items: stretch;
 }
+
+/* ── Закриття шторок і вікон (Анімації · навігація · 03, профіль · 14, 19) ── */
+.mq4m-sheet[data-state="closed"] {
+  animation: mq4sSheetOut 0.22s cubic-bezier(0.4, 0, 1, 1) both !important;
+}
+@media (max-width: 640px) {
+  .mq4p-dialog.mq4p-dialog[data-state="closed"] {
+    animation: mq4sSheetOut 0.22s cubic-bezier(0.4, 0, 1, 1) both !important;
+  }
+}
+@media (min-width: 641px) {
+  .mq4p-dialog.mq4p-dialog[data-state="open"] {
+    animation: mq4pDlgIn 0.35s var(--spring) both !important;
+  }
+  .mq4p-dialog.mq4p-dialog[data-state="closed"] {
+    animation: mq4pDlgOut 0.2s ease-in both !important;
+  }
+}
+@keyframes mq4pDlgIn {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+@keyframes mq4pDlgOut {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes mq4sSheetOut {
+  to {
+    translate: 0 100%;
+  }
+}
+
+/* ── Дрібні анімації профілю (Анімації · профіль · 06, 15, 17) ── */
+.mq4m-opts > .mq4m-opt {
+  animation: mq4pFade 0.18s ease both;
+}
+@keyframes mq4pFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.mq4p-url {
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+.mq4p-url.is-copied {
+  background-color: #00a0451f;
+}
+.mq4p-copy {
+  transition:
+    opacity 0.4s var(--ease),
+    filter 0.4s var(--ease);
+}
+.mq4p-copy:has(button:disabled) {
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+.mq4p-copy:has(button:not(:disabled)) .mq4p-url {
+  animation: mq4pFade 0.4s var(--ease) both;
+}
