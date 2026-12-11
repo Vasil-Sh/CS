@@ -209,7 +209,16 @@ export function useBettingForm({
   // ── State ──
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** «Джерело»: id of a Telegram group, "own" (власний аналіз) or "". */
-  const [source, setSource] = useState("");
+  const [source, setSource] = useState(() => {
+    // «Взяти» on the Telegram screen opens the form with the group as the source
+    try {
+      const v = sessionStorage.getItem("mq_prefill_source") || "";
+      sessionStorage.removeItem("mq_prefill_source");
+      return v;
+    } catch {
+      return "";
+    }
+  });
   const [isParsingMatch, setIsParsingMatch] = useState(false);
   const [primaryStrategy, setPrimaryStrategy] = useState<CS2Strategy | null>(
     null,

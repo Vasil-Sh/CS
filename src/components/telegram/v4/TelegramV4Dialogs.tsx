@@ -24,6 +24,7 @@ import {
   type Trust,
 } from "./tgModel";
 import type { CatalogChannel, GroupForm, GroupView } from "./useTelegramV4";
+import { ticketsLabel } from "./TelegramV4Feed";
 import {
   C,
   ChannelMoneyCard,
@@ -678,12 +679,14 @@ export function GroupStatsSheet({
   onTrust,
   onEdit,
   onDelete,
+  onTickets,
 }: {
   view: GroupView | null;
   onClose: () => void;
   onTrust: (t: Trust | null) => void;
   onEdit: () => void;
   onDelete: () => void;
+  onTickets?: () => void;
 }) {
   const v = view;
   const s = v?.stats;
@@ -760,27 +763,29 @@ export function GroupStatsSheet({
                 compact
               />
             )}
-            <div className="mq4t-sthree">
-              <span>
-                <b>{s.settled ? `${Math.round(s.winrate ?? 0)}%` : "—"}</b>
-                <span className="mq4t-cap">
-                  вінрейт · беззб.{" "}
-                  {s.breakeven != null ? `${Math.round(s.breakeven)}%` : "—"}
+            {s.records > 0 && (
+              <div className="mq4t-sthree">
+                <span>
+                  <b>{s.settled ? `${Math.round(s.winrate ?? 0)}%` : "—"}</b>
+                  <span className="mq4t-cap">
+                    вінрейт · беззб.{" "}
+                    {s.breakeven != null ? `${Math.round(s.breakeven)}%` : "—"}
+                  </span>
                 </span>
-              </span>
-              <span>
-                <b style={{ color: s.drawdown < 0 ? C.red : undefined }}>
-                  {s.drawdown < 0 ? uah(s.drawdown) : "—"}
-                </b>
-                <span className="mq4t-cap">просідання</span>
-              </span>
-              <span>
-                <b>{s.pending}</b>
-                <span className="mq4t-cap">
-                  {words(s.pending, "очікує", "очікують", "очікують")}
+                <span>
+                  <b style={{ color: s.drawdown < 0 ? C.red : undefined }}>
+                    {s.drawdown < 0 ? uah(s.drawdown) : "—"}
+                  </b>
+                  <span className="mq4t-cap">просідання</span>
                 </span>
-              </span>
-            </div>
+                <span>
+                  <b>{s.pending}</b>
+                  <span className="mq4t-cap">
+                    {words(s.pending, "очікує", "очікують", "очікують")}
+                  </span>
+                </span>
+              </div>
+            )}
             <span className="mq4t-slive">
               <i style={{ background: v.channel ? C.green : "#8f95a3" }} />
               <b>
@@ -789,6 +794,16 @@ export function GroupStatsSheet({
                   : "Збір прогнозів · скоро"}
               </b>
             </span>
+            {onTickets && v.parserHandle && (
+              <button
+                type="button"
+                className="mq4p-btn mq4t-tickets"
+                onClick={onTickets}
+              >
+                <Ico n="ticket" s={16} />
+                {ticketsLabel(v)}
+              </button>
+            )}
             <div className="mq4t-sbtns">
               <button
                 type="button"
@@ -817,7 +832,7 @@ export function GroupStatsSheet({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Відкрити ↗
+                  Відкрити <Ico n="ext" s={14} />
                 </a>
               ) : (
                 <span />

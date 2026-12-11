@@ -41,6 +41,7 @@ import {
   HowLinkDialog,
   type FormState,
 } from "./TelegramV4Dialogs";
+import { FeedLive, TicketsSheet, ticketsLabel } from "./TelegramV4Feed";
 import "@/components/profile/v4/ProfileV4.css";
 import "./TelegramV4.css";
 
@@ -96,6 +97,7 @@ export default function TelegramV4() {
   const [assign, setAssign] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [catOpen, setCatOpen] = useState(false);
+  const [tickets, setTickets] = useState<GroupView | null>(null);
 
   const counts = useMemo(
     () => ({
@@ -240,6 +242,7 @@ export default function TelegramV4() {
           openAdd();
         }}
       />
+      <TicketsSheet view={tickets} onClose={() => setTickets(null)} />
       <CatalogSheet
         open={catOpen}
         onClose={() => setCatOpen(false)}
@@ -263,6 +266,15 @@ export default function TelegramV4() {
         onTrust={(t) => sheetView && vm.setTrust(sheetView.key, t)}
         onEdit={() => sheetView && openEdit(sheetView.group)}
         onDelete={() => sheetView && setDel(sheetView)}
+        onTickets={
+          vm.isAdmin && sheetView?.parserHandle
+            ? () => {
+                const v = sheetView;
+                setSheet(null);
+                setTickets(v);
+              }
+            : undefined
+        }
       />
     </>
   );
@@ -304,7 +316,18 @@ export default function TelegramV4() {
         ) : (
           <>
             <PhonePayoff sum={sum} onAssign={() => setAssign(true)} />
-            <FeedSoon phone />
+            {vm.feed ? (
+              <FeedLive
+                phone
+                feed={vm.feed}
+                skipped={vm.skipped}
+                views={vm.views}
+                game={game}
+                onSkip={vm.skip}
+              />
+            ) : (
+              <FeedSoon phone />
+            )}
             <section className="mq4t-card mq4t-mgroups">
               <span className="mq4t-headrow">
                 <span className="mq4t-lab">Групи</span>
@@ -443,7 +466,17 @@ export default function TelegramV4() {
             onAssign={() => setAssign(true)}
             onBest={(k) => setSel(k)}
           />
-          <FeedSoon />
+          {vm.feed ? (
+            <FeedLive
+              feed={vm.feed}
+              skipped={vm.skipped}
+              views={vm.views}
+              game={game}
+              onSkip={vm.skip}
+            />
+          ) : (
+            <FeedSoon />
+          )}
         </div>
       )}
 
@@ -646,6 +679,11 @@ export default function TelegramV4() {
                 onTrust={(t) => vm.setTrust(current.key, t)}
                 onEdit={() => openEdit(current.group)}
                 onDelete={() => setDel(current)}
+                onTickets={
+                  vm.isAdmin && current.parserHandle
+                    ? () => setTickets(current)
+                    : undefined
+                }
               />
             )}
           </div>
@@ -1114,11 +1152,13 @@ function GroupDetail({
   onTrust,
   onEdit,
   onDelete,
+  onTickets,
 }: {
   v: GroupView;
   onTrust: (t: Trust | null) => void;
   onEdit: () => void;
   onDelete: () => void;
+  onTickets?: () => void;
 }) {
   const s = v.stats;
   const games =
@@ -1173,25 +1213,37 @@ function GroupDetail({
       {v.channel?.money && (
         <ChannelMoneyCard m={v.channel.money} tips={v.channel.settled} />
       )}
-      <div className="mq4t-dthree">
-        <span className="mq4t-dsm">
-          <b>{s.settled ? `${Math.round(s.winrate ?? 0)}%` : "—"}</b>
-          <span>
-            Вінрейт · беззб.{" "}
-            {s.breakeven != null ? `${Math.round(s.breakeven)}%` : "—"}
+      {onTickets && (
+        <button
+          type="button"
+          className="mq4p-btn mq4t-tickets"
+          onClick={onTickets}
+        >
+          <Ico n="ticket" s={16} />
+          {ticketsLabel(v)}
+        </button>
+      )}
+      {s.records > 0 && (
+        <div className="mq4t-dthree">
+          <span className="mq4t-dsm">
+            <b>{s.settled ? `${Math.round(s.winrate ?? 0)}%` : "—"}</b>
+            <span>
+              Вінрейт · беззб.{" "}
+              {s.breakeven != null ? `${Math.round(s.breakeven)}%` : "—"}
+            </span>
           </span>
-        </span>
-        <span className="mq4t-dsm">
-          <b style={{ color: s.drawdown < 0 ? C.red : undefined }}>
-            {s.drawdown < 0 ? uah(s.drawdown) : "—"}
-          </b>
-          <span>Найбільше просідання</span>
-        </span>
-        <span className="mq4t-dsm">
-          <b>{s.pending}</b>
-          <span>Очікують</span>
-        </span>
-      </div>
+          <span className="mq4t-dsm">
+            <b style={{ color: s.drawdown < 0 ? C.red : undefined }}>
+              {s.drawdown < 0 ? uah(s.drawdown) : "—"}
+            </b>
+            <span>Найбільше просідання</span>
+          </span>
+          <span className="mq4t-dsm">
+            <b>{s.pending}</b>
+            <span>Очікують</span>
+          </span>
+        </div>
+      )}
       <div className="mq4t-markets">
         <span className="mq4t-headrow">
           <span className="mq4t-cap is-soft">Що працює з цієї групи</span>

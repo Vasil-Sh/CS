@@ -5,6 +5,7 @@ import { useData } from "@/contexts/DataContext";
 import { api } from "@/lib/apiClient";
 import { UserDataService } from "@/lib/userDataService";
 import type { Bet } from "@/types/betting";
+import { fetchPending, type TgPost } from "./tgAdmin";
 import {
   gamesOf,
   handleOf,
@@ -170,6 +171,11 @@ export interface GroupView {
   stats: SetStats;
   bets: Bet[];
   channel: VerifiedChannel | null;
+  /** The parser's handle of this group (admin catalog), for its tickets and posts. */
+  parserHandle: string | null;
+}
+export interface FeedItem extends TgPost {
+  groupKey: string;
 }
 
 export interface GroupForm {
@@ -415,7 +421,14 @@ export function useTelegramV4() {
         }));
       const all = [...own, ...old];
       const handle = handleOf(g.link);
+      const link = (g.link || "").toLowerCase();
+      const cat = catalog.find(
+        (c) =>
+          (handle && c.handle.toLowerCase() === handle.toLowerCase()) ||
+          c.link.toLowerCase() === link,
+      );
       return {
+        parserHandle: cat?.handle || null,
         group: g,
         key,
         handle,
@@ -423,10 +436,71 @@ export function useTelegramV4() {
         trust: trust[key] || null,
         stats: statsOf(all),
         bets: all,
-        channel: handle ? byHandle.get(handle.toLowerCase()) || null : null,
+        channel:
+          (cat && byHandle.get(cat.handle.toLowerCase())) ||
+          (handle ? byHandle.get(handle.toLowerCase()) || null : null),
       };
     });
   }, [groups, bets, sources, legacy, trust, verified, catalog]);
+
+  // «Свіжі прогнози»: open tips the parser read in the user's groups (admin only for now).
+  const [feed, setFeed] = useState<FeedItem[] | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  useEffect(() => {
+    if (username)
+      setSkipped(
+        UserDataService.getUserData<string[]>(username, "tg_skipped", []) || [],
+      );
+  }, [username]);
+  const feedKey = views
+    .filter((v) => v.parserHandle)
+    .map((v) => `${v.key}:${v.parserHandle}`)
+    .join(",");
+  useEffect(() => {
+    if (!isAdmin || !feedKey) {
+      setFeed(isAdmin && catalog.length ? [] : null);
+      return;
+    }
+    let alive = true;
+    const pairs = feedKey
+      .split(",")
+      .slice(0, 12)
+      .map((x) => {
+        const i = x.lastIndexOf(":");
+        return [x.slice(0, i), x.slice(i + 1)] as const;
+      });
+    Promise.all(
+      pairs.map(([key, h]) =>
+        fetchPending(h)
+          .then((ps) =>
+            ps
+              .filter((p) => p.kind === "bet" && !p.deletedAt)
+              .map((p) => ({ ...p, groupKey: key })),
+          )
+          .catch(() => [] as FeedItem[]),
+      ),
+    ).then((lists) => {
+      if (!alive) return;
+      setFeed(
+        lists
+          .flat()
+          .sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt)),
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isAdmin, feedKey, catalog.length]);
+  const skip = useCallback(
+    (ids: string[]) => {
+      setSkipped((prev) => {
+        const next = [...new Set([...prev, ...ids])].slice(-500);
+        UserDataService.setUserDataSync(username, "tg_skipped", next);
+        return next;
+      });
+    },
+    [username],
+  );
 
   // Records by source: from groups, own analysis, none.
   const split = useMemo(() => {
@@ -560,6 +634,9 @@ export function useTelegramV4() {
     isAdmin,
     catalog,
     importChannels,
+    feed,
+    skipped,
+    skip,
     groups,
     views,
     split,
