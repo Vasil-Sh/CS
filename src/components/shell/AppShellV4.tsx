@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import { useTheme } from "@/hooks/useTheme";
 import { useDocumentBackground } from "@/hooks/useDocumentBackground";
 import { getLang, onLangChange, type Lang } from "@/lib/i18n";
@@ -662,7 +663,10 @@ export default function AppShellV4({
 
       {/* Logout confirmation */}
       <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
-        <DialogContent className="mq4s-confirm" hideCloseButton>
+        <SwipeSheet
+          className="mq4s-confirm"
+          onClose={() => setLogoutOpen(false)}
+        >
           <DialogTitle>Вийти з акаунта?</DialogTitle>
           <DialogDescription>
             Записи, стратегії й цілі на сервері нікуди не дінуться — після входу
@@ -699,7 +703,7 @@ export default function AppShellV4({
               Вийти
             </button>
           </div>
-        </DialogContent>
+        </SwipeSheet>
       </Dialog>
     </div>
   );

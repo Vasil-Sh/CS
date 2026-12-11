@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import {
   defaultStake,
   formatNumber,
@@ -80,7 +80,7 @@ export function MoneyMoveDialog(p: MoveProps) {
 
   return (
     <Dialog open={p.open} onOpenChange={p.onOpenChange}>
-      <DialogContent className="mq4p-dialog" hideCloseButton>
+      <SwipeSheet className="mq4p-dialog" onClose={() => p.onOpenChange(false)}>
         <div className="mq4p-dlg-head">
           <span
             className={`mq4p-dlg-ico ${kind === "in" ? "is-green" : "is-grey"}`}
@@ -230,7 +230,7 @@ export function MoneyMoveDialog(p: MoveProps) {
             {amount > 0 ? `${kind === "in" ? "+" : "−"}${money(amount)}` : ""}
           </button>
         </div>
-      </DialogContent>
+      </SwipeSheet>
     </Dialog>
   );
 }
@@ -250,7 +250,7 @@ interface DeleteProps {
 export function DeleteAccountDialog(p: DeleteProps) {
   return (
     <Dialog open={p.open} onOpenChange={p.onOpenChange}>
-      <DialogContent className="mq4p-dialog" hideCloseButton>
+      <SwipeSheet className="mq4p-dialog" onClose={() => p.onOpenChange(false)}>
         <div className="mq4p-dlg-head">
           <span className="mq4p-dlg-ico is-red" aria-hidden="true">
             !
@@ -303,7 +303,77 @@ export function DeleteAccountDialog(p: DeleteProps) {
             Написати менеджеру
           </a>
         </div>
-      </DialogContent>
+      </SwipeSheet>
+    </Dialog>
+  );
+}
+
+/** Банк у доларах — окремий рахунок у букмекера (олівець на плитці «Банк · $»). */
+export function UsdBankDialog(p: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  current: number | null;
+  onSave: (amount: number) => void;
+}) {
+  const [raw, setRaw] = useState("");
+  const [bad, setBad] = useState(false);
+  useEffect(() => {
+    if (p.open) {
+      setRaw(p.current ? String(p.current) : "");
+      setBad(false);
+    }
+  }, [p.open, p.current]);
+  const save = () => {
+    const v = Number(raw.replace(/\s/g, "").replace(",", "."));
+    if (!Number.isFinite(v) || v < 0) {
+      setBad(true);
+      return;
+    }
+    p.onSave(Math.round(v * 100) / 100);
+    p.onOpenChange(false);
+  };
+  return (
+    <Dialog open={p.open} onOpenChange={p.onOpenChange}>
+      <SwipeSheet className="mq4p-dialog" onClose={() => p.onOpenChange(false)}>
+        <div className="mq4p-dlg-head">
+          <span className="mq4p-dlg-ico is-green" aria-hidden="true">
+            $
+          </span>
+          <span>
+            <DialogTitle>Банк у доларах</DialogTitle>
+            <DialogDescription>
+              Скільки зараз на доларовому рахунку в букмекера. Курс фіксується
+              на дату кожного запису.
+            </DialogDescription>
+          </span>
+          <DialogClose className="mq4p-round" aria-label="Закрити">
+            ✕
+          </DialogClose>
+        </div>
+        <label className="mq4p-field">
+          <span>Сума, $</span>
+          <input
+            className={`mq4p-amount${bad ? " is-error" : ""}`}
+            inputMode="decimal"
+            placeholder="0"
+            value={raw}
+            onChange={(e) => setRaw(e.target.value.replace(/[^\d\s,.]/g, ""))}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+          />
+        </label>
+        <div className="mq4p-dlg-foot">
+          <button
+            type="button"
+            className="mq4p-btn is-outline"
+            onClick={() => p.onOpenChange(false)}
+          >
+            Скасувати
+          </button>
+          <button type="button" className="mq4p-btn is-green" onClick={save}>
+            Зберегти
+          </button>
+        </div>
+      </SwipeSheet>
     </Dialog>
   );
 }

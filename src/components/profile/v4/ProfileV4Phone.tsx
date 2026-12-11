@@ -1,5 +1,5 @@
 // Профіль v4 — телефон (макет «Мобільна · профіль v4», PdMobileFull)
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { Lang } from "@/lib/i18n";
@@ -18,6 +18,7 @@ import { ProfileIcon } from "./profileIcons";
 import SubscriptionCard from "./SubscriptionCard";
 import { LangSheet, TzSheet, TIMEZONES } from "./ProfileV4Sheets";
 import { ShellIcon } from "@/components/shell/AppShellV4";
+import { backFromSubscreen, enterSubscreen, openSubscreen } from "./screenNav";
 
 /** Розділи для «Нижньої панелі» (макет «Мобільна · нижня панель»). */
 const SECT = [
@@ -40,6 +41,7 @@ function NavScreen(p: {
   onBack: () => void;
 }) {
   const [sel, setSel] = useState<string[]>(p.value || DEF_BAR);
+  useLayoutEffect(enterSubscreen, []);
   const full = sel.length === 3;
   const pick = (k: string) => {
     const on = sel.includes(k);
@@ -195,6 +197,7 @@ export interface PhoneVM {
   onExportCsv: () => void;
   hasBets: boolean;
   onMove: () => void;
+  onUsd: () => void;
   onClear: () => void;
   onDelete: () => void;
 }
@@ -351,7 +354,10 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       <NavScreen
         value={prefs.navBar}
         onChange={(v) => setPrefs({ navBar: v })}
-        onBack={() => setNavOpen(false)}
+        onBack={() => {
+          setNavOpen(false);
+          backFromSubscreen();
+        }}
       />
     );
 
@@ -423,12 +429,32 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
             </span>
             <b>{money(bank.current)}</b>
           </button>
-          <div className="mq4m-tile">
-            <span className="mq4p-k">Банк · $</span>
+          <button
+            type="button"
+            className="mq4m-tile mq4m-tile-btn"
+            onClick={vm.onUsd}
+            aria-label="Банк $: змінити"
+          >
+            <span className="mq4p-k mq4m-tile-l">
+              Банк · $
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z" />
+              </svg>
+            </span>
             <b className={bank.usd ? "" : "is-muted"}>
               {bank.usd ? money(bank.usd.currentBank, "USD") : "—"}
             </b>
-          </div>
+          </button>
         </div>
         <div className="mq4m-tile mq4m-chart">
           <span className="mq4m-row">
@@ -765,7 +791,10 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
         <button
           type="button"
           className="mq4m-kv mq4m-tap mq4m-sep"
-          onClick={() => setNavOpen(true)}
+          onClick={() => {
+            openSubscreen();
+            setNavOpen(true);
+          }}
         >
           <span>Нижня панель</span>
           <b>{(prefs.navBar || DEF_BAR).map(sectLabel).join(", ")} ›</b>

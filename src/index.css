@@ -302,3 +302,128 @@ body.mq-dark-bg::-webkit-scrollbar {
   opacity: 1;
   filter: none;
 }
+
+/* Bottom sheet grab handle (components/ui/swipe-sheet.tsx) — phones only */
+.mq-grab {
+  display: none;
+}
+@media (max-width: 640px) {
+  .mq-grab {
+    display: block;
+    justify-self: center;
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin: -2px auto 2px;
+    border-radius: 4px;
+    background: #ffffff33;
+    flex: none;
+  }
+  .mq4s-confirm .mq-grab {
+    background: #d6d9df;
+  }
+}
+
+/* Toasts (sonner) — макет «Тости профілю»: темна картка, кругла іконка, над нижньою панеллю */
+.mq-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px 10px 10px;
+  border-radius: 16px;
+  background: #111318;
+  border: 1px solid #ffffff1a;
+  box-shadow: 0 12px 26px #0008;
+  color: #fff;
+  font-family: Manrope, system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.mq-toast [data-icon] {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  flex: none;
+}
+.mq-toast [data-content] {
+  flex: 1;
+  min-width: 0;
+}
+.mq-toast-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font:
+    800 13px Manrope,
+    sans-serif;
+  background: #3a6cf0;
+  color: #fff;
+}
+.mq-toast-ic.is-ok {
+  background: #00a045;
+}
+.mq-toast-ic.is-err {
+  background: #e5533f;
+}
+.mq-toast-ic.is-warn {
+  background: #f3d58a;
+  color: #111318;
+}
+.mq-toast-t {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.mq-toast-d {
+  font-size: 11px;
+  color: #aab0bd;
+  line-height: 1.35;
+}
+.mq-toast-act {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #fff;
+  color: #111318;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+  flex: none;
+}
+.mq-toast-act.is-ghost {
+  background: #ffffff14;
+  color: #fff;
+}
+.mq-toast .mq-toast-x {
+  position: static !important;
+  order: 9;
+  transform: none !important;
+  width: 24px !important;
+  height: 24px !important;
+  flex: none;
+  border-radius: 50% !important;
+  border: 0 !important;
+  background: #ffffff10 !important;
+  color: #c7cbd5 !important;
+}
+@media (max-width: 640px) {
+  [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+  }
+}
+.mq-toast[data-type="success"] .mq-toast-x {
+  display: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}

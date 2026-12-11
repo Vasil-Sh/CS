@@ -29,7 +29,11 @@ import {
   type StakeMode,
 } from "./profileV4Model";
 import { useProfileV4 } from "./useProfileV4";
-import { DeleteAccountDialog, MoneyMoveDialog } from "./ProfileV4Dialogs";
+import {
+  DeleteAccountDialog,
+  MoneyMoveDialog,
+  UsdBankDialog,
+} from "./ProfileV4Dialogs";
 import { TIMEZONES } from "./ProfileV4Sheets";
 import ProfileV4Phone from "./ProfileV4Phone";
 import ProfileV4Start from "./ProfileV4Start";
@@ -243,6 +247,7 @@ export default function ProfileV4(p: ProfileV4Props) {
   const bumpBankroll = useAppStore((s) => s.bumpBankroll);
   const { prefs, setPrefs, movements, maxStakePercent } = v4;
   const [moveOpen, setMoveOpen] = useState(false);
+  const [usdOpen, setUsdOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rateDraft, setRateDraft] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -391,6 +396,25 @@ export default function ProfileV4(p: ProfileV4Props) {
 
   const dialogs = (
     <>
+      <UsdBankDialog
+        open={usdOpen}
+        onOpenChange={setUsdOpen}
+        current={
+          BankrollService.getBankrollData(p.username)?.initialBankUSD || null
+        }
+        onSave={async (amount) => {
+          await BankrollService.setInitialBank(
+            p.username,
+            amount,
+            "USD",
+            p.exchangeRate,
+          );
+          bumpBankroll();
+          toast.success("Банк у доларах збережено", {
+            description: money(amount, "USD"),
+          });
+        }}
+      />
       <MoneyMoveDialog
         open={moveOpen}
         onOpenChange={setMoveOpen}
@@ -528,6 +552,7 @@ export default function ProfileV4(p: ProfileV4Props) {
             onExportCsv: exportCsv,
             hasBets: bets.length > 0,
             onMove: () => setMoveOpen(true),
+            onUsd: () => setUsdOpen(true),
             onClear: p.onClear,
             onDelete: () => setDeleteOpen(true),
           }}
@@ -614,21 +639,48 @@ export default function ProfileV4(p: ProfileV4Props) {
                 </svg>
               </button>
             </div>
-            <div className="mq4p-tile">
-              <span className="mq4p-k">Банк · долари</span>
-              {bank.usd ? (
-                <>
-                  <b className="mq4p-big">
-                    {money(bank.usd.currentBank, "USD")}
-                  </b>
-                  <span className="mq4p-k">курс фіксується на дату запису</span>
-                </>
-              ) : (
-                <>
-                  <b className="mq4p-big is-muted">—</b>
-                  <span className="mq4p-k">з’явиться з першою ставкою в $</span>
-                </>
-              )}
+            <div className="mq4p-tile mq4p-banktile">
+              <span className="mq4p-banktile-t">
+                <span className="mq4p-k">Банк · долари</span>
+                {bank.usd ? (
+                  <>
+                    <b className="mq4p-big">
+                      {money(bank.usd.currentBank, "USD")}
+                    </b>
+                    <span className="mq4p-k">
+                      курс фіксується на дату запису
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <b className="mq4p-big is-muted">—</b>
+                    <span className="mq4p-k">
+                      з’явиться з першою ставкою в $
+                    </span>
+                  </>
+                )}
+              </span>
+              <button
+                type="button"
+                className="mq4p-pen"
+                aria-label="Редагувати банк $"
+                title="Банк у доларах"
+                onClick={() => setUsdOpen(true)}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z" />
+                </svg>
+              </button>
             </div>
           </div>
 
