@@ -118,18 +118,23 @@ const NAV: {
   },
   { k: "pf", href: "/app/profile", match: (p) => p.startsWith("/app/profile") },
 ];
-const DEFAULT_BAR: Key[] = ["mt", "an", "pf"];
+const DEFAULT_BAR: Key[] = ["mt", "jr", "an", "pf"];
 /** Порядок розділів у боковому меню (макет «Мобільна · меню»). */
 const PANEL: Key[] = ["mt", "jr", "an", "gl", "st", "rt", "tg"];
-/** Нижня панель: 3 розділи з Профіль → Налаштування → «Нижня панель». */
+/** Нижня панель: 4 розділи з Профіль → Налаштування → «Нижня панель» (меню — вгорі). */
 function readBar(username: string): Key[] {
   try {
     const raw = localStorage.getItem(`user_${username}_profile_prefs`);
     const bar = raw ? (JSON.parse(raw) as { navBar?: string[] }).navBar : null;
     const keys = NAV.map((n) => n.k as string);
-    return bar && bar.length === 3 && bar.every((k) => keys.includes(k))
-      ? (bar as Key[])
-      : DEFAULT_BAR;
+    if (!bar || !bar.every((k) => keys.includes(k))) return DEFAULT_BAR;
+    if (bar.length === 4) return bar as Key[];
+    if (bar.length === 3) {
+      // older 3-item choice: add one more section
+      const extra = DEFAULT_BAR.find((k) => !bar.includes(k))!;
+      return [...(bar as Key[]).slice(0, 1), extra, ...(bar as Key[]).slice(1)];
+    }
+    return DEFAULT_BAR;
   } catch {
     return DEFAULT_BAR;
   }
@@ -402,14 +407,14 @@ export default function AppShellV4({
     </>
   );
 
-  // Позиція синьої смужки в нижній панелі: 0 — Меню, 1 — перший розділ, 2 — «+», 3.. — решта.
+  // Позиція синьої смужки в нижній панелі: 0–1 — розділи, 2 — «+», 3–4 — решта.
   const barIndex = menuOpen
-    ? 0
+    ? -1
     : (() => {
         const at = BAR.findIndex((k) =>
           NAV.find((x) => x.k === k)!.match(pathname, search),
         );
-        return at < 0 ? -1 : at === 0 ? 1 : at + 2;
+        return at < 0 ? -1 : at < 2 ? at : at + 1;
       })();
 
   return (
@@ -523,16 +528,7 @@ export default function AppShellV4({
         data-ind={barIndex < 0 ? "off" : "on"}
       >
         <span className="mq4s-bar-ind" aria-hidden="true" />
-        <button
-          type="button"
-          className={menuOpen ? "is-on" : ""}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          <ShellIcon k={menuOpen ? "close" : "menu"} size={20} />
-          {menuOpen ? t.close : t.menu}
-        </button>
-        {BAR.slice(0, 1).map((k) => {
+        {BAR.slice(0, 2).map((k) => {
           const n = NAV.find((x) => x.k === k)!;
           const on = n.match(pathname, search);
           return (
@@ -552,7 +548,7 @@ export default function AppShellV4({
             <ShellIcon k="plus" size={22} />
           </span>
         </Link>
-        {BAR.slice(1).map((k) => {
+        {BAR.slice(2).map((k) => {
           const n = NAV.find((x) => x.k === k)!;
           const on = n.match(pathname, search);
           return (

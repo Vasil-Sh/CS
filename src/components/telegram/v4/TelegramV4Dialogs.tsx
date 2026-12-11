@@ -332,11 +332,7 @@ export function GroupFormDialog({
             <button type="button" className="mq4t-redlink" onClick={onDelete}>
               Видалити групу
             </button>
-          ) : (
-            <span className="mq4t-cap">
-              <b style={{ color: C.red }}>*</b> обов’язкові поля
-            </span>
-          )}
+          ) : null}
           <DialogClose className="mq4p-btn is-outline">Скасувати</DialogClose>
           <button type="button" className="mq4p-btn is-green" onClick={submit}>
             {editing ? "Зберегти зміни" : "Додати групу"}
@@ -397,19 +393,20 @@ export function DeleteGroupDialog({
         {view && (
           <>
             <div className="mq4t-dlg-body">
-              <div className="mq4t-dlg-head">
+              <div className="mq4t-dlg-head is-del">
                 <span className="mq4t-dlg-ico is-red">
                   <Ico n="warn" s={18} />
                 </span>
-                <span />
+                <span className="mq4r-hgrow">
+                  <span className="mq4t-lab is-red">Видалення</span>
+                  <DialogTitle className="mq4t-del-h">
+                    Видалити «{view.group.name}»?
+                  </DialogTitle>
+                </span>
                 <DialogClose className="mq4p-round" aria-label="Закрити">
                   <Ico n="close" />
                 </DialogClose>
               </div>
-              <span className="mq4t-lab is-red">Видалення</span>
-              <DialogTitle className="mq4t-del-h">
-                Видалити «{view.group.name}»?
-              </DialogTitle>
               <div className="mq4t-del-card">
                 <GroupAvatar
                   name={view.group.name}
@@ -832,7 +829,7 @@ export function GroupStatsSheet({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Відкрити <Ico n="ext" s={14} />
+                  Відкрити
                 </a>
               ) : (
                 <span />

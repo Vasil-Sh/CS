@@ -3187,3 +3187,21 @@
     animation: none;
   }
 }
+.mq4t-dlg-head.is-del > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: center;
+}
+.mq4t-dlg-head.is-del .mq4t-del-h {
+  margin-top: 0 !important;
+}
+/* phone sheet: nothing in the stats sheet may shrink (Квитки button) */
+.mq4t-dlg.mq4t-stats > * {
+  flex-shrink: 0;
+}
+.mq4t-tickets {
+  flex: none;
+}

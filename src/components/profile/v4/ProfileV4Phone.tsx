@@ -32,7 +32,8 @@ const SECT = [
   ["tg", "Telegram"],
 ] as const;
 type SectKey = (typeof SECT)[number][0];
-const DEF_BAR: SectKey[] = ["mt", "an", "pf"];
+const DEF_BAR: SectKey[] = ["mt", "jr", "an", "pf"];
+const BAR_N = 4;
 const sectLabel = (k: string) => SECT.find(([x]) => x === k)?.[1] || k;
 
 function NavScreen(p: {
@@ -40,14 +41,22 @@ function NavScreen(p: {
   onChange: (v: string[] | null) => void;
   onBack: () => void;
 }) {
-  const [sel, setSel] = useState<string[]>(p.value || DEF_BAR);
+  const [sel, setSel] = useState<string[]>(() => {
+    const v = p.value;
+    if (v?.length === BAR_N) return v;
+    if (v?.length === 3) {
+      const extra = DEF_BAR.find((k) => !v.includes(k))!;
+      return [v[0], extra, ...v.slice(1)];
+    }
+    return DEF_BAR;
+  });
   useLayoutEffect(enterSubscreen, []);
-  const full = sel.length === 3;
+  const full = sel.length === BAR_N;
   const pick = (k: string) => {
     const on = sel.includes(k);
     const next = on ? sel.filter((x) => x !== k) : full ? sel : [...sel, k];
     setSel(next);
-    if (next.length === 3) p.onChange(next);
+    if (next.length === BAR_N) p.onChange(next);
   };
   return (
     <div className="mq4p mq4m mq4n">
@@ -84,19 +93,15 @@ function NavScreen(p: {
           </span>
           <h2>Навігація</h2>
           <b className={`mq4n-count ${full ? "is-green" : "is-yellow"}`}>
-            {sel.length} з 3
+            {sel.length} з {BAR_N}
           </b>
         </header>
         <span className="mq4p-k mq4n-text">
-          «Меню» і «+» завжди на місці. Оберіть 3 розділи для нижньої панелі на
-          цьому телефоні.
+          «+» завжди посередині, меню — вгорі праворуч. Оберіть 4 розділи для
+          нижньої панелі на цьому телефоні.
         </span>
         <div className="mq4n-prev" aria-hidden="true">
-          <span>
-            <ShellIcon k="menu" size={16} />
-            Меню
-          </span>
-          {[0, -1, 1, 2].map((i) =>
+          {[0, 1, -1, 2, 3].map((i) =>
             i < 0 ? (
               <span key="plus" className="mq4n-plus">
                 <ShellIcon k="plus" size={16} />
@@ -112,7 +117,7 @@ function NavScreen(p: {
         <span className="mq4p-k mq4n-hint">
           {full
             ? "Торкніться розділу, щоб прибрати його, і оберіть інший."
-            : `Оберіть ще ${3 - sel.length} — панель оновиться`}
+            : `Оберіть ще ${BAR_N - sel.length} — панель оновиться`}
         </span>
         <div className="mq4n-list">
           {SECT.map(([k, l]) => {

@@ -1280,7 +1280,7 @@ button.mq4r-chip:hover {
 }
 .mq4r-fab {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1;
   align-self: center;
   width: 46px;
   height: 46px;
@@ -2117,10 +2117,14 @@ button.mq4r-chip:hover {
   text-align: left;
   cursor: pointer;
 }
-.mq4r-srow-n > span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.mq4r-own {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  color: #aab0bd;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid #ffffff26;
 }
 .mq4r-srow-n b {
   font-size: 14px;
@@ -2147,6 +2151,10 @@ button.mq4r-chip:hover {
   display: grid;
   place-items: center;
   cursor: pointer;
+  font:
+    600 13px/1 Manrope,
+    sans-serif;
+  padding: 0;
 }
 .mq4r-arrows button:disabled {
   opacity: 0.3;
@@ -2700,4 +2708,59 @@ button.mq4r-chip:hover {
 }
 .mq4t-dlg-foot > .mq4r-full:only-child {
   grid-column: 1 / -1;
+}
+
+/* empty-state example floats like in the design */
+.mq4r-ex-pill.is-1 {
+  animation: mq4rFloatA 5s ease-in-out infinite;
+}
+.mq4r-ex-pill.is-2 {
+  animation: mq4rFloatB 6s ease-in-out infinite;
+}
+.mq4r-ex-card {
+  animation: mq4rFloatC 6.5s ease-in-out infinite;
+}
+.mq4r-ex-bad {
+  animation: mq4rPulse 2.4s ease-in-out infinite;
+}
+@keyframes mq4rFloatA {
+  0%,
+  100% {
+    transform: rotate(-4deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-2deg) translateY(-6px);
+  }
+}
+@keyframes mq4rFloatB {
+  0%,
+  100% {
+    transform: rotate(3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1deg) translateY(-5px);
+  }
+}
+@keyframes mq4rFloatC {
+  0%,
+  100% {
+    transform: rotate(2deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1deg) translateY(-7px);
+  }
+}
+@keyframes mq4rPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #e5533f00;
+  }
+  50% {
+    box-shadow: 0 0 0 5px #e5533f33;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4r-ex * {
+    animation: none !important;
+  }
 }
