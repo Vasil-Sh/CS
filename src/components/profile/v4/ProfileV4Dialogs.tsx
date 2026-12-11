@@ -540,6 +540,8 @@ export function MoneyMoveSheet(p: {
 /** Стовпчик «Банк у часі»: що було в цей день (як деталі місяця в адмінці). */
 export function BankDaySheet(p: {
   point: BankPoint | null;
+  /** Банк у доларах зараз — показуємо у «зараз» і на старті */
+  usd?: number | null;
   prevBank: number | null;
   details: DayDetails | null;
   onOpenChange: (open: boolean) => void;
@@ -581,9 +583,15 @@ export function BankDaySheet(p: {
         {pt && (
           <dl className="mq4day-rows">
             <div>
-              <dt>Банк</dt>
+              <dt>Банк · ₴</dt>
               <dd>{money(pt.bank)}</dd>
             </div>
+            {p.usd != null && pt.kind !== "bet" && pt.kind !== "move" && (
+              <div>
+                <dt>Банк · $</dt>
+                <dd>{money(p.usd, "USD")}</dd>
+              </div>
+            )}
             {change != null && (
               <div>
                 <dt>Зміна за день</dt>

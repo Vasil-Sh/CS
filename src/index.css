@@ -428,21 +428,26 @@ html {
   text-size-adjust: 100%;
 }
 @media (max-width: 640px) {
-  [data-kb] {
-    bottom: var(--kb, 0px) !important;
+  body [data-kb][data-kb] {
+    bottom: calc(var(--kb, 0px) - var(--drag, 0px)) !important;
     max-height: calc(100dvh - var(--kb, 0px) - 12px) !important;
+  }
+  /* Шторка з пошуком (часовий пояс): з клавіатурою — на весь видимий екран */
+  body [data-kb][data-kb-open].mq4m-sheet {
+    top: calc(var(--vvt, 0px) + 8px) !important;
+    max-height: none !important;
   }
 }
 /* Під шторкою, коли відкрита клавіатура, — той самий фон до самої клавіатури (без прозорої щілини) */
 @media (max-width: 640px) {
-  [data-kb].mq4p-dialog,
-  [data-kb].mq4m-sheet {
+  body [data-kb].mq4p-dialog,
+  body [data-kb].mq4m-sheet {
     box-shadow:
       0 220px 0 0 #191e2a,
       0 440px 0 0 #191e2a,
       0 660px 0 0 #191e2a !important;
   }
-  [data-kb].mq4s-confirm {
+  body [data-kb].mq4s-confirm {
     box-shadow:
       0 220px 0 0 #fff,
       0 440px 0 0 #fff,
