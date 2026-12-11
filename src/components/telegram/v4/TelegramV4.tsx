@@ -32,6 +32,7 @@ import {
 } from "./TelegramV4Parts";
 import {
   AssignSourceSheet,
+  CatalogSheet,
   DeleteGroupDialog,
   GroupFormDialog,
   GroupStatsSheet,
@@ -90,6 +91,7 @@ export default function TelegramV4() {
   const [how, setHow] = useState(false);
   const [assign, setAssign] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [catOpen, setCatOpen] = useState(false);
 
   const counts = useMemo(
     () => ({
@@ -189,6 +191,11 @@ export default function TelegramV4() {
         state={form}
         onClose={() => setForm(null)}
         onHow={() => setHow(true)}
+        catalogCount={vm.catalog.length}
+        onCatalog={() => {
+          setForm(null);
+          setCatOpen(true);
+        }}
         trust={
           form?.editing
             ? vm.trust[form.editing._backendId || form.editing.id] || null
@@ -228,6 +235,13 @@ export default function TelegramV4() {
           setHow(false);
           openAdd();
         }}
+      />
+      <CatalogSheet
+        open={catOpen}
+        onClose={() => setCatOpen(false)}
+        channels={vm.catalog}
+        views={vm.views}
+        onAdd={(list) => vm.importChannels(list)}
       />
       <AssignSourceSheet
         open={assign}
@@ -589,6 +603,8 @@ export default function TelegramV4() {
   );
 }
 
+const of50 = (n: number) =>
+  n >= 50 ? `${n} розрахованих` : `${n} з 50 записів`;
 const subs = (n: number | null) =>
   n == null
     ? ""
@@ -745,9 +761,7 @@ function WebPayoff({
             <Segs settled={sum.chSettled} />
             <span className="mq4t-tile-meta">
               <span>
-                {sum.chSettled
-                  ? `${sum.chSettled} з 50 записів`
-                  : "парсер · скоро"}
+                {sum.chSettled ? of50(sum.chSettled) : "парсер · скоро"}
               </span>
               <b style={{ color: sum.chSettled >= 50 ? C.green : C.muted }}>
                 {sum.chSettled ? relLabel(sum.chSettled) : "з’явиться"}
@@ -788,7 +802,7 @@ function WebPayoff({
           <span className="mq4t-tile-f">
             <Segs settled={sum.mine.settled} />
             <span className="mq4t-tile-meta">
-              <span>{sum.mine.settled} з 50 записів</span>
+              <span>{of50(sum.mine.settled)}</span>
               <b style={{ color: sum.mine.settled >= 50 ? C.green : C.muted }}>
                 {relLabel(sum.mine.settled)}
               </b>
@@ -840,7 +854,7 @@ function WebPayoff({
           <span className="mq4t-tile-f">
             <Segs settled={sum.own.settled} dim />
             <span className="mq4t-tile-meta">
-              <span>{sum.own.settled} з 50 записів</span>
+              <span>{of50(sum.own.settled)}</span>
               <b style={{ color: sum.own.settled >= 50 ? C.green : C.muted }}>
                 {relLabel(sum.own.settled)}
               </b>

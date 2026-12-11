@@ -41,6 +41,35 @@ export interface VerifiedChannel {
   winrate: number | null;
   roi: number | null;
 }
+/** A parser source from the admin panel («Telegram-джерела»), admin accounts only. */
+export interface CatalogChannel {
+  handle: string;
+  title: string;
+  subscribers: number | null;
+  games: GameKey[];
+  link: string;
+  isPrivate: boolean;
+  isTest: boolean;
+  settled: number;
+  roi: number | null;
+  winrate: number | null;
+}
+interface AdminSource {
+  handle: string;
+  title: string | null;
+  subscribers: number | null;
+  game: string | null;
+  isTest?: boolean;
+  invite?: string | null;
+  all?: {
+    won?: number;
+    lost?: number;
+    roi?: number | null;
+    winrate?: number | null;
+    ours?: { won?: number; lost?: number; roi?: number | null };
+  };
+}
+
 export interface TgPromo {
   id: string;
   name: string;
@@ -78,6 +107,8 @@ const gameText = (games: GameKey[]) =>
 export function useTelegramV4() {
   const { user } = useAuth();
   const username = user?.username || "";
+  const isAdmin = user?.role === "admin";
+  const [catalog, setCatalog] = useState<CatalogChannel[]>([]);
   const { bets, deleteBet } = useData();
 
   const [groups, setGroups] = useState<TgGroup[]>([]);
@@ -175,10 +206,45 @@ export function useTelegramV4() {
           ),
       )
       .catch(() => {});
+    if (isAdmin)
+      api
+        .get<{ channels?: AdminSource[] }>("/admin/tg-sources")
+        .then((r) => {
+          if (!alive) return;
+          setCatalog(
+            (r?.channels || []).map((c) => {
+              const ours = c.all?.ours;
+              const oursN = (ours?.won || 0) + (ours?.lost || 0);
+              const n = (c.all?.won || 0) + (c.all?.lost || 0);
+              const isPrivate = !!c.invite;
+              return {
+                handle: c.handle,
+                title: c.title || `@${c.handle}`,
+                subscribers: c.subscribers ?? null,
+                games:
+                  c.game === "cs2"
+                    ? ["cs2"]
+                    : c.game === "dota2"
+                      ? ["dota2"]
+                      : ["cs2", "dota2"],
+                link: isPrivate
+                  ? `https://t.me/+${c.invite}`
+                  : `https://t.me/${c.handle}`,
+                isPrivate,
+                isTest: !!c.isTest,
+                settled: oursN || n,
+                roi:
+                  oursN && ours?.roi != null ? ours.roi : (c.all?.roi ?? null),
+                winrate: c.all?.winrate ?? null,
+              };
+            }),
+          );
+        })
+        .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [username, persist]);
+  }, [username, persist, isAdmin]);
 
   // Keep sources fresh when «Додати запис» writes one in another tab/screen.
   useEffect(() => {
@@ -226,6 +292,17 @@ export function useTelegramV4() {
     const byHandle = new Map(
       verified.map((c) => [c.handle.toLowerCase(), c] as const),
     );
+    // Admin: every parser source counts as «Канал загалом», not only verified ones.
+    for (const c of catalog)
+      if (c.settled && !byHandle.has(c.handle.toLowerCase()))
+        byHandle.set(c.handle.toLowerCase(), {
+          handle: c.handle,
+          title: c.title,
+          subscribers: c.subscribers,
+          settled: c.settled,
+          winrate: c.winrate,
+          roi: c.roi,
+        });
     return groups.map((g) => {
       const key = groupKey(g);
       const own = bets.filter((b) => {
@@ -257,7 +334,7 @@ export function useTelegramV4() {
         channel: handle ? byHandle.get(handle.toLowerCase()) || null : null,
       };
     });
-  }, [groups, bets, sources, legacy, trust, verified]);
+  }, [groups, bets, sources, legacy, trust, verified, catalog]);
 
   // Records by source: from groups, own analysis, none.
   const split = useMemo(() => {
@@ -283,7 +360,7 @@ export function useTelegramV4() {
   }, [bets, sources, groups, views]);
 
   const saveGroup = useCallback(
-    (form: GroupForm, editing: TgGroup | null) => {
+    (form: GroupForm, editing: TgGroup | null, quiet = false) => {
       const body = {
         name: form.name.trim(),
         link: form.link.trim(),
@@ -306,7 +383,8 @@ export function useTelegramV4() {
         ...body,
         createdAt: new Date().toISOString(),
       };
-      persist([...groupsRef.current, fresh]);
+      groupsRef.current = [...groupsRef.current, fresh];
+      persist(groupsRef.current);
       api
         .post<{ id?: string }>("/telegram-groups", body)
         .then((b) => {
@@ -318,7 +396,7 @@ export function useTelegramV4() {
           );
         })
         .catch(() => {});
-      toast.success("Групу додано");
+      if (!quiet) toast.success("Групу додано");
       return fresh.id;
     },
     [persist],
@@ -355,9 +433,41 @@ export function useTelegramV4() {
       .catch(() => {});
   }, []);
 
+  /** Add several catalog channels at once (skips ones already in the list). */
+  const importChannels = useCallback(
+    (list: CatalogChannel[]) => {
+      const have = new Set(
+        groupsRef.current.map((g) => (g.link || "").toLowerCase()),
+      );
+      let n = 0;
+      for (const c of list) {
+        if (have.has(c.link.toLowerCase())) continue;
+        have.add(c.link.toLowerCase());
+        saveGroup(
+          {
+            name: c.title,
+            link: c.link,
+            games: c.games,
+            comment: "",
+            privateGroup: c.isPrivate,
+          },
+          null,
+          true,
+        );
+        n++;
+      }
+      if (n) toast.success(n === 1 ? "Групу додано" : `Додано груп: ${n}`);
+      return n;
+    },
+    [saveGroup],
+  );
+
   return {
     username,
     loaded,
+    isAdmin,
+    catalog,
+    importChannels,
     groups,
     views,
     split,
