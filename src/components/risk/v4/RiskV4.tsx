@@ -531,6 +531,7 @@ export default function RiskV4() {
           <span className="mq4r-nm">{v.team.name}</span>
           {v.team.until && <ExpChip until={v.team.until} />}
         </span>
+        <span className="mq4r-gchip">{gameLabel(v.team.game)}</span>
         {phone && <Ico n="chev" s={14} />}
       </span>
       <span className={`mq4r-nt${v.team.notes ? "" : " none"}`}>
@@ -545,20 +546,21 @@ export default function RiskV4() {
           ))}
         </span>
       )}
-      <span className="mq4r-ft">
-        <span className="mq4r-gchip">{gameLabel(v.team.game)}</span>
-        {v.stats.n > 0 && (
-          <span className="mq4r-ft-n">
-            {v.stats.n} {betWord(v.stats.n)}
-            {phone && v.team.since && v.stats.after.length === 0
-              ? " · до позначки"
-              : ""}
-          </span>
-        )}
-        {v.stats.settled > 0 && (
-          <b className={profitCls(v.stats.profit)}>{uah(v.stats.profit)}</b>
-        )}
-      </span>
+      {v.stats.n > 0 && (
+        <span className="mq4r-ft">
+          {v.stats.n > 0 && (
+            <span className="mq4r-ft-n">
+              {v.stats.n} {betWord(v.stats.n)}
+              {phone && v.team.since && v.stats.after.length === 0
+                ? " · до позначки"
+                : ""}
+            </span>
+          )}
+          {v.stats.settled > 0 && (
+            <b className={profitCls(v.stats.profit)}>{uah(v.stats.profit)}</b>
+          )}
+        </span>
+      )}
     </button>
   );
 
