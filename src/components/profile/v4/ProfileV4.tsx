@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ProfileIcon } from "./profileIcons";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useData } from "@/contexts/DataContext";
@@ -563,7 +564,7 @@ export default function ProfileV4(p: ProfileV4Props) {
         {/* ── Банк і рух коштів ── */}
         <Card
           title="Банк і рух коштів"
-          icon="₴"
+          icon={<ProfileIcon name="bank" />}
           aside={
             bank.inPlay > 0 && (
               <span className="mq4p-pill is-yellow">
@@ -762,7 +763,7 @@ export default function ProfileV4(p: ProfileV4Props) {
         {/* ── Ліміти й відповідальна гра ── */}
         <Card
           title="Ліміти й відповідальна гра"
-          icon="◎"
+          icon={<ProfileIcon name="shield" />}
           aside={<span className="mq4p-k">діють у «Додати запис»</span>}
         >
           <div className="mq4p-tile">
@@ -1038,7 +1039,7 @@ export default function ProfileV4(p: ProfileV4Props) {
       <Card
         id="settings"
         title="Налаштування"
-        icon="⚙"
+        icon={<ProfileIcon name="gear" />}
         aside={
           <span className="mq4p-k">
             <i className="mq4p-dot is-green" />{" "}
@@ -1128,7 +1129,7 @@ export default function ProfileV4(p: ProfileV4Props) {
         <Card
           id="public"
           title="Публічний профіль"
-          icon="◉"
+          icon={<ProfileIcon name="eye" />}
           aside={
             <span className="mq4p-inline">
               <Toggle
@@ -1212,7 +1213,7 @@ export default function ProfileV4(p: ProfileV4Props) {
         {/* ── Дані й акаунт ── */}
         <Card
           title="Дані й акаунт"
-          icon="⇩"
+          icon={<ProfileIcon name="db" />}
           aside={
             backupStale && (
               <span className="mq4p-pill is-cream">Час оновити бекап</span>

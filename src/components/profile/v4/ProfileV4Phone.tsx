@@ -14,7 +14,136 @@ import {
   type ProfilePrefs,
   type StakeMode,
 } from "./profileV4Model";
+import { ProfileIcon } from "./profileIcons";
 import { LangSheet, TzSheet, TIMEZONES } from "./ProfileV4Sheets";
+import { ShellIcon } from "@/components/shell/AppShellV4";
+
+/** Розділи для «Нижньої панелі» (макет «Мобільна · нижня панель»). */
+const SECT = [
+  ["mt", "Матчі"],
+  ["an", "Аналітика"],
+  ["pf", "Профіль"],
+  ["jr", "Журнал"],
+  ["st", "Стратегії"],
+  ["gl", "Цілі"],
+  ["rt", "Ризики"],
+  ["tg", "Telegram"],
+] as const;
+type SectKey = (typeof SECT)[number][0];
+const DEF_BAR: SectKey[] = ["mt", "an", "pf"];
+const sectLabel = (k: string) => SECT.find(([x]) => x === k)?.[1] || k;
+
+function NavScreen(p: {
+  value: string[] | null;
+  onChange: (v: string[] | null) => void;
+  onBack: () => void;
+}) {
+  const [sel, setSel] = useState<string[]>(p.value || DEF_BAR);
+  const full = sel.length === 3;
+  const pick = (k: string) => {
+    const on = sel.includes(k);
+    const next = on ? sel.filter((x) => x !== k) : full ? sel : [...sel, k];
+    setSel(next);
+    if (next.length === 3) p.onChange(next);
+  };
+  return (
+    <div className="mq4p mq4m mq4n">
+      <div className="mq4n-head">
+        <button
+          type="button"
+          className="mq4n-back"
+          aria-label="Назад"
+          onClick={p.onBack}
+        >
+          ‹
+        </button>
+        <span>
+          <b>Нижня панель</b>
+          <span className="mq4p-k">Профіль · Налаштування</span>
+        </span>
+      </div>
+      <section className="mq4m-card" aria-label="Навігація">
+        <header className="mq4m-head">
+          <span className="mq4m-ico" aria-hidden="true">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="15" width="18" height="6" rx="2" />
+              <path d="M7 18h.01M12 18h.01M17 18h.01M4 4h16M4 9h10" />
+            </svg>
+          </span>
+          <h2>Навігація</h2>
+          <b className={`mq4n-count ${full ? "is-green" : "is-yellow"}`}>
+            {sel.length} з 3
+          </b>
+        </header>
+        <span className="mq4p-k mq4n-text">
+          «Меню» і «+» завжди на місці. Оберіть 3 розділи для нижньої панелі на
+          цьому телефоні.
+        </span>
+        <div className="mq4n-prev" aria-hidden="true">
+          <span>
+            <ShellIcon k="menu" size={16} />
+            Меню
+          </span>
+          {[0, -1, 1, 2].map((i) =>
+            i < 0 ? (
+              <span key="plus" className="mq4n-plus">
+                <ShellIcon k="plus" size={16} />
+              </span>
+            ) : (
+              <span key={i} className={sel[i] ? "" : "is-empty"}>
+                <ShellIcon k={(sel[i] || "plus") as SectKey} size={16} />
+                {sel[i] ? sectLabel(sel[i]) : "—"}
+              </span>
+            ),
+          )}
+        </div>
+        <span className="mq4p-k mq4n-hint">
+          {full
+            ? "Торкніться розділу, щоб прибрати його, і оберіть інший."
+            : `Оберіть ще ${3 - sel.length} — панель оновиться`}
+        </span>
+        <div className="mq4n-list">
+          {SECT.map(([k, l]) => {
+            const i = sel.indexOf(k);
+            const on = i >= 0;
+            return (
+              <button
+                type="button"
+                key={k}
+                aria-pressed={on}
+                className={`${on ? "is-on" : ""}${!on && full ? " is-dim" : ""}`}
+                onClick={() => pick(k)}
+              >
+                <ShellIcon k={k} size={18} />
+                <span>{l}</span>
+                <i>{on ? i + 1 : ""}</i>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className="mq4p-btn is-outline mq4n-reset"
+          onClick={() => {
+            setSel(DEF_BAR);
+            p.onChange(null);
+          }}
+        >
+          Повернути стандартні
+        </button>
+      </section>
+    </div>
+  );
+}
 
 export interface PhoneVM {
   username: string;
@@ -72,7 +201,7 @@ export interface PhoneVM {
 function Card(p: {
   id?: string;
   title: string;
-  icon: string;
+  icon: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -210,10 +339,20 @@ function Editable(p: {
 export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
   const { prefs, setPrefs, bank } = vm;
   const [sheet, setSheet] = useState<"lang" | "tz" | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
   const maxBar = Math.max(1, ...bank.series.map((s) => s.bank));
   const moveDay = [...vm.movements].reverse()[0];
   const tz =
     TIMEZONES.find(([v]) => v === prefs.timezone)?.[1] || "Київ · UTC+2";
+
+  if (navOpen)
+    return (
+      <NavScreen
+        value={prefs.navBar}
+        onChange={(v) => setPrefs({ navBar: v })}
+        onBack={() => setNavOpen(false)}
+      />
+    );
 
   return (
     <div className="mq4p mq4m">
@@ -247,7 +386,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       {/* ── Банк і рух коштів ── */}
       <Card
         title="Банк і рух коштів"
-        icon="₴"
+        icon={<ProfileIcon name="bank" />}
         aside={
           bank.inPlay > 0 && (
             <span className="mq4p-pill is-yellow">
@@ -372,7 +511,11 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       </Card>
 
       {/* ── Ліміти ── */}
-      <Card id="limits" title="Ліміти й відповідальна гра" icon="◎">
+      <Card
+        id="limits"
+        title="Ліміти й відповідальна гра"
+        icon={<ProfileIcon name="shield" />}
+      >
         <div className="mq4m-tile">
           <span className="mq4m-row">
             <span>Дисципліна · 30 днів</span>
@@ -553,7 +696,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       </Card>
 
       {/* ── Налаштування ── */}
-      <Card title="Налаштування" icon="⚙">
+      <Card title="Налаштування" icon={<ProfileIcon name="gear" />}>
         <button
           type="button"
           className="mq4m-kv mq4m-tap"
@@ -592,17 +735,25 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
             disabled={vm.isFetchingRate}
             aria-label="Оновити курс"
           >
-            <b>{formatNumber(vm.exchangeRate, 2)}</b>{" "}
+            <b>{vm.exchangeRate.toFixed(2).replace(".", ",")}</b>{" "}
             <span className={vm.isFetchingRate ? "mq4m-spin" : ""}>↻</span>
           </button>
         </div>
+        <button
+          type="button"
+          className="mq4m-kv mq4m-tap mq4m-sep"
+          onClick={() => setNavOpen(true)}
+        >
+          <span>Нижня панель</span>
+          <b>{(prefs.navBar || DEF_BAR).map(sectLabel).join(", ")} ›</b>
+        </button>
       </Card>
 
       {/* ── Публічний профіль ── */}
       <Card
         id="public"
         title="Публічний профіль"
-        icon="◉"
+        icon={<ProfileIcon name="eye" />}
         aside={
           <Toggle
             label="Публічний профіль"
@@ -647,7 +798,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       {/* ── Дані й акаунт ── */}
       <Card
         title="Дані й акаунт"
-        icon="⇩"
+        icon={<ProfileIcon name="db" />}
         aside={
           <span className="mq4p-pill is-cream">
             {vm.backupDays == null

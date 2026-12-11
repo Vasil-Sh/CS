@@ -44,6 +44,8 @@ export interface ProfilePrefs {
   publicShowAmounts: boolean;
   publicPendingAfterFinish: boolean;
   publicDefaultGame: "all" | "CS2" | "Dota 2";
+  /** 3 розділи нижньої панелі на телефоні («Меню» і «+» завжди на місці) */
+  navBar: string[] | null;
 }
 
 export const DEFAULT_PREFS: ProfilePrefs = {
@@ -61,6 +63,7 @@ export const DEFAULT_PREFS: ProfilePrefs = {
   publicShowAmounts: false,
   publicPendingAfterFinish: true,
   publicDefaultGame: "all",
+  navBar: null,
 };
 
 export const PREFS_KEY = "profile_prefs";

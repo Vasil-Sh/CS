@@ -124,6 +124,8 @@ export function useProfileV4(username: string) {
         const next = { ...prev, ...patch };
         UserDataService.setUserDataSync(username, PREFS_KEY, next);
         push({ preferences: { profile: next } });
+        // AppShellV4 перечитує «Нижню панель»
+        queueMicrotask(() => window.dispatchEvent(new Event("mq-prefs")));
         return next;
       });
     },
