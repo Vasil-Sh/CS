@@ -2629,3 +2629,195 @@ i.mq4p-dot.is-yellow {
     animation: none !important;
   }
 }
+
+/* ── Правки телефону (раунд 6) ── */
+/* лінія над «Нижня панель», як у макеті */
+.mq4p.mq4m .mq4m-card > .mq4m-tap.mq4m-sep {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.mq4m-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mq4m-rate .mq4p-edit b {
+  font-weight: 600;
+}
+.mq4m-rate-btn {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 13px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+/* «Банк у часі»: порожні слоти, доки даних мало */
+.mq4p-bar.is-empty {
+  background: #ffffff0d;
+  border: 1px dashed #ffffff1a;
+  box-sizing: border-box;
+}
+/* Небезпечна зона — варіант D */
+.mq4m-dz {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.mq4m-dz button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--red);
+  font:
+    600 13px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+/* Шторка «Відмітити рух коштів» (телефон) */
+.mq4p-dialog.mq4mm {
+  gap: 14px !important;
+}
+.mq4mm-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.mq4mm-head > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mq4mm-head h2 {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+}
+.mq4mm-head p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.mq4mm-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #ffffff0d;
+}
+.mq4mm-seg button {
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #c7cbd5;
+  font:
+    600 13px Manrope,
+    sans-serif;
+  cursor: pointer;
+  transition: background-color 0.3s var(--ease);
+}
+.mq4mm-seg button.is-on {
+  background: var(--sel);
+  color: #fff;
+  font-weight: 700;
+}
+.mq4mm-banks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.mq4mm-banks button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #ffffff1c;
+  background: transparent;
+  color: #fff;
+  font-family: Manrope, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.mq4mm-banks button b {
+  font-size: 14px;
+}
+.mq4mm-banks button.is-on {
+  border: 2px solid var(--sel);
+  background: #3a6cf01f;
+  padding: 9px 11px;
+}
+.mq4mm-amount {
+  position: relative;
+  display: block;
+}
+.mq4mm-amount input {
+  width: 100%;
+  height: 54px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 2px solid var(--sel);
+  background: #ffffff0a;
+  color: #fff;
+  font:
+    500 22px Manrope,
+    sans-serif;
+}
+.mq4mm-amount input.is-error {
+  border-color: var(--red);
+  animation: mq4pShake 0.45s ease;
+}
+.mq4mm-amount i {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font:
+    500 22px Manrope,
+    sans-serif;
+  font-style: normal;
+  color: var(--muted);
+  pointer-events: none;
+}
+.mq4mm-prev {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ffffff08;
+  font-size: 13px;
+}
+.mq4mm-prev > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mq4mm-prev > span > span {
+  color: #aab0bd;
+}
+.mq4mm-prev b {
+  font-weight: 600;
+}
+.mq4mm-prev .is-red {
+  font-size: 12px;
+}
+.mq4mm-go {
+  height: 50px !important;
+  font-size: 14px !important;
+}
+/* «Назад» з підекрану: без підйому карток, лише зсув зліва */
+.mq-back .mq4p-card,
+.mq-back .mq4m-card,
+.mq-back .mq4p-bar,
+.mq-back .mq4p-disc span {
+  animation: none !important;
+}

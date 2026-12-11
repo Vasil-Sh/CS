@@ -1168,3 +1168,21 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Раунд 6: на весь екран (і під панеллю Safari), ім'я в один рядок */
+.pp4 {
+  min-height: 100lvh;
+}
+@media (max-width: 760px) {
+  .pp4-id h1 {
+    font-size: var(--fit, 30px) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: normal;
+    line-height: 1.1;
+  }
+  .pp4-id {
+    align-items: center;
+  }
+}

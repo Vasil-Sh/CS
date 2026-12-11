@@ -54,11 +54,24 @@ export function useSwipeClose(onClose: () => void) {
         el.style.transform = "";
       }
     };
+    // Клавіатура на iOS: шторка стоїть одразу над нею, без порожнечі між ними.
+    el.setAttribute("data-kb", "");
+    const vv = window.visualViewport;
+    const onVV = () => {
+      if (!vv) return;
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      el.style.setProperty("--kb", `${Math.round(kb)}px`);
+    };
+    vv?.addEventListener("resize", onVV);
+    vv?.addEventListener("scroll", onVV);
+    onVV();
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchmove", onMove, { passive: false });
     el.addEventListener("touchend", onEnd);
     el.addEventListener("touchcancel", onEnd);
     cleanup.current = () => {
+      vv?.removeEventListener("resize", onVV);
+      vv?.removeEventListener("scroll", onVV);
       el.removeEventListener("touchstart", onStart);
       el.removeEventListener("touchmove", onMove);
       el.removeEventListener("touchend", onEnd);

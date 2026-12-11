@@ -118,7 +118,7 @@ export default function App() {
             path="/user/:username"
             element={
               <ErrorBoundary>
-                <Suspense fallback={<PageLoader />}>
+                <Suspense fallback={<Splash />}>
                   <PublicProfile />
                 </Suspense>
               </ErrorBoundary>

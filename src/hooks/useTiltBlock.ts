@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { UserDataService } from "@/lib/userDataService";
 import type { BetRecord } from "@/hooks/useBettingForm";
 import type { CS2Strategy } from "@/types/strategy";
+import { readPrefs } from "@/components/profile/v4/profileV4Model";
 
 interface TiltBlockResult {
   blocked: boolean;
@@ -38,6 +39,15 @@ export function useTiltBlock(
   // Auto-reset tilt block when time expires (poll every 30s)
   const tiltBlock = useMemo((): TiltBlockResult => {
     const blockKey = `tilt_block_${currentUser}`;
+    // Основна стратегія має пріоритет; без неї — перемикач у Профілі
+    // «Пауза після 3 програшів» (12 год).
+    const strategyLimits = primaryStrategy?.activityLimits as
+      StrategyLimits | undefined;
+    const limits: StrategyLimits | undefined = strategyLimits?.enabled
+      ? strategyLimits
+      : readPrefs(currentUser).tiltPause
+        ? { enabled: true, blockAfterLosses: 3, blockDurationMinutes: 720 }
+        : undefined;
     const stored = localStorage.getItem(blockKey);
     if (stored) {
       try {
@@ -48,9 +58,9 @@ export function useTiltBlock(
         };
         if (Date.now() < block.until) {
           if (
-            !primaryStrategy ||
-            !primaryStrategy.activityLimits?.enabled ||
-            (block.strategyName && block.strategyName !== primaryStrategy.name)
+            !limits?.enabled ||
+            (block.strategyName &&
+              block.strategyName !== (primaryStrategy?.name || ""))
           ) {
             localStorage.removeItem(blockKey);
           } else {
@@ -68,8 +78,6 @@ export function useTiltBlock(
       }
     }
 
-    const limits = primaryStrategy?.activityLimits as
-      StrategyLimits | undefined;
     const blockAfter = limits?.enabled ? (limits.blockAfterLosses ?? 3) : null;
 
     if (!blockAfter || blockAfter < 1)

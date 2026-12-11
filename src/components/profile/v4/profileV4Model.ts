@@ -24,6 +24,8 @@ export interface BankMovement {
   /** yyyy-mm-dd */
   date: string;
   note?: string;
+  /** "USD" — рух на доларовому рахунку (змінює банк у $, не гривневий) */
+  currency?: "UAH" | "USD";
 }
 
 export type StakeMode = "fixed" | "percent" | "kelly";
@@ -46,6 +48,8 @@ export interface ProfilePrefs {
   publicDefaultGame: "all" | "CS2" | "Dota 2";
   /** 3 розділи нижньої панелі на телефоні («Меню» і «+» завжди на місці) */
   navBar: string[] | null;
+  /** «Пауза після 3 програшів» з Профілю, коли в основній стратегії її не задано */
+  tiltPause: boolean;
 }
 
 export const DEFAULT_PREFS: ProfilePrefs = {
@@ -64,6 +68,7 @@ export const DEFAULT_PREFS: ProfilePrefs = {
   publicPendingAfterFinish: true,
   publicDefaultGame: "all",
   navBar: null,
+  tiltPause: false,
 };
 
 export const PREFS_KEY = "profile_prefs";
@@ -94,7 +99,7 @@ const profitOf = (bet: Bet) =>
   bet.result === "Pending" ? 0 : Number(bet.profit) || 0;
 
 export const signedMovement = (m: BankMovement) =>
-  m.kind === "in" ? m.amount : -m.amount;
+  m.currency === "USD" ? 0 : m.kind === "in" ? m.amount : -m.amount;
 export const movementsTotal = (list: BankMovement[]) =>
   list.reduce((sum, m) => sum + signedMovement(m), 0);
 
@@ -146,7 +151,9 @@ export function bankSeries(
   bets
     .filter((b) => isUah(b) && b.result !== "Pending" && betDay(b))
     .forEach((b) => add(betDay(b), profitOf(b)));
-  moves.forEach((m) => add(m.date, signedMovement(m), signedMovement(m)));
+  moves
+    .filter((m) => m.currency !== "USD")
+    .forEach((m) => add(m.date, signedMovement(m), signedMovement(m)));
   const days = [...delta.keys()].sort();
   let bank = startBank;
   const points: BankPoint[] = [];
@@ -171,6 +178,9 @@ export function bankSeries(
   // Same day as the start: one bar is enough (the next bar carries the change).
   if (tail.length > 1 && tail[0].day === start.day && tail[0].kind === "bet")
     tail.shift();
+  // Нічого ще не змінилось і старт сьогодні — один стовпчик, а не два однакові.
+  if (!tail.length && start.day === today && start.bank === now.bank)
+    return [now];
   return [start, ...tail, now];
 }
 

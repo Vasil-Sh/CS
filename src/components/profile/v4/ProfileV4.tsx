@@ -32,7 +32,8 @@ import { useProfileV4 } from "./useProfileV4";
 import {
   DeleteAccountDialog,
   MoneyMoveDialog,
-  UsdBankDialog,
+  BankDialog,
+  MoneyMoveSheet,
 } from "./ProfileV4Dialogs";
 import { TIMEZONES } from "./ProfileV4Sheets";
 import ProfileV4Phone from "./ProfileV4Phone";
@@ -247,7 +248,7 @@ export default function ProfileV4(p: ProfileV4Props) {
   const bumpBankroll = useAppStore((s) => s.bumpBankroll);
   const { prefs, setPrefs, movements, maxStakePercent } = v4;
   const [moveOpen, setMoveOpen] = useState(false);
-  const [usdOpen, setUsdOpen] = useState(false);
+  const [bankEdit, setBankEdit] = useState<"UAH" | "USD" | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rateDraft, setRateDraft] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -396,27 +397,69 @@ export default function ProfileV4(p: ProfileV4Props) {
 
   const dialogs = (
     <>
-      <UsdBankDialog
-        open={usdOpen}
-        onOpenChange={setUsdOpen}
+      <BankDialog
+        open={bankEdit != null}
+        onOpenChange={(o) => !o && setBankEdit(null)}
+        currency={bankEdit || "UAH"}
         current={
-          BankrollService.getBankrollData(p.username)?.initialBankUSD || null
+          bankEdit === "USD"
+            ? BankrollService.getBankrollData(p.username)?.initialBankUSD ||
+              null
+            : BankrollService.getBankrollData(p.username)?.initialBankUAH ||
+              null
         }
         onSave={async (amount) => {
+          const cur = bankEdit || "UAH";
           await BankrollService.setInitialBank(
             p.username,
             amount,
-            "USD",
+            cur,
             p.exchangeRate,
           );
           bumpBankroll();
-          toast.success("Банк у доларах збережено", {
-            description: money(amount, "USD"),
-          });
+          toast.success(
+            cur === "USD"
+              ? "Банк у доларах збережено"
+              : "Стартовий банк збережено",
+            { description: money(amount, cur) },
+          );
         }}
       />
+      {isPhone && (
+        <MoneyMoveSheet
+          open={moveOpen}
+          onOpenChange={setMoveOpen}
+          bankUah={bank.current}
+          bankUsd={bank.usd ? bank.usd.currentBank : null}
+          inPlay={bank.inPlay}
+          today={today}
+          onSave={async (m) => {
+            if (m.currency === "USD") {
+              const d = BankrollService.getBankrollData(p.username);
+              const next = Math.max(
+                0,
+                (d?.initialBankUSD || 0) +
+                  (m.kind === "in" ? m.amount : -m.amount),
+              );
+              await BankrollService.setInitialBank(
+                p.username,
+                next,
+                "USD",
+                p.exchangeRate,
+              );
+            }
+            v4.addMovement(m);
+            bumpBankroll();
+            toast.success(
+              m.kind === "in"
+                ? `Відмічено: поклали ${money(m.amount, m.currency)}`
+                : `Відмічено: зняли ${money(m.amount, m.currency)}`,
+            );
+          }}
+        />
+      )}
       <MoneyMoveDialog
-        open={moveOpen}
+        open={moveOpen && !isPhone}
         onOpenChange={setMoveOpen}
         bank={bank.current}
         inPlay={bank.inPlay}
@@ -552,7 +595,9 @@ export default function ProfileV4(p: ProfileV4Props) {
             onExportCsv: exportCsv,
             hasBets: bets.length > 0,
             onMove: () => setMoveOpen(true),
-            onUsd: () => setUsdOpen(true),
+            onUsd: () => setBankEdit("USD"),
+            onUah: () => setBankEdit("UAH"),
+            onRate: p.onExchangeRateChange,
             onClear: p.onClear,
             onDelete: () => setDeleteOpen(true),
           }}
@@ -620,9 +665,9 @@ export default function ProfileV4(p: ProfileV4Props) {
               <button
                 type="button"
                 className="mq4p-pen"
-                aria-label="Редагувати банк ₴: відмітити рух коштів"
-                title="Відмітити рух коштів"
-                onClick={() => setMoveOpen(true)}
+                aria-label="Редагувати банк ₴"
+                title="Стартовий банк"
+                onClick={() => setBankEdit("UAH")}
               >
                 <svg
                   width="15"
@@ -665,7 +710,7 @@ export default function ProfileV4(p: ProfileV4Props) {
                 className="mq4p-pen"
                 aria-label="Редагувати банк $"
                 title="Банк у доларах"
-                onClick={() => setUsdOpen(true)}
+                onClick={() => setBankEdit("USD")}
               >
                 <svg
                   width="15"
