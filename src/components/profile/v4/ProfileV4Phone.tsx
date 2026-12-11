@@ -159,7 +159,7 @@ export interface PhoneVM {
   setPrefs: (p: Partial<ProfilePrefs>) => void;
   bank: {
     current: number;
-    usd: { currentBank: number } | null;
+    usd: { currentBank: number; initialBank: number } | null;
     startUah: number;
     startDay: string;
     inPlay: number;
@@ -198,6 +198,8 @@ export interface PhoneVM {
   hasBets: boolean;
   onMove: () => void;
   onUsd: () => void;
+  onUah: () => void;
+  onRate: (v: number) => void;
   onClear: () => void;
   onDelete: () => void;
 }
@@ -284,6 +286,48 @@ function Bar({ used, limit }: { used: number; limit: number | null }) {
         className={share >= 1 ? "is-red" : share > 0 ? "is-yellow" : ""}
         style={{ width: `${share * 100}%` }}
       />
+    </span>
+  );
+}
+
+/** Курс USD → UAH: торкніться числа, щоб ввести вручну. */
+function RateEdit(p: { value: number; onSave: (v: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = p.value.toFixed(2).replace(".", ",");
+  if (draft == null)
+    return (
+      <button
+        type="button"
+        className="mq4p-edit"
+        aria-label="Курс USD → UAH: ввести вручну"
+        onClick={() => setDraft(shown)}
+      >
+        <b>{shown}</b>
+      </button>
+    );
+  const commit = () => {
+    const v = Number(draft.replace(/\s/g, "").replace(",", "."));
+    setDraft(null);
+    if (Number.isFinite(v) && v > 1 && v < 1000 && v !== p.value) {
+      p.onSave(Math.round(v * 100) / 100);
+      toast.success(`Курс ${v.toFixed(2).replace(".", ",")} ₴ збережено`);
+    }
+  };
+  return (
+    <span className="mq4p-edit-field">
+      <input
+        ref={(el) => el?.focus()}
+        inputMode="decimal"
+        aria-label="Курс USD → UAH"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value.replace(/[^\d,.]/g, ""))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+          if (e.key === "Escape") setDraft(null);
+        }}
+      />
+      <span>₴</span>
     </span>
   );
 }
@@ -408,8 +452,8 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
           <button
             type="button"
             className="mq4m-tile mq4m-tile-btn"
-            onClick={vm.onMove}
-            aria-label="Банк ₴: відмітити рух коштів"
+            onClick={vm.onUah}
+            aria-label="Банк ₴: змінити"
           >
             <span className="mq4p-k mq4m-tile-l">
               Банк · ₴
@@ -471,19 +515,39 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
             role="img"
             aria-label={`Банк від ${money(bank.startUah)} до ${money(bank.current)}`}
           >
-            {bank.series.map((pt, i) => (
-              <span className="mq4p-bar-col" key={`${pt.day}-${i}`}>
-                <span
-                  className={`mq4p-bar is-${pt.kind}`}
-                  style={{
-                    height: `${Math.max(4, (pt.bank / maxBar) * 48)}px`,
-                    animationDelay: `${i * 40}ms`,
-                  }}
-                />
-                <span className="mq4p-bar-day">{shortDay(pt.day)}</span>
-              </span>
-            ))}
+            {[
+              ...bank.series,
+              ...Array.from<null>({
+                length: Math.max(0, 8 - bank.series.length),
+              }).fill(null),
+            ].map((pt: BankPoint | null, i) =>
+              !pt ? (
+                <span className="mq4p-bar-col is-empty" key={`e${i}`}>
+                  <span
+                    className="mq4p-bar is-empty"
+                    style={{ height: "10px", animationDelay: `${i * 40}ms` }}
+                  />
+                  <span className="mq4p-bar-day">&nbsp;</span>
+                </span>
+              ) : (
+                <span className="mq4p-bar-col" key={`${pt.day}-${i}`}>
+                  <span
+                    className={`mq4p-bar is-${pt.kind}`}
+                    style={{
+                      height: `${Math.max(4, (pt.bank / maxBar) * 48)}px`,
+                      animationDelay: `${i * 40}ms`,
+                    }}
+                  />
+                  <span className="mq4p-bar-day">{shortDay(pt.day)}</span>
+                </span>
+              ),
+            )}
           </div>
+          {!moveDay && (
+            <span className="mq4p-k">
+              Поклали чи зняли гроші в букмекера — відмітьте, і це з’явиться тут
+            </span>
+          )}
           {moveDay && (
             <span className="mq4p-k">
               <b className={moveDay.kind === "in" ? "is-green" : "is-red"}>
@@ -528,7 +592,10 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
               </span>
               <span className="mq4m-kv-end">
                 <b className={m.kind === "in" ? "is-green" : "is-red"}>
-                  {signedMoney(m.kind === "in" ? m.amount : -m.amount)}
+                  {signedMoney(
+                    m.kind === "in" ? m.amount : -m.amount,
+                    m.currency,
+                  )}
                 </b>
                 <button
                   type="button"
@@ -541,6 +608,12 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
               </span>
             </div>
           ))}
+          {bank.usd && (
+            <div className="mq4m-kv">
+              <span>банк у доларах · окремий рахунок</span>
+              <b className="is-green">{money(bank.usd.initialBank, "USD")}</b>
+            </div>
+          )}
           <div className="mq4m-kv">
             <span>{shortDay(bank.startDay)} · стартовий банк</span>
             <b>{money(bank.startUah)}</b>
@@ -672,16 +745,32 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
             <b>Пауза після {vm.tilt?.blockAfterLosses ?? 3} програшів</b>
             <span className="mq4p-k">
               {vm.tilt
-                ? `${Math.round((vm.tilt.blockDurationMinutes ?? 720) / 60)} год · з основної стратегії`
-                : "вмикається в основній стратегії"}
+                ? `${Math.round((vm.tilt.blockDurationMinutes ?? 720) / 60)} год · задано в основній стратегії`
+                : "12 год без нових записів після 3 програшів поспіль"}
             </span>
           </span>
-          <Link
-            to="/app/strategy"
-            className={`mq4p-chip${vm.tilt ? " is-on" : ""}`}
-          >
-            {vm.tilt ? "Увімк." : "Налаштувати"}
-          </Link>
+          {vm.tilt ? (
+            <Link
+              to="/app/strategy"
+              className="mq4p-switch is-on"
+              role="switch"
+              aria-checked
+              aria-label="Пауза після програшів — у стратегії"
+            >
+              <i />
+            </Link>
+          ) : (
+            <Toggle
+              label="Пауза після 3 програшів"
+              on={prefs.tiltPause}
+              onChange={(v) => {
+                setPrefs({ tiltPause: v });
+                toast.success(
+                  v ? "Пауза після 3 програшів увімкнена" : "Паузу вимкнено",
+                );
+              }}
+            />
+          )}
         </div>
         <div className="mq4m-kv is-bold">
           <span>Сума за замовчуванням</span>
@@ -739,7 +828,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
           target="_blank"
           rel="noreferrer"
         >
-          <span>Потрібна підтримка? Безкоштовна анонімна допомога</span>
+          <span>Потрібна підтримка? Лінія «Грай відповідально»</span>
           <span className="mq4p-link">↗</span>
         </a>
       </Card>
@@ -777,16 +866,18 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
         </div>
         <div className="mq4m-kv">
           <span>Курс USD → UAH</span>
-          <button
-            type="button"
-            className="mq4m-rate"
-            onClick={vm.onFetchRate}
-            disabled={vm.isFetchingRate}
-            aria-label="Оновити курс"
-          >
-            <b>{vm.exchangeRate.toFixed(2).replace(".", ",")}</b>{" "}
-            <span className={vm.isFetchingRate ? "mq4m-spin" : ""}>↻</span>
-          </button>
+          <span className="mq4m-rate">
+            <RateEdit value={vm.exchangeRate} onSave={vm.onRate} />
+            <button
+              type="button"
+              className="mq4m-rate-btn"
+              onClick={vm.onFetchRate}
+              disabled={vm.isFetchingRate}
+              aria-label="Оновити курс з відкритого джерела"
+            >
+              <span className={vm.isFetchingRate ? "mq4m-spin" : ""}>↻</span>
+            </button>
+          </span>
         </div>
         <button
           type="button"
@@ -887,18 +978,18 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
           <span>Експорт CSV</span>
           <b>›</b>
         </button>
+        {/* Небезпечна зона — варіант D: тихі червоні дії під лінією */}
+        <div className="mq4m-dz" aria-label="Небезпечна зона">
+          <button type="button" onClick={vm.onClear}>
+            Очистити дані
+            <span className="mq4p-k">акаунт лишається ›</span>
+          </button>
+          <button type="button" onClick={vm.onDelete}>
+            Видалити акаунт
+            <span className="mq4p-k">назавжди ›</span>
+          </button>
+        </div>
       </Card>
-
-      <section className="mq4m-danger" aria-label="Небезпечна зона">
-        <h2>Небезпечна зона</h2>
-        <span className="mq4p-k">не можна скасувати — спершу бекап</span>
-        <button type="button" onClick={vm.onClear}>
-          Очистити дані <span>›</span>
-        </button>
-        <button type="button" onClick={vm.onDelete}>
-          Видалити акаунт <span>›</span>
-        </button>
-      </section>
 
       <div className="mq4m-legal">
         <span className="mq4m-21">21+</span>

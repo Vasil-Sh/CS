@@ -308,13 +308,15 @@ export function DeleteAccountDialog(p: DeleteProps) {
   );
 }
 
-/** Банк у доларах — окремий рахунок у букмекера (олівець на плитці «Банк · $»). */
-export function UsdBankDialog(p: {
+/** Банк ₴ / $ — олівець на плитці банку: стартовий банк у гривнях або доларовий рахунок. */
+export function BankDialog(p: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  currency: "UAH" | "USD";
   current: number | null;
   onSave: (amount: number) => void;
 }) {
+  const usd = p.currency === "USD";
   const [raw, setRaw] = useState("");
   const [bad, setBad] = useState(false);
   useEffect(() => {
@@ -325,7 +327,7 @@ export function UsdBankDialog(p: {
   }, [p.open, p.current]);
   const save = () => {
     const v = Number(raw.replace(/\s/g, "").replace(",", "."));
-    if (!Number.isFinite(v) || v < 0) {
+    if (!Number.isFinite(v) || v < 0 || (!usd && v <= 0)) {
       setBad(true);
       return;
     }
@@ -337,13 +339,16 @@ export function UsdBankDialog(p: {
       <SwipeSheet className="mq4p-dialog" onClose={() => p.onOpenChange(false)}>
         <div className="mq4p-dlg-head">
           <span className="mq4p-dlg-ico is-green" aria-hidden="true">
-            $
+            {usd ? "$" : "₴"}
           </span>
           <span>
-            <DialogTitle>Банк у доларах</DialogTitle>
+            <DialogTitle>
+              {usd ? "Банк у доларах" : "Стартовий банк"}
+            </DialogTitle>
             <DialogDescription>
-              Скільки зараз на доларовому рахунку в букмекера. Курс фіксується
-              на дату кожного запису.
+              {usd
+                ? "Скільки на доларовому рахунку в букмекера. Курс фіксується на дату кожного запису."
+                : "Від нього рахується ROI. Поклали чи зняли гроші — краще «Відмітити рух коштів»."}
             </DialogDescription>
           </span>
           <DialogClose className="mq4p-round" aria-label="Закрити">
@@ -351,7 +356,7 @@ export function UsdBankDialog(p: {
           </DialogClose>
         </div>
         <label className="mq4p-field">
-          <span>Сума, $</span>
+          <span>Сума, {usd ? "$" : "₴"}</span>
           <input
             className={`mq4p-amount${bad ? " is-error" : ""}`}
             inputMode="decimal"
@@ -373,6 +378,156 @@ export function UsdBankDialog(p: {
             Зберегти
           </button>
         </div>
+      </SwipeSheet>
+    </Dialog>
+  );
+}
+
+/** Телефон: «Відмітити рух коштів» (макет «Мобільна · профіль» — шторка). */
+export function MoneyMoveSheet(p: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  bankUah: number;
+  bankUsd: number | null;
+  inPlay: number;
+  today: string;
+  onSave: (m: Omit<BankMovement, "id">) => void;
+}) {
+  const [kind, setKind] = useState<"in" | "out">("in");
+  const [cur, setCur] = useState<"UAH" | "USD">("UAH");
+  const [raw, setRaw] = useState("");
+  const [shake, setShake] = useState(0);
+  useEffect(() => {
+    if (p.open) {
+      setKind("in");
+      setCur("UAH");
+      setRaw("");
+    }
+  }, [p.open]);
+  const usd = cur === "USD";
+  const sign = usd ? "$" : "₴";
+  const amount = Math.round(
+    Number(raw.replace(/\s/g, "").replace(",", ".")) || 0,
+  );
+  const bank = usd ? p.bankUsd || 0 : p.bankUah;
+  const free = usd ? bank : Math.max(0, bank - p.inPlay);
+  const tooMuch = kind === "out" && amount > free;
+  const after = bank + (kind === "in" ? amount : -amount);
+  const invalid = amount <= 0 || tooMuch;
+  const save = () => {
+    if (invalid) {
+      setShake((n) => n + 1);
+      return;
+    }
+    p.onSave({ kind, amount, date: p.today, currency: cur });
+    p.onOpenChange(false);
+  };
+  return (
+    <Dialog open={p.open} onOpenChange={p.onOpenChange}>
+      <SwipeSheet
+        className="mq4p-dialog mq4mm"
+        onClose={() => p.onOpenChange(false)}
+      >
+        <div className="mq4mm-head">
+          <span>
+            <DialogTitle>Відмітити рух коштів</DialogTitle>
+            <DialogDescription>
+              Гроші не проходять через MatchIQ. Ви лише відмічаєте, що поклали
+              чи зняли кошти у своєму букмекері.
+            </DialogDescription>
+          </span>
+          <DialogClose className="mq4p-round" aria-label="Закрити">
+            ✕
+          </DialogClose>
+        </div>
+        <div className="mq4mm-seg" role="radiogroup" aria-label="Що сталося">
+          {(
+            [
+              ["+ Поклав", "in"],
+              ["− Зняв", "out"],
+            ] as const
+          ).map(([l, v]) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={kind === v}
+              key={v}
+              className={kind === v ? "is-on" : ""}
+              onClick={() => setKind(v)}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="mq4mm-banks" role="radiogroup" aria-label="Рахунок">
+          {(
+            [
+              ["UAH", "Банк · ₴", money(p.bankUah)],
+              [
+                "USD",
+                "Банк · $",
+                p.bankUsd != null ? money(p.bankUsd, "USD") : "—",
+              ],
+            ] as const
+          ).map(([v, l, b]) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={cur === v}
+              key={v}
+              className={cur === v ? "is-on" : ""}
+              onClick={() => setCur(v)}
+            >
+              <span className="mq4p-k">{l}</span>
+              <b>{b}</b>
+            </button>
+          ))}
+        </div>
+        <span className="mq4mm-amount">
+          <input
+            key={shake}
+            className={shake && invalid ? "is-error" : ""}
+            inputMode="decimal"
+            placeholder={`0 ${sign}`}
+            aria-label={`Сума, ${sign}`}
+            value={raw}
+            onChange={(e) => setRaw(e.target.value.replace(/[^\d\s,.]/g, ""))}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+          />
+          {raw && <i aria-hidden="true">{sign}</i>}
+        </span>
+        <div className="mq4mm-prev">
+          <span>
+            <span>Банк</span>
+            <b
+              className={amount ? (kind === "in" ? "is-green" : "is-red") : ""}
+            >
+              {usd
+                ? `${formatNumber(bank)} → ${formatNumber(Math.max(0, after))} $`
+                : `${formatNumber(bank)} → ${formatNumber(Math.max(0, after))} ₴`}
+            </b>
+          </span>
+          <span>
+            <span>Прибуток</span>
+            <b>без змін</b>
+          </span>
+          {tooMuch && (
+            <span className="is-red">
+              Вільних {money(free, cur)} — решта в незавершених записах
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          className="mq4p-btn is-green mq4mm-go"
+          onClick={save}
+          aria-disabled={invalid}
+        >
+          Записати{" "}
+          {amount > 0
+            ? `${kind === "in" ? "+" : "−"}${money(amount, cur)}`
+            : ""}
+        </button>
       </SwipeSheet>
     </Dialog>
   );

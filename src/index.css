@@ -427,3 +427,9 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+@media (max-width: 640px) {
+  [data-kb] {
+    bottom: var(--kb, 0px) !important;
+    max-height: calc(100dvh - var(--kb, 0px) - 12px) !important;
+  }
+}

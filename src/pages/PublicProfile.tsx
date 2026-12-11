@@ -339,7 +339,14 @@ export default function PublicProfile() {
               className="pp4-ava"
             />
             <span className="pp4-id-t">
-              <h1>@{name}</h1>
+              <h1
+                style={{
+                  // в один рядок: довге ім'я — менший шрифт
+                  ["--fit" as string]: `${Math.max(18, Math.min(38, Math.floor(440 / (name.length + 1))))}px`,
+                }}
+              >
+                @{name}
+              </h1>
               <p>
                 Публічний журнал ·{" "}
                 {gameOptions.find((g) => g.value === game)!.cardLabel} ·{" "}

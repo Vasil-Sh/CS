@@ -73,6 +73,29 @@ async function bootstrap() {
 
     // index.html paints <body> dark; the splash keeps it dark and useDocumentBackground
     // hands it to the screen (light screens get their own colour once no dark screen is mounted).
+    // Заставка при вході: не менше ~1,2 с і плавно зникає, щоб не «мигала».
+    const boot = rootEl.querySelector(".mq-splash");
+    if (boot) {
+      const overlay = boot.cloneNode(true) as HTMLElement;
+      overlay.id = "mq-boot";
+      // копія не повторює вхідну анімацію — лише «дихання» й крапки
+      overlay
+        .querySelectorAll<HTMLElement>(
+          ".mq-splash-in, .mq-splash-mark svg path",
+        )
+        .forEach((el) => {
+          el.style.animation = "none";
+          el.style.strokeDashoffset = "0";
+        });
+      document.body.appendChild(overlay);
+      const shownFor = performance.now();
+      const hide = () => {
+        overlay.style.transition = "opacity .35s ease";
+        overlay.style.opacity = "0";
+        window.setTimeout(() => overlay.remove(), 400);
+      };
+      window.setTimeout(hide, Math.max(0, 1200 - shownFor));
+    }
     const root = createRoot(rootEl);
     root.render(
       <AuthProvider>
