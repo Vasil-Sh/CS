@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import SourcePicker from "@/components/telegram/v4/SourcePicker";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -502,6 +503,11 @@ export default function CS2BettingForm(props: Props) {
                 </label>
               </div>
             )}
+            <SourcePicker
+              username={h.currentUser}
+              value={h.source}
+              onChange={h.setSource}
+            />
             <details className="single-options">
               <summary>
                 <Target size={16} /> Ціль і стратегія{" "}

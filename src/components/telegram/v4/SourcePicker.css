@@ -1,0 +1,54 @@
+.entry-source-body {
+  padding: 4px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.entry-source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.entry-source-chips button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d9dce3;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.entry-source-chips button[aria-checked="true"] {
+  background: #3a6cf0;
+  border-color: #3a6cf0;
+  color: #fff;
+}
+.entry-source-check {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.entry-source-check.is-warn {
+  background: #fdf3d3;
+  color: #6b4f05;
+}
+.entry-source-check.is-bad {
+  background: #ffe1db;
+  color: #9b2a1b;
+}
+.entry-source-body small {
+  font-size: 12px;
+  color: #818679;
+}
+.entry-source-body small a {
+  color: #3a6cf0;
+  font-weight: 600;
+}
