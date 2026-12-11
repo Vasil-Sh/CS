@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { Lang } from "@/lib/i18n";
 
 export const TIMEZONES: [string, string][] = [
@@ -29,8 +29,7 @@ function Sheet(p: {
 }) {
   return (
     <Dialog open={p.open} onOpenChange={p.onOpenChange}>
-      <DialogContent className="mq4m-sheet" hideCloseButton>
-        <span className="mq4m-grab" aria-hidden="true" />
+      <SwipeSheet className="mq4m-sheet" onClose={() => p.onOpenChange(false)}>
         <div className="mq4m-sheet-head">
           <span>
             <DialogTitle>{p.title}</DialogTitle>
@@ -48,7 +47,7 @@ function Sheet(p: {
         >
           Зберегти
         </button>
-      </DialogContent>
+      </SwipeSheet>
     </Dialog>
   );
 }

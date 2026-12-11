@@ -1,11 +1,14 @@
-import { useMemo, useRef, useState, type DragEvent } from "react";
-import { toast } from "sonner";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
+import { enterSubscreen } from "./screenNav";
+import { toast } from "sonner";
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import { useData } from "@/contexts/DataContext";
 import { UserDataService } from "@/lib/userDataService";
 import { journalCsv, MOVEMENTS_KEY } from "./profileV4Model";
@@ -69,6 +72,7 @@ export default function ProfileV4Backup(p: Props) {
   const [clearOpen, setClearOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [drag, setDrag] = useState(false);
+  useLayoutEffect(enterSubscreen, []);
 
   const counts = useMemo(() => {
     const list = <T,>(key: string) =>
@@ -386,8 +390,10 @@ export default function ProfileV4Backup(p: Props) {
 
       {/* ── Шторка: відновити ── */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="mq4p-dialog mq4b-dlg" hideCloseButton>
-          <span className="mq4m-grab" aria-hidden="true" />
+        <SwipeSheet
+          className="mq4p-dialog mq4b-dlg"
+          onClose={() => setConfirmOpen(false)}
+        >
           <div className="mq4b-dlg-head">
             <span className="mq4b-dlg-ico is-green" aria-hidden="true">
               ↺
@@ -478,13 +484,15 @@ export default function ProfileV4Backup(p: Props) {
           >
             Скасувати
           </button>
-        </DialogContent>
+        </SwipeSheet>
       </Dialog>
 
       {/* ── Шторка: очистити ── */}
       <Dialog open={clearOpen} onOpenChange={setClearOpen}>
-        <DialogContent className="mq4p-dialog mq4b-dlg" hideCloseButton>
-          <span className="mq4m-grab" aria-hidden="true" />
+        <SwipeSheet
+          className="mq4p-dialog mq4b-dlg"
+          onClose={() => setClearOpen(false)}
+        >
           <div className="mq4b-dlg-head">
             <span className="mq4b-dlg-ico is-red" aria-hidden="true">
               ⌫
@@ -550,7 +558,7 @@ export default function ProfileV4Backup(p: Props) {
               Видалити все
             </button>
           </div>
-        </DialogContent>
+        </SwipeSheet>
       </Dialog>
     </div>
   );

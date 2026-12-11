@@ -2555,3 +2555,77 @@ i.mq4p-dot.is-yellow {
 .mq4m-tile-l svg {
   color: #8fb0ff;
 }
+
+/* Перемикач — як у макеті (.sw: доріжка 40×22, повзунок 16, зелений / #373c45) */
+.mq4p .mq4p-switch,
+.mq4p-switch {
+  width: 40px;
+  height: 22px;
+  padding: 3px;
+  background: #373c45;
+  box-sizing: border-box;
+}
+.mq4p-switch i {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.26s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.mq4p-switch.is-on {
+  background: var(--go);
+}
+.mq4p-switch.is-on i {
+  transform: translateX(18px);
+}
+.mq4p-switch:active i {
+  width: 20px;
+}
+.mq4p-switch.is-on:active i {
+  transform: translateX(14px);
+}
+/* Посилання публічного профілю: обрізка «…» з відступом від краю */
+.mq4p-url {
+  display: block;
+  line-height: 38px;
+  padding: 0 14px;
+}
+.mq4p.mq4m .mq4p-copy .mq4p-url {
+  padding-right: 12px;
+  color: #fff;
+  font-weight: 500;
+}
+/* Банк у часі: стовпчики не ширші 40 px, навіть коли точок мало */
+.mq4p-bars {
+  grid-auto-columns: minmax(0, 40px);
+  justify-content: start;
+}
+.mq4p.mq4m .mq4p-bars {
+  gap: 4px;
+}
+
+/* Підекрани: заїжджають справа; «Назад» — профіль повертається зліва */
+.mq4n,
+.mq4b {
+  animation: mq4pSubIn 0.32s var(--ease) both;
+}
+@keyframes mq4pSubIn {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+.mq-back .mq4p:not(.mq4n):not(.mq4b) {
+  animation: mq4pBackIn 0.32s var(--ease) both;
+}
+@keyframes mq4pBackIn {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4n,
+  .mq4b,
+  .mq-back .mq4p {
+    animation: none !important;
+  }
+}

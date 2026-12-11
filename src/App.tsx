@@ -262,7 +262,31 @@ export default function App() {
             }
           />
         </Routes>
-        <Toaster position="top-center" richColors closeButton duration={4000} />
+        {/* Тости — макет «Анімації · профіль · 21»: над нижньою панеллю, максимум 2 */}
+        <Toaster
+          position="bottom-center"
+          visibleToasts={2}
+          closeButton
+          duration={3000}
+          offset={24}
+          icons={{
+            success: <span className="mq-toast-ic is-ok">✓</span>,
+            error: <span className="mq-toast-ic is-err">!</span>,
+            warning: <span className="mq-toast-ic is-warn">!</span>,
+            info: <span className="mq-toast-ic is-info">i</span>,
+          }}
+          toastOptions={{
+            unstyled: true,
+            classNames: {
+              toast: "mq-toast",
+              title: "mq-toast-t",
+              description: "mq-toast-d",
+              actionButton: "mq-toast-act",
+              cancelButton: "mq-toast-act is-ghost",
+              closeButton: "mq-toast-x",
+            },
+          }}
+        />
       </Router>
     </HelmetProvider>
   );

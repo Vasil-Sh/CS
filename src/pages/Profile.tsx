@@ -14,6 +14,10 @@ import { UserDataService } from "@/lib/userDataService";
 import { api } from "@/lib/apiClient";
 import ProfileV4 from "@/components/profile/v4/ProfileV4";
 import ProfileV4Backup from "@/components/profile/v4/ProfileV4Backup";
+import {
+  backFromSubscreen,
+  openSubscreen,
+} from "@/components/profile/v4/screenNav";
 import "./Profile.css";
 import "@/components/profile/ProfileRedesign.css";
 import { useAuth } from "@/contexts/AuthContext";
@@ -473,7 +477,10 @@ export default function Profile() {
           onExport={exportFullBackup}
           onImport={importFullBackup}
           onClear={() => setClearConfirmOpen(true)}
-          onOpenBackups={() => setActiveTab("backup")}
+          onOpenBackups={() => {
+            openSubscreen();
+            setActiveTab("backup");
+          }}
         />
         {clearDialog}
       </>
@@ -490,7 +497,10 @@ export default function Profile() {
       onExport={exportFullBackup}
       onImport={importFullBackup}
       onClear={clearAllData}
-      onBack={() => setActiveTab("interface")}
+      onBack={() => {
+        setActiveTab("interface");
+        backFromSubscreen();
+      }}
     />
   );
 }
