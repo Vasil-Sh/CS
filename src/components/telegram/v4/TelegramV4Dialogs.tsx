@@ -24,7 +24,14 @@ import {
   type Trust,
 } from "./tgModel";
 import type { CatalogChannel, GroupForm, GroupView } from "./useTelegramV4";
-import { C, GroupAvatar, Ico, roiColor, roiText } from "./TelegramV4Parts";
+import {
+  C,
+  ChannelMoneyCard,
+  GroupAvatar,
+  Ico,
+  roiColor,
+  roiText,
+} from "./TelegramV4Parts";
 
 export interface FormState {
   editing: TgGroup | null;
@@ -746,6 +753,13 @@ export function GroupStatsSheet({
               </span>
             </div>
             <span className="mq4t-cap">{statsNote(v)}</span>
+            {v.channel?.money && (
+              <ChannelMoneyCard
+                m={v.channel.money}
+                tips={v.channel.settled}
+                compact
+              />
+            )}
             <div className="mq4t-sthree">
               <span>
                 <b>{s.settled ? `${Math.round(s.winrate ?? 0)}%` : "—"}</b>

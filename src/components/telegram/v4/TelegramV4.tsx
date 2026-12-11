@@ -22,6 +22,7 @@ import {
   GroupAvatar,
   HalfBar,
   Ico,
+  ChannelMoneyCard,
   Last5,
   RelChip,
   Segs,
@@ -29,6 +30,7 @@ import {
   TrustChip,
   roiColor,
   roiText,
+  usdShort,
 } from "./TelegramV4Parts";
 import {
   AssignSourceSheet,
@@ -363,7 +365,12 @@ export default function TelegramV4() {
                         <b style={{ color: roiColor(v.channel.roi) }}>
                           {pct(v.channel.roi)}
                         </b>
-                        <span>канал · {v.channel.settled} прогн.</span>
+                        <span>
+                          канал ·{" "}
+                          {v.channel.money
+                            ? usdShort(v.channel.money.profit)
+                            : `${v.channel.settled} прогн.`}
+                        </span>
                       </span>
                     ) : (
                       <span className="mq4t-mrow-end">
@@ -583,7 +590,10 @@ export default function TelegramV4() {
                           {pct(v.channel.roi)}
                         </b>
                         <span className="mq4t-sub">
-                          канал · {v.channel.settled} прогн.
+                          канал ·{" "}
+                          {v.channel.money
+                            ? usdShort(v.channel.money.profit)
+                            : `${v.channel.settled} прогн.`}
                         </span>
                       </span>
                     ) : (
@@ -1160,6 +1170,9 @@ function GroupDetail({
           <span className="mq4t-cap">{pickNote(v)}</span>
         </span>
       </div>
+      {v.channel?.money && (
+        <ChannelMoneyCard m={v.channel.money} tips={v.channel.settled} />
+      )}
       <div className="mq4t-dthree">
         <span className="mq4t-dsm">
           <b>{s.settled ? `${Math.round(s.winrate ?? 0)}%` : "—"}</b>

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { apiUrl } from "@/lib/apiClient";
+import type { ChannelMoney } from "./useTelegramV4";
 import {
   initials,
   pct,
@@ -7,6 +8,7 @@ import {
   reliability,
   toneOf,
   TRUST_LABEL,
+  words,
   type SetStats,
   type Trust,
 } from "./tgModel";
@@ -246,3 +248,84 @@ export function HalfBar({ roi }: { roi: number | null }) {
 }
 
 export const roiText = (s: SetStats) => (s.settled ? pct(s.roi) : "—");
+
+const usdFmt = new Intl.NumberFormat("uk-UA", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+export const usd = (v: number, signed = false) =>
+  `${signed && v > 0 ? "+" : v < 0 ? "−" : ""}${usdFmt.format(Math.abs(v))} $`;
+export const usdShort = (v: number) =>
+  `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.round(Math.abs(v)).toLocaleString("uk-UA")} $`;
+
+const bw = (n: number) => words(n, "ставка", "ставки", "ставок");
+
+/** «Гроші каналу за квитками» — the same numbers as in the admin panel. */
+export function ChannelMoneyCard({
+  m,
+  tips,
+  compact,
+}: {
+  m: ChannelMoney;
+  tips?: number;
+  compact?: boolean;
+}) {
+  const noSum = tips != null ? Math.max(0, tips - m.bets - m.openBets) : 0;
+  const settledNoSum = (tips ?? 0) > 0 ? noSum : 0;
+  return (
+    <div className={`mq4t-money${compact ? " is-compact" : ""}`}>
+      <span className="mq4t-money-h">
+        <span className="mq4t-cap is-soft">Гроші каналу за квитками</span>
+        <b style={{ color: roiColor(m.profit) }}>{usd(m.profit, true)}</b>
+      </span>
+      <div className="mq4t-money-k">
+        <span>
+          <em>Поставив</em>
+          <b>{usd(m.staked)}</b>
+          <i>
+            {m.bets} {bw(m.bets)}
+            {settledNoSum ? ` · ${settledNoSum} без суми` : ""}
+          </i>
+        </span>
+        <span className="is-g">
+          <em>Виграв</em>
+          <b>{usd(m.won, true)}</b>
+          <i>
+            {m.wins} {bw(m.wins)}
+          </i>
+        </span>
+        <span className="is-r">
+          <em>Програв</em>
+          <b>{usd(-Math.abs(m.lost))}</b>
+          <i>
+            {m.losses} {bw(m.losses)}
+          </i>
+        </span>
+      </div>
+      <span className="mq4t-money-f">
+        {m.roi != null && (
+          <span>
+            Окупність грошей{" "}
+            <b style={{ color: roiColor(m.roi) }}>
+              {m.roi > 0 ? "+" : m.roi < 0 ? "−" : ""}
+              {Math.abs(m.roi)}%
+            </b>{" "}
+            — прибуток на кожні 100 поставлених
+          </span>
+        )}
+        {m.openBets > 0 && (
+          <span>
+            Ще в грі: {usd(m.open)} · {m.openBets} {bw(m.openBets)}
+          </span>
+        )}
+        {m.weekBets > 0 && (
+          <span>
+            За 7 днів:{" "}
+            <b style={{ color: roiColor(m.week) }}>{usd(m.week, true)}</b> ·{" "}
+            {m.weekBets} {bw(m.weekBets)}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
