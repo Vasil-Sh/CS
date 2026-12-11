@@ -17,16 +17,32 @@ export function normalizeGameForLogo(game?: string | null): "cs2" | "dota2" {
   return "cs2";
 }
 
+/** The backend's origin when the API lives on another host (VITE_API_URL), else "". */
+function apiOrigin(): string {
+  const base = import.meta.env.VITE_API_URL as string | undefined;
+  if (!base || !/^https?:\/\//i.test(base)) return "";
+  try {
+    return new URL(base).origin;
+  } catch {
+    return "";
+  }
+}
+
+/** «/api/…» paths from the backend point at the backend, not at this site. */
+export function absoluteApiUrl(url: string): string {
+  return url.startsWith("/api/") ? `${apiOrigin()}${url}` : url;
+}
+
 export function proxyLogoUrl(
   url: string | null | undefined,
   game?: string | null,
 ): string | null {
   if (!url) return null;
-  if (url.startsWith("/api/")) return url;
+  if (url.startsWith("/api/")) return absoluteApiUrl(url);
   const prefix = normalizeGameForLogo(game);
   const encoded = btoa(url)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
-  return `/api/v1/${prefix}-matches/logo/external/${encoded}`;
+  return absoluteApiUrl(`/api/v1/${prefix}-matches/logo/external/${encoded}`);
 }
