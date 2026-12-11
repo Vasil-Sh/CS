@@ -2052,11 +2052,13 @@
 
 /* ═══════ Вікна / шторки ═══════ */
 .mq4t-dlg.mq4p-dialog {
+  display: flex !important;
+  flex-direction: column;
   max-width: 580px;
   max-height: calc(100dvh - 32px);
   padding: 0 !important;
   gap: 0 !important;
-  overflow: hidden auto;
+  overflow: hidden;
 }
 .mq4t-dlg.mq4p-dialog.is-narrow {
   max-width: 520px;
@@ -2065,6 +2067,10 @@
   margin-top: 10px;
 }
 .mq4t-dlg-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 26px 26px 20px;
   display: flex;
   flex-direction: column;
@@ -2109,6 +2115,7 @@
   color: var(--red);
 }
 .mq4t-dlg-foot {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2715,6 +2722,10 @@
   }
   .mq4t-dlg.mq4p-dialog {
     padding: 0 0 0 !important;
+    overflow: hidden !important;
+  }
+  .mq4t-dlg .mq-grab {
+    flex: none;
   }
   .mq4t-hstep {
     grid-template-columns: 110px minmax(0, 1fr);
@@ -2727,6 +2738,7 @@
   }
 }
 .mq4t-dlg.mq4t-stats.mq4p-dialog.mq4p-dialog {
+  overflow-y: auto !important;
   padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
   gap: 12px !important;
 }

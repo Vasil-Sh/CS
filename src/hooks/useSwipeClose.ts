@@ -52,7 +52,15 @@ export function useSwipeClose(onClose: () => void) {
       if (t.closest("input, textarea, select, [data-no-swipe]")) return;
       // inside a scrolled list: let it scroll; from the top or the handle: drag
       const onHandle = !!t.closest(".mq-grab");
-      if (!onHandle && el.scrollTop > 0) return;
+      if (!onHandle) {
+        // the sheet itself or a scrolling block inside it is scrolled down
+        for (
+          let n: HTMLElement | null = t;
+          n && n !== el.parentElement;
+          n = n.parentElement
+        )
+          if (n.scrollTop > 0) return;
+      }
       startY = e.touches[0].clientY;
       startT = Date.now();
       dy = 0;

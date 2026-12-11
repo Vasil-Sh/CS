@@ -430,7 +430,10 @@ html {
 @media (max-width: 640px) {
   body [data-kb][data-kb] {
     bottom: calc(var(--kb, 0px) - var(--drag, 0px)) !important;
-    max-height: calc(100dvh - var(--kb, 0px) - 12px) !important;
+    /* не заходити під статус-бар / Dynamic Island */
+    max-height: calc(
+      100dvh - var(--kb, 0px) - max(12px, env(safe-area-inset-top, 0px) + 8px)
+    ) !important;
   }
   /* Шторка з пошуком (часовий пояс): з клавіатурою — на весь видимий екран */
   body [data-kb][data-kb-open].mq4m-sheet {
