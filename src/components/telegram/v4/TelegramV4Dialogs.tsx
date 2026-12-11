@@ -23,7 +23,7 @@ import {
   type TgGroup,
   type Trust,
 } from "./tgModel";
-import type { GroupForm, GroupView } from "./useTelegramV4";
+import type { CatalogChannel, GroupForm, GroupView } from "./useTelegramV4";
 import { C, GroupAvatar, Ico, roiColor, roiText } from "./TelegramV4Parts";
 
 export interface FormState {
@@ -88,6 +88,8 @@ export function GroupFormDialog({
   onSave,
   onDelete,
   onHow,
+  catalogCount = 0,
+  onCatalog,
 }: {
   state: FormState | null;
   trust: Trust | null;
@@ -95,6 +97,8 @@ export function GroupFormDialog({
   onSave: (f: GroupForm, trust: Trust | null) => void;
   onDelete?: () => void;
   onHow: () => void;
+  catalogCount?: number;
+  onCatalog?: () => void;
 }) {
   const editing = state?.editing || null;
   const [f, setF] = useState<GroupForm>({
@@ -127,6 +131,8 @@ export function GroupFormDialog({
   const errLink = linkError(f.link);
   const errName = tried && !f.name.trim() ? "Вкажіть назву групи" : "";
   const errGame = tried && !f.games.length ? "Оберіть гру" : "";
+  const errNoLink =
+    tried && !f.link.trim() ? "Вкажіть посилання на групу або канал" : "";
   const toggleGame = (g: GameKey) =>
     setF((p) => ({
       ...p,
@@ -136,7 +142,7 @@ export function GroupFormDialog({
     }));
   const submit = () => {
     setTried(true);
-    if (!f.name.trim() || !f.games.length || errLink) return;
+    if (!f.name.trim() || !f.link.trim() || !f.games.length || errLink) return;
     onSave(
       { ...f, link: normLink(f.link), privateGroup: f.privateGroup || invite },
       t,
@@ -166,6 +172,22 @@ export function GroupFormDialog({
               ? "Статистика й прив’язані записи збережуться після змін."
               : "Підключіть джерело, щоб відстежувати його прогнози та результати."}
           </DialogDescription>
+          {!editing && catalogCount > 0 && onCatalog && (
+            <button type="button" className="mq4t-catbtn" onClick={onCatalog}>
+              <span className="mq4t-catbtn-ico">
+                <Ico n="search" s={16} />
+              </span>
+              <span>
+                <b>Обрати з каталогу адмінки</b>
+                <span>
+                  {catalogCount}{" "}
+                  {words(catalogCount, "канал", "канали", "каналів")} парсера ·
+                  лише для адміна
+                </span>
+              </span>
+              <Ico n="chev" s={16} />
+            </button>
+          )}
           <label className="mq4t-fl">
             <span className="mq4t-lab">
               Назва групи <b>*</b>
@@ -181,18 +203,20 @@ export function GroupFormDialog({
             {errName && <span className="mq4t-err">{errName}</span>}
           </label>
           <label className="mq4t-fl">
-            <span className="mq4t-lab">Посилання на групу або канал</span>
+            <span className="mq4t-lab">
+              Посилання на групу або канал <b>*</b>
+            </span>
             <input
-              className={`mq4t-fin${errLink && tried ? " is-err" : ""}`}
+              className={`mq4t-fin${(errLink && tried) || errNoLink ? " is-err" : ""}`}
               value={f.link}
               inputMode="url"
               autoCapitalize="off"
               placeholder="https://t.me/назва_групи"
-              aria-invalid={!!(errLink && tried)}
+              aria-invalid={!!((errLink && tried) || errNoLink)}
               onChange={(e) => setF({ ...f, link: e.target.value })}
             />
-            {errLink && tried ? (
-              <span className="mq4t-err">{errLink}</span>
+            {(errLink && tried) || errNoLink ? (
+              <span className="mq4t-err">{errNoLink || errLink}</span>
             ) : (
               <span className="mq4t-hint">
                 {invite
@@ -799,4 +823,144 @@ function statsNote(v: GroupView) {
   return s.settled < 20
     ? `${base} — але на ${s.settled} ${recWord(s.settled)} це ще може бути випадковість.`
     : `${base}.`;
+}
+
+/** Admin only: parser sources from the admin panel to add in one tap. */
+export function CatalogSheet({
+  open,
+  onClose,
+  channels,
+  views,
+  onAdd,
+}: {
+  open: boolean;
+  onClose: () => void;
+  channels: CatalogChannel[];
+  views: GroupView[];
+  onAdd: (list: CatalogChannel[]) => void;
+}) {
+  const [q, setQ] = useState("");
+  const [tests, setTests] = useState(false);
+  useEffect(() => setQ(""), [open]);
+  const added = useMemo(
+    () =>
+      new Set(
+        views.flatMap((v) =>
+          [v.handle.toLowerCase(), (v.group.link || "").toLowerCase()].filter(
+            Boolean,
+          ),
+        ),
+      ),
+    [views],
+  );
+  const isAdded = (c: CatalogChannel) =>
+    added.has(c.handle.toLowerCase()) || added.has(c.link.toLowerCase());
+  const needle = q.trim().toLowerCase().replace(/^@/, "");
+  const list = channels
+    .filter((c) => tests || !c.isTest)
+    .filter(
+      (c) =>
+        !needle ||
+        c.title.toLowerCase().includes(needle) ||
+        c.handle.toLowerCase().includes(needle),
+    )
+    .sort((a, b) => b.settled - a.settled);
+  const fresh = list.filter((c) => !isAdded(c));
+  const testN = channels.filter((c) => c.isTest).length;
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <SwipeSheet className="mq4p-dialog mq4t-dlg" onClose={onClose}>
+        <div className="mq4t-dlg-body">
+          <div className="mq4t-dlg-head is-plain">
+            <span>
+              <span className="mq4t-cap">Адмінка · Telegram-джерела</span>
+              <DialogTitle>Каталог каналів</DialogTitle>
+            </span>
+            <DialogClose className="mq4p-round" aria-label="Закрити">
+              <Ico n="close" />
+            </DialogClose>
+          </div>
+          <DialogDescription className="mq4t-cap is-soft">
+            Канали, які читає парсер. Додані сюди одразу показують «Канал
+            загалом» за нашою перевіркою. Каталог бачить лише адмін.
+          </DialogDescription>
+          <label className="mq4t-catsearch">
+            <Ico n="search" s={14} />
+            <input
+              type="search"
+              placeholder="Назва або @нікнейм"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </label>
+          {testN > 0 && (
+            <label className="mq4t-check is-sm">
+              <input
+                type="checkbox"
+                checked={tests}
+                onChange={(e) => setTests(e.target.checked)}
+              />
+              <span>Показати тестові ({testN})</span>
+            </label>
+          )}
+          <div className="mq4t-catlist">
+            {list.map((c) => {
+              const on = isAdded(c);
+              return (
+                <div key={c.handle} className="mq4t-catrow">
+                  <GroupAvatar
+                    name={c.title}
+                    handle={c.isPrivate ? undefined : c.handle}
+                    size={36}
+                  />
+                  <span>
+                    <span className="mq4t-nm">
+                      <b>{c.title}</b>
+                      {c.isTest && <em className="is-test">тест</em>}
+                    </span>
+                    <span className="mq4t-cap">
+                      {c.isPrivate ? "приватний" : `@${c.handle}`} ·{" "}
+                      {c.games.map((g) => GAME_LABEL[g]).join(", ")} ·{" "}
+                      {c.settled
+                        ? `${c.settled} розрах. · ROI ${
+                            c.roi == null
+                              ? "—"
+                              : `${c.roi > 0 ? "+" : c.roi < 0 ? "−" : ""}${Math.abs(c.roi)}%`
+                          }`
+                        : "ще немає розрахованих"}
+                    </span>
+                  </span>
+                  {on ? (
+                    <span className="mq4t-badge is-ok">додано</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="mq4t-catadd"
+                      onClick={() => onAdd([c])}
+                    >
+                      Додати
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {!list.length && (
+              <span className="mq4t-cap">Нічого не знайдено.</span>
+            )}
+          </div>
+        </div>
+        <div className="mq4t-dlg-foot is-split">
+          <DialogClose className="mq4p-btn is-outline">Закрити</DialogClose>
+          <button
+            type="button"
+            className="mq4p-btn is-green"
+            disabled={!fresh.length}
+            onClick={() => onAdd(fresh)}
+          >
+            {fresh.length ? `Додати всі · ${fresh.length}` : "Усі вже додано"}
+          </button>
+        </div>
+      </SwipeSheet>
+    </Dialog>
+  );
 }

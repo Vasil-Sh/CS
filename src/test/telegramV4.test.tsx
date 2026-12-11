@@ -176,6 +176,17 @@ describe("Telegram v4 screen", () => {
     expect(JSON.parse(store.tg_trust).g1).toBe("skip");
   });
 
+  it("requires a link", async () => {
+    render(<TelegramV4 />);
+    await screen.findAllByRole("button", { name: /Кіберпрогноз UA/ });
+    fireEvent.click(screen.getAllByRole("button", { name: /Додати групу/ })[0]);
+    const dlg = await screen.findByRole("dialog");
+    fireEvent.click(within(dlg).getByRole("button", { name: "Додати групу" }));
+    expect(
+      within(dlg).getByText("Вкажіть посилання на групу або канал"),
+    ).toBeInTheDocument();
+  });
+
   it("validates the add-group form", async () => {
     render(<TelegramV4 />);
     await screen.findAllByRole("button", { name: /Кіберпрогноз UA/ });
