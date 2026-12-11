@@ -1,16 +1,7 @@
 import { logRender } from "@/lib/devLogger";
-import RiskRegistry from "@/components/RiskRegistry";
-import "@/components/profile/ProfileRedesign.css";
-import "@/components/profile/ProfileSections.css";
-import "./telegram.css";
+import RiskV4 from "@/components/risk/v4/RiskV4";
 
 export default function RiskyTeams() {
   logRender("RiskyTeams");
-  return (
-    <div className="mqp-page risky-page">
-      <div className="mqp-content">
-        <RiskRegistry />
-      </div>
-    </div>
-  );
+  return <RiskV4 />;
 }

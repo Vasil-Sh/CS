@@ -1,5 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import {
+  FALLBACK,
+  migrateStatus,
+  readRiskStatuses,
+} from "@/components/risk/v4/riskModel";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -43,44 +48,19 @@ interface AddToRiskyTeamsModalProps {
   onSaved: () => void;
 }
 
-const STATUS_OPTIONS = [
-  {
-    value: "БАН",
-    tone: "red",
-    hint: "Команда позначена як виключена з розгляду.",
-  },
-  {
-    value: "Ризиковані",
-    tone: "orange",
-    hint: "Звертайте увагу на збережені застереження.",
-  },
-  {
-    value: "Нестабільні",
-    tone: "red",
-    hint: "Результати команди потребують додаткової перевірки.",
-  },
-  {
-    value: "Обережно",
-    tone: "amber",
-    hint: "Перегляньте нотатку перед наступним рішенням.",
-  },
-  {
-    value: "Під питанням",
-    tone: "amber",
-    hint: "Потрібне додаткове спостереження.",
-  },
-  {
-    value: "Стабільні",
-    tone: "blue",
-    hint: "Позначка за спостереженнями, а не гарантія результату.",
-  },
-  {
-    value: "Надійна",
-    tone: "green",
-    hint: "Позначка за спостереженнями, а не гарантія результату.",
-  },
-  { value: "Неоцінена", tone: "gray", hint: "Оцінку команди ще не визначено." },
-] as const;
+const TONE = {
+  block: "red",
+  warn: "amber",
+  remind: "gray",
+  good: "green",
+} as const;
+/** The registry's current statuses (renamed or own ones included). */
+const statusOptions = () =>
+  readRiskStatuses().map((s) => ({
+    value: s.name,
+    tone: TONE[s.level],
+    hint: s.desc,
+  }));
 
 const GAME_OPTIONS = [
   { value: "CS", label: "CS2", iconSrc: "/assets/team-placeholder-cs2.svg" },
@@ -105,7 +85,7 @@ function storageGame(game: string) {
 
 function makeDraft(existing: ExistingTeamInfo | null, game: string): TeamDraft {
   return {
-    status: existing?.status || "Під питанням",
+    status: migrateStatus(existing?.status, readRiskStatuses()),
     game: storageGame(existing?.game || game),
     notes: existing?.notes || "",
   };
@@ -149,7 +129,7 @@ function TeamNoteContent(props: AddToRiskyTeamsModalProps) {
   const [saving, setSaving] = useState(false);
   const saveInFlight = useRef(false);
   const draft = drafts[selectedTeam];
-  const selectedStatus = STATUS_OPTIONS.find(
+  const selectedStatus = statusOptions().find(
     (option) => option.value === draft.status,
   );
   const isEditingExisting =
@@ -171,7 +151,7 @@ function TeamNoteContent(props: AddToRiskyTeamsModalProps) {
       const entry = {
         name: selectedTeam,
         game: draft.game,
-        status: draft.status || "Під питанням",
+        status: draft.status || FALLBACK,
         notes: draft.notes.trim(),
       };
       let teams: Array<{
@@ -323,7 +303,7 @@ function TeamNoteContent(props: AddToRiskyTeamsModalProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="team-note__menu">
-                  {STATUS_OPTIONS.map((option) => (
+                  {statusOptions().map((option) => (
                     <SelectItem
                       key={option.value}
                       value={option.value}
