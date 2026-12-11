@@ -40,6 +40,78 @@ export interface VerifiedChannel {
   settled: number;
   winrate: number | null;
   roi: number | null;
+  won?: number;
+  lost?: number;
+  pending?: number;
+  money?: ChannelMoney | null;
+}
+/** The channel's real money by its bet slips (admin «Гроші каналу за квитками»), in $. */
+export interface ChannelMoney {
+  profit: number;
+  staked: number;
+  won: number;
+  lost: number;
+  wins: number;
+  losses: number;
+  bets: number;
+  open: number;
+  openBets: number;
+  roi: number | null;
+  week: number;
+  weekBets: number;
+}
+interface AdminMoney {
+  currency: string;
+  profit: number;
+  staked: number;
+  bets: number;
+  won: number;
+  lost: number;
+  wins: number;
+  losses: number;
+  open: number;
+  openBets: number;
+  profitUsd: number | null;
+  stakedUsd: number | null;
+  week?: { n?: number; profitUsd?: number | null };
+}
+function moneyOf(rows: AdminMoney[] | undefined): ChannelMoney | null {
+  if (!rows?.length) return null;
+  const m: ChannelMoney = {
+    profit: 0,
+    staked: 0,
+    won: 0,
+    lost: 0,
+    wins: 0,
+    losses: 0,
+    bets: 0,
+    open: 0,
+    openBets: 0,
+    roi: null,
+    week: 0,
+    weekBets: 0,
+  };
+  for (const r of rows) {
+    const f =
+      r.staked > 0 && r.stakedUsd != null
+        ? r.stakedUsd / r.staked
+        : r.currency === "USD"
+          ? 1
+          : 0;
+    m.profit += r.profitUsd ?? r.profit * f;
+    m.staked += r.stakedUsd ?? r.staked * f;
+    m.won += r.won * f;
+    m.lost += r.lost * f;
+    m.open += r.open * f;
+    m.wins += r.wins;
+    m.losses += r.losses;
+    m.bets += r.bets;
+    m.openBets += r.openBets;
+    m.week += r.week?.profitUsd ?? 0;
+    m.weekBets += r.week?.n ?? 0;
+  }
+  m.roi = m.staked > 0 ? Math.round((m.profit / m.staked) * 100) : null;
+  return m;
 }
 /** A parser source from the admin panel («Telegram-джерела»), admin accounts only. */
 export interface CatalogChannel {
@@ -53,6 +125,11 @@ export interface CatalogChannel {
   settled: number;
   roi: number | null;
   winrate: number | null;
+  won: number;
+  lost: number;
+  pending: number;
+  tips: number;
+  money: ChannelMoney | null;
 }
 interface AdminSource {
   handle: string;
@@ -61,9 +138,12 @@ interface AdminSource {
   game: string | null;
   isTest?: boolean;
   invite?: string | null;
+  money?: AdminMoney[];
   all?: {
+    tips?: number;
     won?: number;
     lost?: number;
+    pending?: number;
     roi?: number | null;
     winrate?: number | null;
     ours?: { won?: number; lost?: number; roi?: number | null };
@@ -233,6 +313,11 @@ export function useTelegramV4() {
                 isPrivate,
                 isTest: !!c.isTest,
                 settled: oursN || n,
+                won: oursN ? ours?.won || 0 : c.all?.won || 0,
+                lost: oursN ? ours?.lost || 0 : c.all?.lost || 0,
+                pending: c.all?.pending || 0,
+                tips: c.all?.tips || 0,
+                money: moneyOf(c.money),
                 roi:
                   oursN && ours?.roi != null ? ours.roi : (c.all?.roi ?? null),
                 winrate: c.all?.winrate ?? null,
@@ -294,14 +379,21 @@ export function useTelegramV4() {
     );
     // Admin: every parser source counts as «Канал загалом», not only verified ones.
     for (const c of catalog)
-      if (c.settled && !byHandle.has(c.handle.toLowerCase()))
+      if ((c.settled || c.money) && !byHandle.has(c.handle.toLowerCase()))
         byHandle.set(c.handle.toLowerCase(), {
           handle: c.handle,
           title: c.title,
           subscribers: c.subscribers,
           settled: c.settled,
-          winrate: c.winrate,
+          winrate:
+            c.won + c.lost
+              ? Math.round((c.won / (c.won + c.lost)) * 100)
+              : c.winrate,
           roi: c.roi,
+          won: c.won,
+          lost: c.lost,
+          pending: c.pending,
+          money: c.money,
         });
     return groups.map((g) => {
       const key = groupKey(g);
