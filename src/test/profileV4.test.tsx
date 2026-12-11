@@ -160,7 +160,7 @@ it("shows the first steps for a new account and saves the start bank and the rec
     </MemoryRouter>,
   );
   const steps = screen.getByRole("region", { name: "Перші кроки" });
-  expect(steps).toHaveTextContent("0 з 4");
+  expect(steps).toHaveTextContent("0 з 3");
   fireEvent.change(within(steps).getByLabelText("Стартовий банк"), {
     target: { value: "8000" },
   });

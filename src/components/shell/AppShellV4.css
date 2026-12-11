@@ -517,7 +517,7 @@
 @media (max-width: 720px) {
   .mq4s-head {
     position: relative;
-    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 4px;
+    padding: calc(22px + env(safe-area-inset-top, 0px)) 16px 6px;
   }
   .mq4s-right {
     display: none;

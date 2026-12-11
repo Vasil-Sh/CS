@@ -12,7 +12,6 @@ interface Props {
   isPhone: boolean;
   username: string;
   bankSet: number | null;
-  tgConnected: boolean;
   prefs: ProfilePrefs;
   setPrefs: (p: Partial<ProfilePrefs>) => void;
   maxStakePercent: number;
@@ -63,12 +62,62 @@ export default function ProfileV4Start(p: Props) {
   const [error, setError] = useState(false);
   const [rateDraft, setRateDraft] = useState<string | null>(null);
   const [limitsOpen, setLimitsOpen] = useState(false);
+  const [bankEdit, setBankEdit] = useState(false);
+  const [limitsEdit, setLimitsEdit] = useState(false);
+  const [stakeDraft, setStakeDraft] = useState("");
+  const [lossDraft, setLossDraft] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const limitsDone = !!p.prefs.dailyLossLimit;
-  const done = [p.bankSet != null, limitsDone, p.tgConnected, false];
+  const done = [p.bankSet != null, limitsDone, false];
   const count = done.filter(Boolean).length;
   const active =
-    p.bankSet == null ? 1 : !limitsDone ? 2 : !p.tgConnected ? 3 : 4;
+    p.bankSet == null || bankEdit ? 1 : !limitsDone || limitsEdit ? 2 : 3;
+  const openLimitsEditor = () => {
+    setStakeDraft(
+      String(limitsDone ? p.maxStakePercent : RECOMMENDED.maxStake),
+    );
+    setLossDraft(String(p.prefs.dailyLossLimit || RECOMMENDED.dailyLoss));
+    setLimitsEdit(true);
+  };
+  const saveLimits = () => {
+    const stake = Math.round(Number(stakeDraft.replace(",", ".")));
+    const loss = Math.round(
+      Number(lossDraft.replace(/\s/g, "").replace(",", ".")),
+    );
+    if (!(stake >= 1 && stake <= 100) || !(loss > 0)) {
+      toast.error("Перевірте значення: ставка 1–100%, ліміт більше 0");
+      return;
+    }
+    p.onMaxStake(stake);
+    p.setPrefs({ dailyLossLimit: loss });
+    setLimitsEdit(false);
+    setLimitsOpen(false);
+    toast.success("Ліміти збережено");
+  };
+  const edit = (label: string, onClick: () => void) => (
+    <button
+      type="button"
+      className="mq4e-edit"
+      aria-label={label}
+      title="Змінити"
+      onClick={onClick}
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+      </svg>
+    </button>
+  );
 
   const saveBank = async () => {
     const amount = Math.round(Number(raw.replace(/\s/g, "").replace(",", ".")));
@@ -80,6 +129,7 @@ export default function ProfileV4Start(p: Props) {
     setSaving(true);
     try {
       await p.onSaveBank(amount, cur);
+      setBankEdit(false);
       toast.success(`Стартовий банк ${money(amount, cur)} збережено`);
     } finally {
       setSaving(false);
@@ -152,7 +202,7 @@ export default function ProfileV4Start(p: Props) {
         </span>
         <span className="mq4e-progress">
           <span className="mq4p-k">
-            <b>{count} з 4</b>
+            <b>{count} з 3</b>
             {!p.isPhone && " готово"}
           </span>
           <span className="mq4e-dashes" aria-hidden="true">
@@ -169,17 +219,25 @@ export default function ProfileV4Start(p: Props) {
       <Step
         n={1}
         active={active === 1}
-        done={done[0]}
+        done={done[0] && !bankEdit}
         title="Стартовий банк"
         sub={
-          p.bankSet != null
+          p.bankSet != null && !bankEdit
             ? `${money(p.bankSet)} · точка відліку для ROI`
             : p.isPhone
               ? "без нього не порахувати ROI"
               : "без нього не порахувати ROI і ліміти"
         }
+        action={
+          p.bankSet != null &&
+          !bankEdit &&
+          edit("Змінити стартовий банк", () => {
+            setRaw(formatNumber(p.bankSet || 0));
+            setBankEdit(true);
+          })
+        }
       >
-        {p.bankSet == null && (
+        {(p.bankSet == null || bankEdit) && (
           <>
             {bankForm}
             <p className="mq4p-k">
@@ -187,22 +245,32 @@ export default function ProfileV4Start(p: Props) {
               через MatchIQ — це лише точка відліку для ROI.
               {!p.isPhone && " Є рахунок і в доларах? Додасте потім."}
             </p>
+            {bankEdit && (
+              <button
+                type="button"
+                className="mq4e-link"
+                onClick={() => setBankEdit(false)}
+              >
+                Скасувати
+              </button>
+            )}
           </>
         )}
       </Step>
       <Step
         n={2}
         active={active === 2}
-        done={limitsDone}
+        done={limitsDone && !limitsEdit}
         title={p.isPhone ? "Ліміти" : "Ліміти й дисципліна"}
         sub={
-          limitsDone
+          limitsDone && !limitsEdit
             ? `ставка до ${p.maxStakePercent}% · програш до ${money(p.prefs.dailyLossLimit || 0)} на день`
             : `рекомендовано: ${p.isPhone ? "5% · 600 ₴/день · пауза після 3" : "ставка до 5% банку · програш до 600 ₴ на день · пауза після 3 програшів"}`
         }
         action={
-          !limitsDone &&
-          (p.isPhone ? (
+          limitsEdit ? null : limitsDone ? (
+            edit("Змінити ліміти", openLimitsEditor)
+          ) : p.isPhone ? (
             <button
               type="button"
               className={`mq4e-chev${limitsOpen ? " is-open" : ""}`}
@@ -224,73 +292,93 @@ export default function ProfileV4Start(p: Props) {
               <button
                 type="button"
                 className="mq4e-link"
-                onClick={() => {
-                  acceptLimits();
-                  toast("Ліміти можна змінити в Профілі після першого запису");
-                }}
+                onClick={openLimitsEditor}
               >
                 Змінити
               </button>
             </>
-          ))
+          )
         }
       >
-        {p.isPhone && limitsOpen && !limitsDone && (
+        {limitsEdit ? (
           <>
-            <div className="mq4e-rec">
-              <span>
-                Макс. ставка <b>5% банку</b>
-              </span>
-              <span>
-                Ліміт програшу <b>600 ₴ / день</b>
-              </span>
-              <span>
-                Сума за замовчуванням <b>2% банку</b>
-              </span>
+            <div className="mq4e-fields">
+              <label className="mq4p-field">
+                <span>Макс. ставка, % банку</span>
+                <input
+                  inputMode="numeric"
+                  value={stakeDraft}
+                  onChange={(e) => setStakeDraft(e.target.value)}
+                />
+              </label>
+              <label className="mq4p-field">
+                <span>Ліміт програшу на день, ₴</span>
+                <input
+                  inputMode="numeric"
+                  value={lossDraft}
+                  onChange={(e) => setLossDraft(e.target.value)}
+                />
+              </label>
             </div>
-            <button
-              type="button"
-              className="mq4p-btn is-green mq4e-save"
-              onClick={() => {
-                acceptLimits();
-                setLimitsOpen(false);
-              }}
-            >
-              Прийняти рекомендовані
-            </button>
+            <div className="mq4e-actions">
+              <button
+                type="button"
+                className="mq4p-btn is-green mq4e-save"
+                onClick={saveLimits}
+              >
+                Зберегти
+              </button>
+              <button
+                type="button"
+                className="mq4e-link"
+                onClick={() => setLimitsEdit(false)}
+              >
+                Скасувати
+              </button>
+            </div>
           </>
+        ) : (
+          p.isPhone &&
+          limitsOpen &&
+          !limitsDone && (
+            <>
+              <div className="mq4e-rec">
+                <span>
+                  Макс. ставка <b>5% банку</b>
+                </span>
+                <span>
+                  Ліміт програшу <b>600 ₴ / день</b>
+                </span>
+                <span>
+                  Сума за замовчуванням <b>2% банку</b>
+                </span>
+              </div>
+              <div className="mq4e-actions">
+                <button
+                  type="button"
+                  className="mq4p-btn is-green mq4e-save"
+                  onClick={() => {
+                    acceptLimits();
+                    setLimitsOpen(false);
+                  }}
+                >
+                  Прийняти рекомендовані
+                </button>
+                <button
+                  type="button"
+                  className="mq4e-link"
+                  onClick={openLimitsEditor}
+                >
+                  Змінити значення
+                </button>
+              </div>
+            </>
+          )
         )}
       </Step>
       <Step
         n={3}
         active={active === 3}
-        done={p.tgConnected}
-        title="Telegram-бот"
-        sub={
-          p.isPhone
-            ? "нагадає позначити результат"
-            : "нагадає позначити результат, коли матч завершиться"
-        }
-        action={
-          !p.tgConnected &&
-          (p.isPhone ? (
-            <Link
-              to="/app/telegram"
-              className="mq4e-chev"
-              aria-label="Підключити Telegram"
-            >
-              ›
-            </Link>
-          ) : (
-            <Link to="/app/telegram" className="mq4p-btn is-outline">
-              Підключити
-            </Link>
-          ))
-        }
-      />
-      <Step
-        n={4}
-        active={active === 4}
         done={false}
         title="Перший запис"
         sub={
@@ -433,7 +521,7 @@ export default function ProfileV4Start(p: Props) {
         <header className="mq4m-top">
           <span>
             <h1>Профіль</h1>
-            <p>вітаємо в MatchIQ</p>
+            <p>Вітаємо в MatchIQ</p>
           </span>
           <Link
             to={`/user/${encodeURIComponent(p.username)}`}

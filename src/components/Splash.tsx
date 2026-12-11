@@ -1,5 +1,8 @@
+import { useDocumentBackground } from "@/hooks/useDocumentBackground";
+
 /** Full-screen loading screen — same markup as the static one in index.html. */
 export default function Splash() {
+  useDocumentBackground("#070c18");
   return (
     <div
       className="mq-splash"
