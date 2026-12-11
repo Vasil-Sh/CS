@@ -230,13 +230,24 @@ class GoogleSheetsRiskyTeamsService {
     items: { name: string; game?: string }[],
   ): Promise<Record<string, string | null>> {
     const map: Record<string, string | null> = {};
-    try {
-      const data = await api.post<
-        { name: string; game: string; url: string | null }[]
-      >("/risky-teams/logos", items);
-      for (const it of data || []) map[it.name] = it.url ?? null;
-    } catch {
-      // API unavailable — return empty map
+    const isDota = (g?: string) => /dota|дота/i.test(g || "");
+    // The backend expects cs2 / dota2; ask in parts of 300 like the admin panel.
+    for (let i = 0; i < items.length; i += 300) {
+      const part = items.slice(i, i + 300).map((it) => ({
+        name: it.name.trim(),
+        game: isDota(it.game) ? "dota2" : "cs2",
+      }));
+      try {
+        const data = await api.post<
+          { name: string; game: string; url: string | null }[]
+        >("/risky-teams/logos", part);
+        for (const it of Array.isArray(data) ? data : []) {
+          const src = items.find((x) => x.name.trim() === it.name);
+          if (src) map[src.name] = it.url ?? null;
+        }
+      } catch {
+        // API unavailable — keep what we have
+      }
     }
     return map;
   }
