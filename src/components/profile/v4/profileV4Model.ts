@@ -353,3 +353,18 @@ export const todayIso = () => {
     .toISOString()
     .slice(0, 10);
 };
+
+/** Що сталося за день — для шторки стовпчика «Банк у часі». */
+export function dayDetails(bets: Bet[], moves: BankMovement[], day: string) {
+  const own = bets.filter((b) => isUah(b) && betDay(b) === day);
+  const settled = own.filter((b) => b.result !== "Pending");
+  return {
+    profit: settled.reduce((s, b) => s + profitOf(b), 0),
+    records: own.length,
+    wins: settled.filter((b) => b.result === "Win").length,
+    losses: settled.filter((b) => b.result === "Loss").length,
+    pending: own.length - settled.length,
+    moves: moves.filter((m) => m.currency !== "USD" && m.date === day),
+  };
+}
+export type DayDetails = ReturnType<typeof dayDetails>;

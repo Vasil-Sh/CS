@@ -2842,3 +2842,83 @@ i.mq4p-dot.is-yellow {
     font-size: 14px;
   }
 }
+
+/* «Банк у часі»: стовпчик — кнопка; вибраний обведений (як у адмінці) */
+button.mq4p-bar {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  outline-offset: 2px;
+  transition:
+    filter 0.15s ease,
+    box-shadow 0.2s ease;
+}
+button.mq4p-bar:active {
+  filter: brightness(1.25);
+}
+.mq4p-bar.is-sel {
+  box-shadow:
+    0 0 0 2px #070c18,
+    0 0 0 4px #8fb0ff;
+}
+/* Шторка дня */
+.mq4day-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.mq4day-head > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mq4day-head h2 {
+  font-size: 20px !important;
+  font-weight: 600 !important;
+}
+.mq4day-head p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mq4day-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.mq4day-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.mq4day-rows dt {
+  color: #aab0bd;
+}
+.mq4day-rows dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.mq4day-rows small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.mq4day-go {
+  height: 48px !important;
+  width: 100%;
+  background: var(--sel);
+  color: #fff;
+  font-size: 14px !important;
+}
+.mq4day .is-red {
+  color: var(--red);
+}
+.mq4day .is-green {
+  color: var(--green);
+}
