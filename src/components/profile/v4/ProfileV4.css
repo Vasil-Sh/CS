@@ -1093,10 +1093,26 @@ i.mq4p-dot.is-yellow {
   gap: 14px;
 }
 .mq4m-top {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  column-gap: 10px;
+}
+.mq4m-top > span {
+  display: contents;
+}
+.mq4m-top h1 {
+  grid-column: 1;
+  grid-row: 1;
+}
+.mq4m-top p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.mq4m-top .mq4m-pub {
+  grid-column: 2;
+  grid-row: 1;
+  margin-block: -6px;
 }
 .mq4m-top h1 {
   font-size: 32px;

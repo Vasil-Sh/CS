@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
+import Splash from "@/components/Splash";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   BrowserRouter as Router,
@@ -79,7 +80,7 @@ function PageLoader() {
 /** No landing: «/» opens the app for a signed-in user, otherwise the login. */
 function RootRedirect() {
   const { isAuthenticated, isVerifying } = useAuth();
-  if (isVerifying) return null;
+  if (isVerifying) return <Splash />;
   return <Navigate to={isAuthenticated ? "/app/matches" : "/login"} replace />;
 }
 
@@ -129,7 +130,7 @@ export default function App() {
             path="/app"
             element={
               <ProtectedRoute>
-                <Suspense fallback={<PageLoader />}>
+                <Suspense fallback={<Splash />}>
                   <Layout />
                 </Suspense>
               </ProtectedRoute>

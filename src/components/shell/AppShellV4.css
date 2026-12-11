@@ -279,7 +279,8 @@
   height: 100dvh;
   border-radius: 0 28px 28px 0 !important;
   border: 0 !important;
-  padding: 22px 14px 14px !important;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 14px
+    calc(14px + env(safe-area-inset-bottom, 0px)) !important;
   background: #fff !important;
   color: #171a21;
   display: flex !important;
@@ -371,8 +372,10 @@
   display: grid;
   place-items: center;
 }
-.mq4s-panel-list a:hover {
-  background: #f1f2f4;
+@media (hover: hover) {
+  .mq4s-panel-list a:hover {
+    background: #f1f2f4;
+  }
 }
 .mq4s-panel-list a.is-on {
   background: #3a6cf0;
@@ -607,5 +610,57 @@
   .mq4s-panel * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Logout on phones: white sheet from the bottom (макет «Меню акаунта і вихід» · 03) */
+@media (max-width: 640px) {
+  .mq4s-confirm {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 28px 28px 0 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    color: #171a21;
+    padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+    animation: mq4sSheetUp 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
+  }
+  .mq4s-confirm h2 {
+    font-size: 24px;
+  }
+  .mq4s-confirm p {
+    color: #5f6878;
+  }
+  .mq4s-confirm .mq4s-warn {
+    border-color: #f3d58a;
+    background: #fff8e6;
+    color: #7a5600;
+  }
+  .mq4s-confirm-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    border-top: 0;
+    padding-top: 4px;
+  }
+  .mq4s-confirm-foot .mq4s-btn {
+    height: 50px;
+    font-size: 14px;
+  }
+  .mq4s-confirm-foot .mq4s-btn.is-outline {
+    border-color: #e3e6eb;
+    color: #171a21;
+  }
+  .mq4s-confirm-foot .mq4s-link {
+    margin: 4px auto 0;
+    color: #2a52c9;
+  }
+}
+@keyframes mq4sSheetUp {
+  from {
+    translate: 0 100%;
   }
 }
