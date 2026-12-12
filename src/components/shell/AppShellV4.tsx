@@ -145,6 +145,7 @@ const DARK_V4 = [
   "/app/telegram",
   "/app/risky-teams",
   "/app/goals",
+  "/app/strategy",
 ];
 
 const ICON: Record<

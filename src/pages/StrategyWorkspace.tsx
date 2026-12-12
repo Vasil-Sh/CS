@@ -1,16 +1,7 @@
 import { logRender } from "@/lib/devLogger";
-import StrategiesScreen from "@/components/strategy/StrategiesScreen";
-import "@/components/profile/ProfileRedesign.css";
-import "@/components/profile/ProfileSections.css";
-import "./telegram.css";
+import StrategiesV4 from "@/components/strategy/v4/StrategiesV4";
 
 export default function StrategyWorkspace() {
   logRender("Strategies");
-  return (
-    <div className="mqp-page strategies-page">
-      <div className="mqp-content">
-        <StrategiesScreen />
-      </div>
-    </div>
-  );
+  return <StrategiesV4 />;
 }

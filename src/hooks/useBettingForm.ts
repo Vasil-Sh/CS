@@ -250,6 +250,14 @@ export function useBettingForm({
         ? "Експрес"
         : "Ординар";
     const defaults = getDefaultFormData(undefined, initialCategory);
+    // «+ Додати запис» on the Strategies screen picks a (non-primary) strategy
+    try {
+      const sn = sessionStorage.getItem("mq_prefill_strategy") || "";
+      sessionStorage.removeItem("mq_prefill_strategy");
+      if (sn) defaults.strategy = sn;
+    } catch {
+      /* private mode */
+    }
     // «+ Додати запис» on the Goals screen opens the form with the goal picked
     try {
       const gid = sessionStorage.getItem("mq_prefill_goal") || "";
