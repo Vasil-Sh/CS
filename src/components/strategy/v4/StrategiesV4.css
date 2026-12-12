@@ -1559,9 +1559,7 @@ span.mq4s-mode {
   cursor: pointer;
 }
 .mq4s-mname {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1570,9 +1568,12 @@ span.mq4s-mode {
   cursor: pointer;
   font-family: inherit;
 }
-.mq4s-mname span {
+.mq4s-mname .mq4s-mchev {
+  display: inline-block;
   color: #8f95a3;
-  font-size: 20px;
+  font-size: 0.9em;
+  font-weight: 400;
+  transform: translateY(-1px);
 }
 .mq4m .mq4s-focus {
   padding: 16px;

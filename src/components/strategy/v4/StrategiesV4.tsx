@@ -355,8 +355,13 @@ export default function StrategiesV4() {
               className="mq4s-mname"
               onClick={() => setSheet(v.key)}
             >
-              <h2 id="mq4s-fh">{v.s.name}</h2>
-              <span aria-hidden="true">›</span>
+              <h2 id="mq4s-fh">
+                {v.s.name}
+                {"\u00a0"}
+                <span className="mq4s-mchev" aria-hidden="true">
+                  ›
+                </span>
+              </h2>
             </button>
           ) : (
             <h2 id="mq4s-fh">{v.s.name}</h2>
