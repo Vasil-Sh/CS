@@ -1257,11 +1257,11 @@ export default function JournalV4(p: JournalV4Props) {
     return (
       <div className="mq4p mq4m mq4t mq4j">
         <header className="mq4j-mtop">
-          <span>
+          <span className="mq4j-mtop-r">
             <h1>Журнал</h1>
-            <p>Ваші рішення й результати</p>
+            {curSeg}
           </span>
-          {curSeg}
+          <p>Ваші рішення й результати</p>
         </header>
         {scopeBar}
         {offlineBar}
@@ -1427,8 +1427,14 @@ function EmptyJournal({
           <b>Ставка на матч А</b>
           <span>200 ₴ × 1,90 · сьогодні</span>
         </span>
-        <em className="is-g">Виграш</em>
-        <em className="is-r">Програш</em>
+        {phone ? (
+          <strong className="is-g">+180 ₴</strong>
+        ) : (
+          <>
+            <em className="is-g">Виграш</em>
+            <em className="is-r">Програш</em>
+          </>
+        )}
       </span>
       <span className="mq4j-eart-r">
         <span className="mq4j-dot" />
@@ -1449,11 +1455,11 @@ function EmptyJournal({
       <span className="mq4j-eart-t">
         <span>
           <span>Чистий результат</span>
-          <b className="is-g">+10 ₴</b>
+          <b className="is-g">{phone ? "+190 ₴" : "+10 ₴"}</b>
         </span>
         <span>
           <span>Вінрейт</span>
-          <b>1 з 2 · 50%</b>
+          <b>{phone ? "2 з 3 · 67%" : "1 з 2 · 50%"}</b>
         </span>
       </span>
     </div>
@@ -1505,7 +1511,7 @@ function EmptyJournal({
               className="mq4p-btn is-green mq4j-full"
               onClick={onAdd}
             >
-              Додати запис
+              <span aria-hidden="true">+</span> Додати запис
             </button>
             <Link className="mq4j-link is-c" to="/app/profile?tab=backup">
               або відновити з бекапу
@@ -1516,7 +1522,7 @@ function EmptyJournal({
       <section className="mq4t-card mq4j-how" aria-label="Як це працює">
         <span className="mq4j-row">
           <span className="mq4j-lab">Як це працює</span>
-          <span className="mq4j-mut">3 кроки</span>
+          <span className="mq4j-mut mq4j-steps-n">3 кроки</span>
         </span>
         <ol>
           {steps.map(([t, d], i) => (
@@ -1534,16 +1540,28 @@ function EmptyJournal({
         <span className="mq4j-soon-h">
           <span>
             <b>Що з’явиться в журналі</b>
-            <span>Відкриється з першим записом</span>
+            <span>
+              Відкриється з першим записом{phone ? " · 0 записів" : ""}
+            </span>
           </span>
-          <span>0 записів</span>
+          {!phone && <span>0 записів</span>}
         </span>
+        {phone && (
+          <span className="mq4j-soon-tabs" aria-hidden="true">
+            {["Усі", "Очік.", "Вигр.", "Прогр."].map((t, i) => (
+              <span key={t} className={i === 0 ? "is-on" : ""}>
+                {t}
+                <i>0</i>
+              </span>
+            ))}
+          </span>
+        )}
         <div className="mq4j-soon-c">
           {[
             [
               "Список записів",
               "з 1-го запису",
-              "Усі рішення з фільтрами Очікують · Виграші · Програші й пошуком.",
+              "Усі рішення з фільтрами Очікують · Виграні · Програні, пошуком і колонками.",
             ],
             [
               "Деталі запису",
@@ -1570,7 +1588,13 @@ function EmptyJournal({
                     <em>+180 ₴</em>
                   </>
                 ) : (
-                  [0, 1, 2].map((j) => <u key={j} />)
+                  (i === 2 ? [0, 1] : [0, 1, 2]).map((j) => (
+                    <span key={j} className="mq4j-ghost-r">
+                      <b />
+                      <u />
+                      <s />
+                    </span>
+                  ))
                 )}
               </span>
             </span>
