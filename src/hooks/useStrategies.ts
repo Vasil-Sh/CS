@@ -30,6 +30,8 @@ export function useStrategies() {
       UserDataService.getUserData<Bet[]>(currentUser, "mybets_data", []) || [],
   );
   const [loading, setLoading] = useState(true);
+  /** Set when the server could not be reached and nothing is cached. */
+  const [error, setError] = useState<{ code: string; at: Date } | null>(null);
   const [primaryId, setPrimaryId] = useState<string>(
     () =>
       UserDataService.getUserData<string>(
@@ -57,6 +59,7 @@ export function useStrategies() {
     } catch {
       /* keep the cached journal */
     }
+    setError(null);
     try {
       const api = (await UserDataService.fetchStrategies()) as (Record<
         string,
@@ -77,8 +80,12 @@ export function useStrategies() {
           }),
         );
       }
-    } catch {
+    } catch (e) {
       /* offline: cached strategies */
+      const st =
+        (e as { status?: number; response?: { status?: number } })?.status ??
+        (e as { response?: { status?: number } })?.response?.status;
+      setError({ code: st ? String(st) : "мережа", at: new Date() });
     }
     setLoading(false);
   }, [persist]);
@@ -123,7 +130,11 @@ export function useStrategies() {
     );
 
   /** Throws with a user-facing message; the dialog keeps itself open on error. */
-  const create = async (strat: CS2Strategy, makePrimary: boolean) => {
+  const create = async (
+    strat: CS2Strategy,
+    makePrimary: boolean,
+    silent = false,
+  ) => {
     if (strategies.length >= MAX_STRATEGIES)
       throw new Error(`Максимум ${MAX_STRATEGIES} стратегій.`);
     if (nameTaken(strat.name))
@@ -140,7 +151,7 @@ export function useStrategies() {
     persist([...strategies, saved]);
     if (makePrimary) setPrimary(saved, true);
     bumpStrategy();
-    toast.success(`Стратегію «${saved.name}» створено`);
+    if (!silent) toast.success(`Стратегію «${saved.name}» створено`);
     return saved;
   };
 
@@ -148,6 +159,7 @@ export function useStrategies() {
     strat: CS2Strategy,
     prev: CS2Strategy,
     makePrimary: boolean,
+    silent = false,
   ) => {
     if (nameTaken(strat.name, prev))
       throw new Error("Стратегія з такою назвою вже існує.");
@@ -164,7 +176,7 @@ export function useStrategies() {
     else if (!makePrimary && isPrimary(prev)) setPrimary(null, true);
     else if (isPrimary(prev)) setPrimaryId(keyOf(saved));
     bumpStrategy();
-    toast.success("Зміни збережено");
+    if (!silent) toast.success("Зміни збережено");
     return saved;
   };
 
@@ -198,12 +210,16 @@ export function useStrategies() {
     if (msg) toast.success(msg);
     return next;
   };
-  const setArchived = (s: CS2Strategy, archived: boolean) => {
+  const setArchived = (s: CS2Strategy, archived: boolean, silent = false) => {
     if (archived && isPrimary(s)) setPrimary(null, true);
     return patch(
       s,
       { ...s, archived },
-      archived ? `«${s.name}» — в архіві` : `«${s.name}» знову активна`,
+      silent
+        ? undefined
+        : archived
+          ? `«${s.name}» — в архіві`
+          : `«${s.name}» знову активна`,
     );
   };
 
@@ -211,6 +227,7 @@ export function useStrategies() {
     strategies,
     bets,
     loading,
+    error,
     isPrimary,
     togglePrimary,
     create,

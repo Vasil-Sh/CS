@@ -9,8 +9,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useStrategies } from "@/hooks/useStrategies";
 import type { ActionMode, CS2Strategy } from "@/types/strategy";
-import { recordsWithout, LOW_DATA } from "../strategyView";
-import { StrategyFormDialog } from "../StrategyDialogs";
+import { recordsWithout, LOW_DATA, rulesOf } from "../strategyView";
+import { toast } from "sonner";
+import { SUPPORT_TG } from "@/components/shell/AppShellV4";
+import { StrategyWizard } from "./StrategyWizard";
 import {
   RISK,
   SORTS,
@@ -21,6 +23,7 @@ import {
   dayMonth,
   keyOf,
   matchShort,
+  ruleRows,
   odds2,
   pickOf,
   recW,
@@ -46,6 +49,16 @@ import "../StrategiesScreen.css";
 import "./StrategiesV4.css";
 
 const PHONE = "(max-width: 640px)";
+const plural = (n: number, a: string, b: string, c: string) => {
+  const m10 = n % 10,
+    m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return a;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return b;
+  return c;
+};
+const plRules = (n: number) => plural(n, "правило", "правила", "правил");
+const plRecs = (n: number) => plural(n, "запис", "записи", "записів");
+const ruleCount = (s: CS2Strategy) => ruleRows(rulesOf(s), []).length;
 function useIsPhone() {
   const [p, setP] = useState(
     () => typeof window !== "undefined" && !!window.matchMedia?.(PHONE).matches,
@@ -123,7 +136,8 @@ export default function StrategiesV4() {
     null;
   const focus = primary || active[0] || null;
   const without = recordsWithout(h.bets);
-  const empty = !h.loading && h.strategies.length === 0;
+  const noData = h.strategies.length === 0;
+  const empty = !h.loading && !h.error && noData;
   const sheetVm = vms.find((v) => v.key === sheet) || null;
 
   const openCreate = () => {
@@ -155,17 +169,33 @@ export default function StrategiesV4() {
 
   const dialogs = (
     <>
-      <StrategyFormDialog
+      <StrategyWizard
         open={formOpen}
+        phone={phone}
         editing={editing}
         editingPrimary={editing ? h.isPrimary(editing) : false}
-        bets={h.bets}
-        onOpenChange={setFormOpen}
+        strategies={h.strategies}
+        onClose={() => setFormOpen(false)}
         onCreate={async (s, pr) => {
-          const saved = await h.create(s, pr);
+          const saved = await h.create(s, pr, true);
           setSelKey(keyOf(saved));
+          setTab("active");
+          const n = ruleCount(saved);
+          toast.success(`Стратегію «${saved.name}» створено`, {
+            description: `${n} ${plRules(n)}.${h.isPrimary(saved) || pr ? " Вона тепер основна у формі запису." : ""}`,
+            action: { label: "Додати запис", onClick: () => addRecord(saved) },
+            classNames: { actionButton: "mq-toast-link" },
+            duration: 4000,
+          });
         }}
-        onUpdate={(s, prev, pr) => h.update(s, prev, pr)}
+        onUpdate={async (s, prev, pr) => {
+          await h.update(s, prev, pr, true);
+          toast.success("Правила оновлено", {
+            description:
+              "Нові правила діють для записів з цього моменту. Старі не перераховуємо.",
+            duration: 4000,
+          });
+        }}
       />
       <StrategyDetailSheet
         vm={phone ? sheetVm : null}
@@ -187,8 +217,20 @@ export default function StrategiesV4() {
         n={removeOf ? vms.find((v) => v.s === removeOf)?.recs.length || 0 : 0}
         onClose={() => setRemoveOf(null)}
         onArchive={(s) => {
-          h.setArchived(s, true);
+          const n = vms.find((v) => v.s === s)?.recs.length || 0;
+          const next = h.setArchived(s, true, true);
           setRemoveOf(null);
+          toast.success(`«${s.name}» в архіві`, {
+            description: n
+              ? `Статистика й ${n} ${plRecs(n)} збережені.`
+              : "Статистика збережена.",
+            action: {
+              label: "Повернути",
+              onClick: () => h.setArchived(next, false),
+            },
+            classNames: { actionButton: "mq-toast-link" },
+            duration: 4000,
+          });
         }}
         onDelete={(s) => {
           h.remove(s);
@@ -1159,6 +1201,120 @@ export default function StrategiesV4() {
     ["arch", "Архів", arch.length],
   ] as const;
 
+  const other = (tab === "active" ? arch : active).filter((v) =>
+    v.s.name.toLowerCase().includes(ql),
+  ).length;
+  const notFound = (
+    <div className="mq4s-state" role="status">
+      <span className="mq4s-state-i is-q" aria-hidden="true">
+        ?
+      </span>
+      <b>Стратегій «{q.trim()}» немає</b>
+      <span className="mq4s-cap is-lh">
+        {tab === "active"
+          ? other
+            ? `Серед активних такої немає, але в архіві знайдено ${other}.`
+            : "Серед активних такої немає. Перевірте архів або створіть нову."
+          : other
+            ? `В архіві такої немає, але серед активних знайдено ${other}.`
+            : "В архіві такої немає. Спробуйте іншу назву."}
+      </span>
+      <span className="mq4s-state-b">
+        <button
+          type="button"
+          className="mq4p-btn is-outline"
+          onClick={() => setTab(tab === "active" ? "arch" : "active")}
+        >
+          {tab === "active" ? "В архіві" : "Серед активних"}
+        </button>
+        <button
+          type="button"
+          className="mq4p-btn is-green"
+          onClick={openCreate}
+        >
+          + Нова стратегія
+        </button>
+      </span>
+    </div>
+  );
+  const loadingView = (
+    <div
+      className="mq4s-skel"
+      aria-busy="true"
+      aria-label="Завантажуємо стратегії"
+    >
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="mq4s-skel-c">
+          <i style={{ width: "26%" }} />
+          <i style={{ width: `${52 - i * 6}%`, height: 10 }} />
+          <span>
+            <i style={{ width: "22%", height: 22 }} />
+            <i style={{ width: "18%", height: 22 }} />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+  const errorView = h.error && (
+    <div className="mq4s-state is-err" role="alert">
+      <span className="mq4s-state-i is-err" aria-hidden="true">
+        !
+      </span>
+      <b>Не вдалося завантажити стратегії</b>
+      <span className="mq4s-cap is-lh">
+        Сервер не відповідає. Правила збережені — перевірка записів працює й
+        офлайн.
+      </span>
+      <span className="mq4s-state-b">
+        <button
+          type="button"
+          className="mq4p-btn is-green"
+          onClick={() => void h.reload()}
+        >
+          Спробувати ще раз
+        </button>
+        <a
+          className="mq4p-btn is-outline"
+          href={SUPPORT_TG}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Проблема чи побажання
+        </a>
+      </span>
+      <span className="mq4s-cap is-xs">
+        Код помилки: {h.error.code} ·{" "}
+        {h.error.at.toLocaleTimeString("uk-UA", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })}
+      </span>
+    </div>
+  );
+  if (noData && (h.loading || h.error))
+    return (
+      <div className={`mq4p mq4t mq4s${phone ? " mq4m" : ""}`}>
+        {phone ? (
+          <header className="mq4s-mtop">
+            <span>
+              <h1>Стратегії</h1>
+              <p>{h.loading ? "Завантажуємо…" : "Немає зв’язку з сервером"}</p>
+            </span>
+          </header>
+        ) : (
+          <div className="mq4t-head">
+            <span>
+              <h1>Стратегії</h1>
+            </span>
+          </div>
+        )}
+        <section className="mq4s-stwrap">
+          {h.loading ? loadingView : errorView}
+        </section>
+        {dialogs}
+      </div>
+    );
+
   /* ── Phone ── */
   if (phone)
     return (
@@ -1254,15 +1410,16 @@ export default function StrategiesV4() {
                   : "Архів · статистика зберігається"}
               </span>
               {shown.map(card)}
-              {!shown.length && (
-                <span className="mq4s-none">
-                  {ql
-                    ? `Стратегій за «${q.trim()}» немає`
-                    : tab === "arch"
+              {!shown.length &&
+                (ql ? (
+                  notFound
+                ) : (
+                  <span className="mq4s-none">
+                    {tab === "arch"
                       ? "В архіві порожньо"
                       : "Активних стратегій немає"}
-                </span>
-              )}
+                  </span>
+                ))}
               {tab === "active" && (
                 <button
                   type="button"
@@ -1393,15 +1550,16 @@ export default function StrategiesV4() {
           <div className="mq4s-split">
             <div className="mq4s-col">
               {shown.map(card)}
-              {!shown.length && (
-                <span className="mq4s-none">
-                  {ql
-                    ? `Стратегій за «${q.trim()}» немає`
-                    : tab === "arch"
+              {!shown.length &&
+                (ql ? (
+                  notFound
+                ) : (
+                  <span className="mq4s-none">
+                    {tab === "arch"
                       ? "В архіві порожньо"
                       : "Активних стратегій немає"}
-                </span>
-              )}
+                  </span>
+                ))}
               {tab === "active" && (
                 <button type="button" className="mq4s-new" onClick={openCreate}>
                   <span className="p">+</span>
