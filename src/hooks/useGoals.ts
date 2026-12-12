@@ -54,6 +54,22 @@ export interface Goal {
   pausedAt?: string;
 }
 
+/** The v4 «Створити ціль» form. */
+export interface GoalDraft {
+  type: GoalType;
+  name: string;
+  /** Profit ₴ / ROI % / win rate % / the ladder's target ₴. */
+  target: number;
+  start: number;
+  minOdds?: number;
+  maxOdds?: number;
+  avgOdds?: number;
+  mode?: LadderMode;
+  betsPerDay?: number;
+  deadline?: string;
+  primary?: boolean;
+}
+
 export interface LadderStep {
   step: number;
   startAmount: number;
@@ -586,6 +602,82 @@ export function useGoals() {
     });
   };
 
+  /** Creates a goal straight from the v4 form (no string state). */
+  const createGoalFrom = (d: GoalDraft): boolean => {
+    const active = goals.filter((g) => g.status === "active");
+    if (active.length >= 25) {
+      toast.error("Максимум 25 активних цілей");
+      return false;
+    }
+    const primary = d.primary || active.length === 0;
+    const goal: Goal = {
+      id: Date.now().toString(),
+      name: d.name.trim(),
+      type: d.type,
+      status: "active",
+      createdAt: new Date().toISOString(),
+      isPrimary: primary,
+      betsPerDay: d.betsPerDay || 0,
+      deadline: d.deadline || undefined,
+    };
+    if (d.minOdds) goal.minOdds = d.minOdds;
+    if (d.maxOdds) goal.maxOdds = d.maxOdds;
+    if (d.type === "amount") {
+      goal.targetAmount = d.target;
+      goal.currentAmount = 0;
+    } else if (d.type === "roi") {
+      goal.targetROI = d.target;
+      goal.currentROI = 0;
+    } else if (d.type === "winrate") {
+      goal.targetWinRate = d.target;
+      goal.currentWinRate = 0;
+    } else {
+      const min = d.minOdds || 1.3,
+        max = d.maxOdds || 2;
+      const steps = calculateLadderSteps(d.start, d.target, min, max);
+      Object.assign(goal, {
+        startAmount: d.start,
+        targetLadderAmount: d.target,
+        minOdds: min,
+        maxOdds: max,
+        avgOdds: d.avgOdds || min,
+        currentStep: 0,
+        totalSteps: steps.length,
+        ladderMode: d.mode || "soft",
+        steps,
+        currentBank: d.start,
+      });
+    }
+    const updated = [
+      ...(primary ? goals.map((g) => ({ ...g, isPrimary: false })) : goals),
+      goal,
+    ];
+    setGoals(updated);
+    UserDataService.setUserDataSync(currentUser, "goals", updated);
+    UserDataService.createGoal({
+      type: goal.type,
+      name: goal.name,
+      target: d.target,
+      current: 0,
+      isCompleted: false,
+      config: goal as unknown as Record<string, unknown>,
+    })
+      .then((backendGoal: { id?: string }) => {
+        if (backendGoal?.id)
+          setGoals((prev) =>
+            prev.map((g) =>
+              g.id === goal.id ? { ...g, _backendId: backendGoal.id } : g,
+            ),
+          );
+      })
+      .catch(() => {});
+    bumpStrategy();
+    toast.success("Ціль створена", {
+      description: "Прив’язуйте записи до неї у формі «Додати запис»",
+    });
+    return true;
+  };
+
   const deleteGoal = () => {
     if (!goalToDelete) return;
     const goal = goals.find((g) => g.id === goalToDelete);
@@ -815,6 +907,7 @@ export function useGoals() {
     completedGoals: goals.filter((g) => g.status === "completed"),
     handleManualUpdate,
     createGoal,
+    createGoalFrom,
     deleteGoal,
     setPrimaryGoal,
     updateGoal,

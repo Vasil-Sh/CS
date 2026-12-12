@@ -13,7 +13,6 @@ import { useGoals, type Goal, type GoalType } from "@/hooks/useGoals";
 import type { Bet } from "@/types/betting";
 import { readRiskStatuses } from "@/components/risk/v4/riskModel";
 import {
-  CreateGoalDialog,
   DeleteGoalDialog,
   GoalResultDialog,
   LadderStairsDialog,
@@ -51,6 +50,7 @@ import {
   Ring,
   TypeIco,
 } from "./GoalsV4Parts";
+import { GoalCreateDialog } from "./GoalCreateDialog";
 import "@/components/profile/v4/ProfileV4.css";
 import "@/components/telegram/v4/TelegramV4.css";
 import "./GoalsV4.css";
@@ -87,6 +87,7 @@ export default function GoalsV4() {
   const [open, setOpen] = useState<string | null>(null);
   const [stairs, setStairs] = useState<Goal | null>(null);
   const [result, setResult] = useState<Goal | null>(null);
+  const [create, setCreate] = useState<{ type: GoalType | null } | null>(null);
 
   // the journal: linked records come from it; re-read when goals change
   const bets = useMemo<Bet[]>(
@@ -124,10 +125,7 @@ export default function GoalsV4() {
     if (focusId && !h.goals.some((g) => g.id === focusId)) setFocusId(null);
   }, [h.goals, focusId]);
 
-  const openCreate = (type?: GoalType) => {
-    if (type) h.setNewGoal({ ...h.newGoal, type });
-    h.setShowCreateDialog(true);
-  };
+  const openCreate = (type?: GoalType) => setCreate({ type: type || null });
   const addRecord = (g: Goal) => {
     try {
       sessionStorage.setItem("mq_prefill_goal", g.id);
@@ -199,7 +197,14 @@ export default function GoalsV4() {
 
   const dialogs = (
     <>
-      <CreateGoalDialog h={h} />
+      <GoalCreateDialog
+        open={!!create}
+        initialType={create?.type}
+        goals={h.goals}
+        phone={phone}
+        onClose={() => setCreate(null)}
+        onCreate={h.createGoalFrom}
+      />
       <LadderStairsDialog
         goal={stairs}
         onClose={() => setStairs(null)}
