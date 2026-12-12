@@ -733,11 +733,13 @@ export function JournalDetailSheet(
 export function MarkAllSheet({
   open,
   bets,
+  phone,
   onClose,
   onSave,
 }: {
   open: boolean;
   bets: Bet[];
+  phone?: boolean;
   onClose: () => void;
   onSave: (pairs: [Bet, "Win" | "Loss"][]) => void;
 }) {
@@ -746,41 +748,92 @@ export function MarkAllSheet({
     if (open) setPick({});
   }, [open]);
   const chosen = bets.filter((b) => pick[keyOf(b)]);
+  const val = (b: Bet) =>
+    pick[keyOf(b)] === "Win"
+      ? (Number(b.odds) - 1) * amountOf(b)
+      : pick[keyOf(b)] === "Loss"
+        ? -amountOf(b)
+        : null;
   const totals = chosen.reduce<Record<string, number>>((s, b) => {
-    const c = curOf(b);
-    const v =
-      pick[keyOf(b)] === "Win"
-        ? (Number(b.odds) - 1) * amountOf(b)
-        : -amountOf(b);
-    s[c] = (s[c] ?? 0) + v;
+    s[curOf(b)] = (s[curOf(b)] ?? 0) + (val(b) ?? 0);
     return s;
   }, {});
+  const totalTxt = chosen.length
+    ? Object.entries(totals)
+        .map(([c, v]) => money(v, c as "UAH" | "USD", true))
+        .join(" · ")
+    : "—";
+  const neg = Object.values(totals).some((v) => v < 0);
+  const toggle = (k: string, r: "Win" | "Loss") =>
+    setPick((x) => {
+      const n = { ...x };
+      if (n[k] === r) delete n[k];
+      else n[k] = r;
+      return n;
+    });
+  const seg = (b: Bet) => {
+    const k = keyOf(b);
+    return (
+      <span
+        className="mq4j-ma-seg"
+        role="radiogroup"
+        aria-label={matchTitle(b)}
+      >
+        {(["Win", "Loss"] as const).map((r) => (
+          <button
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={pick[k] === r}
+            className={r === "Win" ? "is-win" : "is-loss"}
+            onClick={() => toggle(k, r)}
+          >
+            {r === "Win" ? "Виграш" : "Програш"}
+          </button>
+        ))}
+      </span>
+    );
+  };
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <SwipeSheet
-        className="mq4p-dialog mq4t-dlg mq4j-dlg is-narrow"
+        className={`mq4p-dialog mq4t-dlg mq4j-dlg${phone ? " is-narrow" : " mq4j-madlg"}`}
         onClose={onClose}
       >
         <div className="mq4t-dlg-body">
-          <div className="mq4t-dlg-head is-plain">
-            <span>
-              <DialogTitle>Позначити всі</DialogTitle>
-              <span className="mq4j-mut">
-                {bets.length} {recW(bets.length)} очікують результату ·
-                незаповнені лишаться очікувати
+          <div className={`mq4t-dlg-head${phone ? " is-plain" : ""}`}>
+            {!phone && (
+              <span className="mq4j-ma-n" aria-hidden="true">
+                {bets.length}
               </span>
+            )}
+            <span>
+              {!phone && (
+                <span className="mq4t-lab is-xs">Очікують результату</span>
+              )}
+              <DialogTitle>
+                {phone ? "Позначити всі" : "Позначити результати"}
+              </DialogTitle>
+              {phone && (
+                <span className="mq4j-mut">
+                  {bets.length} {recW(bets.length)} очікують результату ·
+                  незаповнені лишаться очікувати
+                </span>
+              )}
             </span>
             <DialogClose className="mq4p-round" aria-label="Закрити">
               <X />
             </DialogClose>
           </div>
-          <DialogDescription className="mq4t-sr">
-            Оберіть результат для кожного запису
+          <DialogDescription className={phone ? "mq4t-sr" : "mq4j-mut"}>
+            Оберіть результат для завершених матчів. Ті, що ще не зіграні, можна
+            лишити — вони залишаться в очікуванні.
           </DialogDescription>
           <div className="mq4j-ma">
             {bets.map((b) => {
               const k = keyOf(b);
-              return (
+              const v = val(b);
+              return phone ? (
                 <div key={k} className="mq4j-ma-r">
                   <span className="mq4j-ma-h">
                     <Logos b={b} />
@@ -792,53 +845,46 @@ export function MarkAllSheet({
                       </span>
                     </span>
                   </span>
-                  <span
-                    className="mq4j-ma-seg"
-                    role="radiogroup"
-                    aria-label={matchTitle(b)}
-                  >
-                    {(["Win", "Loss"] as const).map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        role="radio"
-                        aria-checked={pick[k] === r}
-                        className={r === "Win" ? "is-win" : "is-loss"}
-                        onClick={() =>
-                          setPick((x) => {
-                            const n = { ...x };
-                            if (n[k] === r) delete n[k];
-                            else n[k] = r;
-                            return n;
-                          })
-                        }
-                      >
-                        {r === "Win" ? "Виграш" : "Програш"}
-                      </button>
-                    ))}
+                  {seg(b)}
+                </div>
+              ) : (
+                <div key={k} className="mq4j-ma-w">
+                  <Logos b={b} />
+                  <span className="mq4j-ma-t">
+                    <b>{matchTitle(b)}</b>
+                    <span className="mq4j-mut">
+                      {pickOf(b)} · {whenOf(b)}
+                    </span>
                   </span>
+                  <span className="mq4j-mut">
+                    {money(amountOf(b), curOf(b))} × {odds2(Number(b.odds))}
+                  </span>
+                  {seg(b)}
+                  <b
+                    className={`mq4j-ma-v${v == null ? "" : v < 0 ? " is-r" : " is-g"}`}
+                  >
+                    {v == null ? "—" : money(v, curOf(b), true)}
+                  </b>
                 </div>
               );
             })}
           </div>
-          <span className="mq4j-ma-sum">
-            <span>
-              Позначено <b>{chosen.length}</b> з {bets.length} · підсумок
+          {phone && (
+            <span className="mq4j-ma-sum">
+              <span>
+                Позначено <b>{chosen.length}</b> з {bets.length} · підсумок
+              </span>
+              <b className={neg ? "is-r" : "is-g"}>{totalTxt}</b>
             </span>
-            <b
-              className={
-                Object.values(totals).some((v) => v < 0) ? "is-r" : "is-g"
-              }
-            >
-              {chosen.length
-                ? Object.entries(totals)
-                    .map(([c, v]) => money(v, c as "UAH" | "USD", true))
-                    .join(" · ")
-                : "—"}
-            </b>
-          </span>
+          )}
         </div>
-        <div className="mq4t-dlg-foot is-split">
+        <div className={`mq4t-dlg-foot${phone ? " is-split" : ""}`}>
+          {!phone && (
+            <span className="mq4j-mut">
+              Позначено {chosen.length} з {bets.length} · разом{" "}
+              <b className={neg ? "is-r" : "is-g"}>{totalTxt}</b>
+            </span>
+          )}
           <DialogClose className="mq4p-btn is-outline">Скасувати</DialogClose>
           <button
             type="button"
@@ -846,9 +892,11 @@ export function MarkAllSheet({
             disabled={!chosen.length}
             onClick={() => onSave(chosen.map((b) => [b, pick[keyOf(b)]]))}
           >
-            {chosen.length
-              ? `Зберегти · ${chosen.length}`
-              : "Оберіть результат"}
+            {!chosen.length
+              ? "Оберіть результат"
+              : phone
+                ? `Зберегти · ${chosen.length}`
+                : `Зберегти ${chosen.length} ${chosen.length === 1 ? "результат" : chosen.length < 5 ? "результати" : "результатів"}`}
           </button>
         </div>
       </SwipeSheet>

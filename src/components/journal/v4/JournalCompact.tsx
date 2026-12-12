@@ -1,0 +1,419 @@
+// «Стислий список» — JournalCompact / JournalMobileCompact.
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
+import type { Bet } from "@/types/betting";
+import { parseExpressEvents } from "@/lib/parser/expressParser";
+import { Logos } from "./JournalV4Parts";
+import {
+  curOf,
+  eventsN,
+  eventsW,
+  isExpress,
+  keyOf,
+  marketOf,
+  money,
+  odds2,
+  pickOf,
+  profitOf,
+  recW,
+  settled,
+  teamsOf,
+  tsOf,
+  type Cur,
+} from "./journalV4Model";
+
+type Period = "all" | "day" | "week" | "month";
+const PERIODS: [Period, string][] = [
+  ["all", "Усі"],
+  ["day", "День"],
+  ["week", "Тиждень"],
+  ["month", "Місяць"],
+];
+const MONTHS = [
+  "Січень",
+  "Лютий",
+  "Березень",
+  "Квітень",
+  "Травень",
+  "Червень",
+  "Липень",
+  "Серпень",
+  "Вересень",
+  "Жовтень",
+  "Листопад",
+  "Грудень",
+];
+const GEN = [
+  "січня",
+  "лютого",
+  "березня",
+  "квітня",
+  "травня",
+  "червня",
+  "липня",
+  "серпня",
+  "вересня",
+  "жовтня",
+  "листопада",
+  "грудня",
+];
+const dd = (d: Date) => String(d.getDate()).padStart(2, "0");
+
+/** «фора +1.5», «win», «1 map», «експрес» — the short market word. */
+function kind(b: Bet): string {
+  if (isExpress(b)) return "експрес";
+  const m = (marketOf(b) || "").toLowerCase();
+  if (/переможець матчу|match winner/.test(m)) return "win";
+  if (/карт|map/.test(m)) {
+    const n = /(\d)/.exec(m + " " + pickOf(b))?.[1];
+    return n ? `${n} map` : "map";
+  }
+  const h = /(фора|handicap)\s*([+−-]?\d+(?:[.,]\d)?)/i.exec(
+    `${m} ${pickOf(b)}`,
+  );
+  if (h) return `фора ${h[2]}`;
+  return m.length > 14 ? m.slice(0, 13) + "…" : m || "ставка";
+}
+/** The team the record is on, and the opponent. */
+function sides(b: Bet): [string, string] {
+  const [a, c] = teamsOf(b);
+  const p = pickOf(b);
+  if (c && p.toLowerCase().includes(c.toLowerCase())) return [c, a];
+  return [a, c];
+}
+
+export function JournalCompactDialog({
+  open,
+  bets,
+  cur: cur0,
+  phone,
+  onClose,
+}: {
+  open: boolean;
+  bets: Bet[];
+  cur: Cur;
+  phone?: boolean;
+  onClose: () => void;
+}) {
+  const [period, setPeriod] = useState<Period>("week");
+  const [cur, setCur] = useState<Cur>(cur0);
+  const [month, setMonth] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [openEx, setOpenEx] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (open) {
+      setCur(cur0);
+      setCopied(false);
+    }
+  }, [open, cur0]);
+  const done = useMemo(
+    () =>
+      bets
+        .filter((b) => settled(b) && curOf(b) === cur)
+        .sort((a, b) => tsOf(a) - tsOf(b)),
+    [bets, cur],
+  );
+  const months = useMemo(() => {
+    const set = new Map<string, string>();
+    [...done].reverse().forEach((b) => {
+      const d = new Date(tsOf(b));
+      set.set(
+        `${d.getFullYear()}-${d.getMonth()}`,
+        `${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+      );
+    });
+    return [...set.entries()];
+  }, [done]);
+  useEffect(() => {
+    if (!month && months.length) setMonth(months[0][0]);
+  }, [months, month]);
+
+  const now = new Date();
+  const range = (): [number, number, string] => {
+    if (period === "day") {
+      const a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return [
+        a.getTime(),
+        a.getTime() + 864e5,
+        `${dd(a)} ${GEN[a.getMonth()]}`,
+      ];
+    }
+    if (period === "week") {
+      const day = (now.getDay() + 6) % 7;
+      const a = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - day,
+      );
+      const z = new Date(a.getTime() + 6 * 864e5);
+      return [
+        a.getTime(),
+        a.getTime() + 7 * 864e5,
+        a.getMonth() === z.getMonth()
+          ? `${a.getDate()}–${dd(z)} ${GEN[z.getMonth()]}`
+          : `${dd(a)}.${String(a.getMonth() + 1).padStart(2, "0")}–${dd(z)}.${String(z.getMonth() + 1).padStart(2, "0")}`,
+      ];
+    }
+    if (period === "month") {
+      const [y, m] = (month || `${now.getFullYear()}-${now.getMonth()}`)
+        .split("-")
+        .map(Number);
+      const a = new Date(y, m, 1);
+      return [
+        a.getTime(),
+        new Date(y, m + 1, 1).getTime(),
+        `${MONTHS[m]} ${y}`,
+      ];
+    }
+    return [0, Infinity, "усі записи"];
+  };
+  const [from, to, label] = range();
+  const rows = done.filter((b) => tsOf(b) >= from && tsOf(b) < to);
+  const wins = rows.filter((b) => b.result === "Win").length;
+  const net = rows.reduce((s, b) => s + (profitOf(b) ?? 0), 0);
+  const wr = rows.length ? Math.round((wins / rows.length) * 100) : null;
+
+  const text = () => {
+    const head = `MatchIQ · ${label}: ${money(net, cur, true)} · ${wins}/${rows.length - wins}${wr != null ? ` · ${wr}%` : ""}`;
+    const lines = rows.map((b) => {
+      const [me, vs] = sides(b);
+      const who = isExpress(b)
+        ? `${eventsN(b)} ${eventsW(eventsN(b))}`
+        : `${me}${vs ? ` vs ${vs}` : ""}`;
+      return `${b.result === "Win" ? "✅" : "❌"} КФ: ×${odds2(Number(b.odds))} ${kind(b)} ${who} ${money(profitOf(b) ?? 0, cur, true)}`;
+    });
+    return [head, "", ...lines].join("\n");
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text());
+      setCopied(true);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const empty =
+    period === "day"
+      ? "Сьогодні ще немає розрахованих записів"
+      : period === "week"
+        ? "Цього тижня ще немає розрахованих записів"
+        : period === "month"
+          ? "У цьому місяці немає розрахованих записів"
+          : "Розрахованих записів ще немає";
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <SwipeSheet
+        className="mq4p-dialog mq4t-dlg mq4j-dlg mq4j-cdlg"
+        onClose={onClose}
+      >
+        <div className="mq4t-dlg-body">
+          <div className="mq4t-dlg-head">
+            {!phone && <span className="mq4t-dlg-ico" aria-hidden="true" />}
+            <span>
+              <span className="mq4t-lab is-xs">
+                Журнал{phone && period !== "all" ? ` · ${label}` : ""}
+              </span>
+              <DialogTitle>Стислий список</DialogTitle>
+            </span>
+            <DialogClose className="mq4p-round" aria-label="Закрити">
+              ✕
+            </DialogClose>
+          </div>
+          <DialogDescription className={phone ? "mq4t-sr" : "mq4j-mut"}>
+            Результати за період одним списком — щоб швидко переглянути й
+            скопіювати.
+          </DialogDescription>
+          <div className="mq4j-c-ctl">
+            <span className="mq4j-c-f">
+              <span className="mq4j-lab">Період</span>
+              <span
+                className="mq4j-c-seg"
+                role="radiogroup"
+                aria-label="Період"
+              >
+                {PERIODS.map(([k, l]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={period === k}
+                    onClick={() => setPeriod(k)}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </span>
+            </span>
+            <span className="mq4j-c-f is-cur">
+              <span className="mq4j-lab">Валюта</span>
+              <span
+                className="mq4j-c-seg"
+                role="radiogroup"
+                aria-label="Валюта"
+              >
+                {(["UAH", "USD"] as Cur[]).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={cur === c}
+                    onClick={() => setCur(c)}
+                  >
+                    {phone
+                      ? c === "UAH"
+                        ? "₴"
+                        : "$"
+                      : c === "UAH"
+                        ? "₴ UAH"
+                        : "$ USD"}
+                  </button>
+                ))}
+              </span>
+            </span>
+          </div>
+          {period === "month" && months.length > 0 && (
+            <label className="mq4j-c-month">
+              <span className="mq4j-lab">Місяць</span>
+              <select value={month} onChange={(e) => setMonth(e.target.value)}>
+                {months.map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="mq4j-c-tiles">
+            <span>
+              <b className={net < 0 ? "is-r" : net > 0 ? "is-g" : ""}>
+                {rows.length ? money(net, cur, true) : "—"}
+              </b>
+              <span>{phone ? "Результат" : "Чистий результат"}</span>
+            </span>
+            <span>
+              <b>
+                {wins} / {rows.length - wins}
+              </b>
+              <span>{phone ? "Вигр. / прогр." : "Виграші / програші"}</span>
+            </span>
+            <span>
+              <b>{wr != null ? `${wr}%` : "—"}</b>
+              <span>Вінрейт</span>
+            </span>
+          </div>
+          {rows.length > 0 ? (
+            <>
+              {!phone && (
+                <span className="mq4j-row">
+                  <span className="mq4j-lab">Записи · {label}</span>
+                  <span className="mq4j-mut">{rows.length} розрахованих</span>
+                </span>
+              )}
+              <div className="mq4j-c-list">
+                {rows.map((b) => {
+                  const k = keyOf(b);
+                  const [me, vs] = sides(b);
+                  const ex = isExpress(b);
+                  const pr = profitOf(b) ?? 0;
+                  const events =
+                    ex && openEx === k ? parseExpressEvents(b.betType) : [];
+                  return (
+                    <div
+                      key={k}
+                      className={`mq4j-c-r${openEx === k ? " is-open" : ""}`}
+                    >
+                      <span className="mq4j-c-line">
+                        <i
+                          className={b.result === "Win" ? "is-w" : "is-l"}
+                          aria-hidden="true"
+                        />
+                        <b className="mq4j-c-k">КФ: ×{odds2(Number(b.odds))}</b>
+                        <span className="mq4j-c-m">{kind(b)}</span>
+                        <Logos b={b} />
+                        <b className="mq4j-c-t">
+                          {ex ? `${eventsN(b)} ${eventsW(eventsN(b))}` : me}
+                        </b>
+                        {!phone && vs && (
+                          <span className="mq4j-mut">vs {vs}</span>
+                        )}
+                        <b className={`mq4j-c-p ${pr < 0 ? "is-r" : "is-g"}`}>
+                          {money(pr, cur, true)}
+                        </b>
+                        {ex && (
+                          <button
+                            type="button"
+                            className="mq4j-c-x"
+                            aria-expanded={openEx === k}
+                            aria-label="Події експресу"
+                            onClick={() => setOpenEx(openEx === k ? null : k)}
+                          >
+                            {openEx === k ? "−" : "+"}
+                          </button>
+                        )}
+                      </span>
+                      {events.length > 0 && (
+                        <span className="mq4j-c-ev">
+                          {events.map((e, i) => (
+                            <span key={i}>
+                              <b>{e.match.replace(/\s+vs\.?\s+/i, " — ")}</b>
+                              <span className="mq4j-mut">
+                                {e.selection || e.betType}
+                              </span>
+                              <b>×{odds2(Number(e.odds))}</b>
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="mq4j-c-empty" role="status">
+              <span aria-hidden="true" />
+              <b>{empty}</b>
+              <span className="mq4j-mut">
+                Оберіть інший період або позначте результат очікуваних записів.
+              </span>
+            </div>
+          )}
+          <span className="mq4j-mut mq4j-c-note">
+            {phone
+              ? "Лише розраховані записи. ₴ і $ — окремо."
+              : "Лише розраховані записи за період. ₴ і $ рахуються окремо — оберіть валюту."}
+          </span>
+        </div>
+        <div className="mq4t-dlg-foot">
+          {!phone && (
+            <span className="mq4j-mut" role="status">
+              {copied
+                ? "Список скопійовано"
+                : `${rows.length} ${recW(rows.length)} · ${cur === "USD" ? "$" : "₴"}`}
+            </span>
+          )}
+          <DialogClose className="mq4p-btn is-outline">Закрити</DialogClose>
+          <button
+            type="button"
+            className="mq4p-btn is-green"
+            disabled={!rows.length}
+            onClick={() => void copy()}
+          >
+            {copied ? "Скопійовано" : "Копіювати список"}
+          </button>
+        </div>
+      </SwipeSheet>
+    </Dialog>
+  );
+}
