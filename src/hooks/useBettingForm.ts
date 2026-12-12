@@ -166,6 +166,27 @@ export const getDefaultFormData = (
 });
 
 // ── Pure utilities (outside hook — stable references) ──
+const hhmm = (t: number) =>
+  new Date(t).toLocaleTimeString("uk-UA", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+export const lossesW = (n: number) => {
+  const m10 = n % 10,
+    m100 = n % 100;
+  const w =
+    m10 === 1 && m100 !== 11
+      ? "програш"
+      : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)
+        ? "програші"
+        : "програшів";
+  return `${n} ${w}`;
+};
+/** Client-side navigation without a router hook (the form is also rendered in tests). */
+const goTo = (url: string) => {
+  window.history.pushState({}, "", url);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+};
 export function loadRiskyTeamsFromStorage(): RiskyTeam[] {
   try {
     const saved = localStorage.getItem("admin_risky_teams");
@@ -229,6 +250,10 @@ export function useBettingForm({
   const [activeGoals, setActiveGoals] = useState<Goal[]>([]);
   const [showViolationDialog, setShowViolationDialog] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(false);
+  /** A hard (block) rule was broken: the record can only be saved outside the strategy. */
+  const [showBlockDialog, setShowBlockDialog] = useState(false);
+  /** The user chose to record during a tilt pause; the record is saved outside the strategy. */
+  const [tiltOverride, setTiltOverride] = useState(false);
   const [submitErrors, setSubmitErrors] = useState<Record<string, boolean>>({});
   const [isPrefilled, setIsPrefilled] = useState(false);
   const [isExpressFromMatches, setIsExpressFromMatches] = useState(false);
@@ -606,6 +631,7 @@ export function useBettingForm({
     const odds = express
       ? expressEvents.map((e) => parseFloat(e.odds)).filter((o) => o > 0)
       : [parseFloat(formData.odds)].filter((o) => o > 0);
+    let madeTodayN = 0;
     const codes = checkRecord(rules, {
       kind: express ? "Експрес" : "Ординар",
       odds,
@@ -624,6 +650,7 @@ export function useBettingForm({
           ).toDateString() === today,
       ).length;
       if (madeToday >= rules.limit.perDay) codes.push("limit");
+      madeTodayN = madeToday;
     }
     const modeOf: Record<ViolationCode, "warn" | "block"> = {
       oddsLow: rules.odds?.mode ?? "warn",
@@ -649,10 +676,38 @@ export function useBettingForm({
       events: "Експрес довший, ніж дозволяє стратегія.",
       limit: "Денний ліміт записів за стратегією вичерпано.",
     };
+    const o2 = (n: number) => n.toFixed(2).replace(".", ",");
+    const range = `${rules.odds?.min != null ? o2(rules.odds.min) : "…"}–${rules.odds?.max != null ? o2(rules.odds.max) : "…"}`;
+    const many: Record<string, string> = {
+      Ординар: "ординари",
+      Експрес: "експреси",
+    };
+    const detailOf = (c: ViolationCode): string => {
+      switch (c) {
+        case "oddsLow":
+          return odds.length
+            ? `Коефіцієнт ${o2(Math.min(...odds))} поза правилом ${range}`
+            : "";
+        case "oddsHigh":
+          return odds.length
+            ? `Коефіцієнт ${o2(Math.max(...odds))} поза правилом ${range}`
+            : "";
+        case "format":
+          return formData.format
+            ? `${formData.format} — стратегія дозволяє лише ${rules.formats?.list.join(", ")}`
+            : "";
+        case "type":
+          return `${express ? "Експрес" : "Ординар"} — стратегія дозволяє лише ${(rules.types?.list || []).map((t) => many[t] || t).join(" й ")}`;
+        case "events":
+          return `${expressEvents.length} подій в експресі при ліміті ${rules.types?.maxEvents}`;
+        case "limit":
+          return `${madeTodayN + 1}-та ставка за день при ліміті ${rules.limit?.perDay}`;
+      }
+    };
     setStrategyViolations(
       codes.map((c) => ({
         type: typeOf[c],
-        message: violationLabel(c, rules),
+        message: detailOf(c) || violationLabel(c, rules),
         severity: modeOf[c] === "block" ? "serious" : "acceptable",
         explanation: explain[c],
         mode: modeOf[c],
@@ -855,7 +910,11 @@ export function useBettingForm({
   };
 
   // ── Submission ──
-  const processBetSubmission = async () => {
+  const processBetSubmission = async (mark?: {
+    /** Saved to the journal, but not to the strategy's statistics. */
+    outside?: boolean;
+    tag: string;
+  }) => {
     setIsSubmitting(true);
     try {
       const stakeAmount = parseFloat(formData.stake);
@@ -921,10 +980,11 @@ export function useBettingForm({
         result: "Pending" as const,
         profit: 0,
         roi: 0,
-        strategy: formData.strategy,
+        strategy: mark?.outside ? "" : formData.strategy,
         riskyTeams: formData.riskyTeams,
         notes:
           [
+            mark?.tag || "",
             formData.reasoning,
             formData.keyFactors ? `Key Factors: ${formData.keyFactors}` : "",
             formData.notes ? `Notes: ${formData.notes}` : "",
@@ -1012,20 +1072,27 @@ export function useBettingForm({
           console.warn("[API] Bet save failed, caching:", err);
         localFallback();
       }
-      if (finalGoalId)
+      if (mark?.outside) {
+        /* the caller shows its own toast */
+      } else if (finalGoalId)
         toast.success(
           `✅ Запис прив'язано до цілі "${activeGoals.find((g) => g.id === finalGoalId)?.name}"`,
         );
+      else if (mark)
+        toast.success("Запис збережено з позначкою «всупереч правилам»");
       else toast.success("Запис успішно створено!");
       setFormData(getDefaultFormData(primaryStrategy?.name));
       setSource("");
       setExpressEvents([]);
       setStrategyViolations([]);
+      setTiltOverride(false);
       setIsPrefilled(false);
       setIsExpressFromMatches(false);
       onRecordAdded?.();
+      return true;
     } catch {
       toast.error("Помилка при додаванні запису");
+      return false;
     } finally {
       setIsSubmitting(false);
       setPendingSubmit(false);
@@ -1104,11 +1171,27 @@ export function useBettingForm({
         return;
       }
     }
+    if (tiltBlock.blocked && tiltOverride) {
+      const ok = await processBetSubmission({
+        outside: true,
+        tag: `[Під час паузи] Тільт-захист «${primaryStrategy?.name || "Профіль"}» до ${hhmm(tiltBlock.until)}`,
+      });
+      if (ok)
+        toast.error("Запис збережено з позначкою «під час паузи»", {
+          description: `У журналі він є, у статистиці «${primaryStrategy?.name || "стратегії"}» — ні.`,
+          action: {
+            label: "Відкрити запис",
+            onClick: () => goTo("/app/my-bets"),
+          },
+          classNames: { actionButton: "mq-toast-link is-red" },
+          duration: Infinity,
+        });
+      return;
+    }
     const blocking = strategyViolations.filter((v) => v.mode === "block");
     if (blocking.length > 0) {
-      toast.error(
-        `Стратегія блокує цей запис: ${blocking.map((v) => v.message).join("; ")}`,
-      );
+      setShowBlockDialog(true);
+      setPendingSubmit(true);
       return;
     }
     if (strategyViolations.length > 0) {
@@ -1121,7 +1204,36 @@ export function useBettingForm({
 
   const handleViolationConfirm = async () => {
     setShowViolationDialog(false);
-    await processBetSubmission();
+    await processBetSubmission({
+      tag: `[Всупереч правилам «${primaryStrategy?.name || ""}»] ${strategyViolations.map((v) => v.message).join("; ")}`,
+    });
+  };
+  /** Hard rule broken, the user saves anyway: journal yes, strategy statistics no. */
+  const handleBlockSave = async (reason: string) => {
+    setShowBlockDialog(false);
+    const name = primaryStrategy?.name || "";
+    const what = strategyViolations
+      .filter((v) => v.mode === "block")
+      .map((v) => v.message)
+      .join("; ");
+    const ok = await processBetSubmission({
+      outside: true,
+      tag: `[Поза стратегією «${name}»] ${what}${reason.trim() ? ` · Причина: ${reason.trim()}` : ""}`,
+    });
+    if (ok)
+      toast.error("Запис збережено поза стратегією", {
+        description: `${what} (жорстке правило). У журналі він є, у статистиці «${name}» — ні.`,
+        action: {
+          label: "Відкрити запис",
+          onClick: () => goTo("/app/my-bets"),
+        },
+        classNames: { actionButton: "mq-toast-link is-red" },
+        duration: Infinity,
+      });
+  };
+  const handleBlockCancel = () => {
+    setShowBlockDialog(false);
+    setPendingSubmit(false);
   };
   const handleViolationCancel = () => {
     setShowViolationDialog(false);
@@ -1231,6 +1343,21 @@ export function useBettingForm({
 
   // ── Tilt block ──
   const tiltBlock = useTiltBlock(currentUser, primaryStrategy, apiBets);
+  // Тост «Тільт-захист: пауза до …» — один раз на кожну паузу (StToasts)
+  useEffect(() => {
+    if (!tiltBlock.blocked || !tiltBlock.until) return;
+    const key = `mq_tilt_toast_${tiltBlock.until}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* private mode: show it anyway */
+    }
+    toast.error(`Тільт-захист: пауза до ${hhmm(tiltBlock.until)}`, {
+      description: `${lossesW(tiltBlock.losses)} поспіль. Записи в цей час збережуться з позначкою «під час паузи».`,
+      duration: Infinity,
+    });
+  }, [tiltBlock.blocked, tiltBlock.until, tiltBlock.losses]);
 
   return {
     // State
@@ -1285,6 +1412,11 @@ export function useBettingForm({
     handleSubmit,
     handleViolationConfirm,
     handleViolationCancel,
+    showBlockDialog,
+    handleBlockSave,
+    handleBlockCancel,
+    tiltOverride,
+    setTiltOverride,
     setShowViolationDialog,
     parseMatchFromUrl,
   };

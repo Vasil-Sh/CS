@@ -8,8 +8,13 @@ import {
 } from "@/components/ui/dialog";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { ActionMode, CS2Strategy } from "@/types/strategy";
+import type { Bet } from "@/types/betting";
 import {
   RISK,
+  ddmm,
+  matchShort,
+  odds2,
+  pickOf,
   recW,
   sPct,
   sUah,
@@ -321,6 +326,101 @@ export function StrategyRemoveDialog({
             </div>
           </>
         )}
+      </SwipeSheet>
+    </Dialog>
+  );
+}
+
+/** «Прив’язати» записи без стратегії: для кожного — стратегія з тих, чиїм правилам він відповідає. */
+export function BindRecordsDialog({
+  open,
+  records,
+  strategies,
+  suggest,
+  onClose,
+  onBind,
+}: {
+  open: boolean;
+  records: Bet[];
+  strategies: CS2Strategy[];
+  suggest: (b: Bet) => string;
+  onClose: () => void;
+  onBind: (pairs: { bet: Bet; strategy: string }[]) => void;
+}) {
+  const [pick, setPick] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!open) return;
+    const next: Record<string, string> = {};
+    records.forEach((b) => (next[String(b.id)] = suggest(b)));
+    setPick(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const chosen = records.filter((b) => pick[String(b.id)]);
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <SwipeSheet
+        className="mq4p-dialog mq4t-dlg mq4s-dlg is-narrow"
+        onClose={onClose}
+      >
+        <div className="mq4t-dlg-body">
+          <div className="mq4t-dlg-head is-plain">
+            <span>
+              <span className="mq4s-del-l">
+                {records.length} {recW(records.length)} без стратегії
+              </span>
+              <DialogTitle>Прив’язати записи</DialogTitle>
+            </span>
+            <DialogClose className="mq4p-round" aria-label="Закрити">
+              <X />
+            </DialogClose>
+          </div>
+          <DialogDescription className="mq4s-cap is-lh">
+            Прив’язані записи підуть у статистику стратегії. Підставили ту, чиїм
+            правилам запис відповідає, — можна змінити.
+          </DialogDescription>
+          <div className="mq4s-bind">
+            {records.map((b) => (
+              <label key={String(b.id)} className="mq4s-bind-r">
+                <span>
+                  <b>{matchShort(b)}</b>
+                  <span className="mq4s-cap">
+                    {ddmm(new Date(b.date).getTime())} · {pickOf(b) || "—"} ·
+                    коеф. {odds2(Number(b.odds) || 0)}
+                  </span>
+                </span>
+                <select
+                  value={pick[String(b.id)] || ""}
+                  aria-label={`Стратегія для ${matchShort(b)}`}
+                  onChange={(e) =>
+                    setPick((p) => ({ ...p, [String(b.id)]: e.target.value }))
+                  }
+                >
+                  <option value="">Без стратегії</option>
+                  {strategies.map((s) => (
+                    <option key={s.id || s.name} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="mq4t-dlg-foot">
+          <DialogClose className="mq4p-btn is-outline">Скасувати</DialogClose>
+          <button
+            type="button"
+            className="mq4p-btn is-green"
+            disabled={!chosen.length}
+            onClick={() =>
+              onBind(
+                chosen.map((b) => ({ bet: b, strategy: pick[String(b.id)] })),
+              )
+            }
+          >
+            Прив’язати{chosen.length > 1 ? ` · ${chosen.length}` : ""}
+          </button>
+        </div>
       </SwipeSheet>
     </Dialog>
   );

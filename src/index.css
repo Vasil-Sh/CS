@@ -457,3 +457,21 @@ html {
       0 660px 0 0 #fff !important;
   }
 }
+
+/* Тости стратегій: дія — зелене посилання (StToasts) */
+.mq-toast .mq-toast-link {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3fd07a;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+}

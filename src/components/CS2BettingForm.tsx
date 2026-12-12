@@ -13,7 +13,11 @@ import {
   CircleCheck,
   Plus,
 } from "lucide-react";
-import StrategyViolationDialog from "./StrategyViolationDialog";
+import {
+  StrategyBlockDialog,
+  StrategyWarnDialog,
+  TiltPauseCard,
+} from "./betting-form/StrategyStates";
 import SidebarCalculations from "./betting-form/SidebarCalculations";
 import {
   findRiskyTeams,
@@ -92,7 +96,7 @@ export default function CS2BettingForm(props: Props) {
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (h.tiltBlock.blocked || h.isSubmitting) return;
+    if ((h.tiltBlock.blocked && !h.tiltOverride) || h.isSubmitting) return;
     let message = "";
     if (!d.date) message = "Вкажіть дату матчу.";
     else if (isExpress && !h.expressEvents.length)
@@ -303,24 +307,50 @@ export default function CS2BettingForm(props: Props) {
   );
   return (
     <div className="record-entry entry-single record-compact-layout">
-      <StrategyViolationDialog
+      <StrategyWarnDialog
         open={h.showViolationDialog}
-        onOpenChange={h.setShowViolationDialog}
         strategyName={h.primaryStrategy?.name || ""}
         violations={h.strategyViolations}
-        onConfirm={h.handleViolationConfirm}
         onCancel={h.handleViolationCancel}
+        onConfirm={h.handleViolationConfirm}
       />
+      <StrategyBlockDialog
+        open={h.showBlockDialog}
+        strategyName={h.primaryStrategy?.name || ""}
+        violations={h.strategyViolations}
+        onFix={() => {
+          h.handleBlockCancel();
+          window.setTimeout(() => {
+            const el = document.getElementById(
+              "odds",
+            ) as HTMLInputElement | null;
+            el?.focus();
+            el?.select();
+          }, 250);
+        }}
+        onSave={(reason) => void h.handleBlockSave(reason)}
+      />
+      {h.tiltBlock.blocked && (
+        <TiltPauseCard
+          until={h.tiltBlock.until}
+          total={h.tiltBlock.total}
+          minutesLeft={h.tiltBlock.minutesLeft}
+          losses={h.tiltBlock.losses}
+          strategyName={h.tiltBlock.strategyName}
+          override={h.tiltOverride}
+          onOverride={h.setTiltOverride}
+        />
+      )}
       <BettingFormAlerts
         showStrategyBanner={false}
-        tiltBlock={h.tiltBlock}
+        tiltBlock={{ ...h.tiltBlock, blocked: false }}
         primaryStrategy={h.primaryStrategy}
         strategyViolations={h.strategyViolations}
       />
       <form id="record-entry-form" onSubmit={submit} noValidate>
         <fieldset
           className="single-grid"
-          disabled={h.tiltBlock.blocked || h.isSubmitting}
+          disabled={(h.tiltBlock.blocked && !h.tiltOverride) || h.isSubmitting}
         >
           <aside className="single-risks" aria-labelledby="single-risk-title">
             <header className="single-heading">
@@ -522,7 +552,7 @@ export default function CS2BettingForm(props: Props) {
                 confidence: h.formData.confidence,
               }}
               isSubmitting={h.isSubmitting}
-              isBlocked={h.tiltBlock.blocked}
+              isBlocked={h.tiltBlock.blocked && !h.tiltOverride}
               isHighConfidence={h.isHighConfidence}
               showSection
               classes={{
