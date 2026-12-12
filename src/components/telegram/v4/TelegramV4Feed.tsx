@@ -50,6 +50,7 @@ export function FeedLive({
       (game === "all" || !p.game || p.game === game),
   );
   const list = all.slice(0, phone ? 3 : 4);
+  const [allOpen, setAllOpen] = useState(false);
   const last = feed[0]?.postedAt;
 
   const take = (p: FeedItem) => {
@@ -74,100 +75,140 @@ export function FeedLive({
     });
   };
 
-  return (
-    <section
-      className={`mq4t-card mq4t-feed${phone ? " is-phone" : ""}`}
-      aria-label="Свіжі прогнози"
-    >
-      <span className="mq4t-headrow">
-        <span className="mq4t-feed-t">
-          <span className="mq4t-lab">
-            {phone ? "Свіжі прогнози" : "Свіжі прогнози з груп"}
+  const row = (p: FeedItem) => {
+    const v = byKey.get(p.groupKey)!;
+    const off = v.trust === "skip";
+    const pick = marketText(p);
+    return (
+      <div key={feedId(p)} className={`mq4t-fitem${off ? " is-off" : ""}`}>
+        <GroupAvatar
+          name={v.group.name}
+          handle={v.handle || undefined}
+          size={phone ? 30 : 34}
+        />
+        <span className="mq4t-fitem-mid">
+          <span className="mq4t-fitem-src">
+            {v.group.name} · {when(p.postedAt)}
+            {!phone && <TrustChip t={v.trust} small />}
           </span>
-          <span className="mq4t-cap">
-            парсер{last ? ` · ${when(last)}` : ""}
+          <b>
+            {p.team1 && p.team2
+              ? `${p.team1} vs ${p.team2}`
+              : p.pick || "Прогноз"}
+          </b>
+          <span className="mq4t-fitem-pick">
+            {pick}
+            {p.odds != null && <b> @{oddsText(p.odds)}</b>}
+            {p.stake != null && p.currency && (
+              <em>
+                {" "}
+                · {p.stake.toLocaleString("uk-UA")}{" "}
+                {CUR[p.currency] || p.currency}
+              </em>
+            )}
           </span>
         </span>
-        <span className="mq4t-beta">бета</span>
-      </span>
-      {list.map((p) => {
-        const v = byKey.get(p.groupKey)!;
-        const off = v.trust === "skip";
-        const pick = marketText(p);
-        return (
-          <div key={feedId(p)} className={`mq4t-fitem${off ? " is-off" : ""}`}>
-            <GroupAvatar
-              name={v.group.name}
-              handle={v.handle || undefined}
-              size={phone ? 30 : 34}
-            />
-            <span className="mq4t-fitem-mid">
-              <span className="mq4t-fitem-src">
-                {v.group.name} · {when(p.postedAt)}
-                {!phone && <TrustChip t={v.trust} small />}
-              </span>
-              <b>
-                {p.team1 && p.team2
-                  ? `${p.team1} vs ${p.team2}`
-                  : p.pick || "Прогноз"}
-              </b>
-              <span className="mq4t-fitem-pick">
-                {pick}
-                {p.odds != null && <b> @{oddsText(p.odds)}</b>}
-                {p.stake != null && p.currency && (
-                  <em>
-                    {" "}
-                    · {p.stake.toLocaleString("uk-UA")}{" "}
-                    {CUR[p.currency] || p.currency}
-                  </em>
-                )}
-              </span>
+        <span className="mq4t-fitem-act">
+          {!off && (
+            <button type="button" className="mq4t-take" onClick={() => take(p)}>
+              <Ico n="plus" s={13} />
+              Взяти
+            </button>
+          )}
+          <button
+            type="button"
+            className="mq4t-skip"
+            onClick={() => onSkip([feedId(p)])}
+          >
+            Пропустити
+          </button>
+        </span>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <section
+        className={`mq4t-card mq4t-feed${phone ? " is-phone" : ""}`}
+        aria-label="Свіжі прогнози"
+      >
+        <span className="mq4t-headrow">
+          <span className="mq4t-feed-t">
+            <span className="mq4t-lab">
+              {phone ? "Свіжі прогнози" : "Свіжі прогнози з груп"}
             </span>
-            <span className="mq4t-fitem-act">
-              {!off && (
-                <button
-                  type="button"
-                  className="mq4t-take"
-                  onClick={() => take(p)}
-                >
-                  <Ico n="plus" s={13} />
-                  Взяти
-                </button>
-              )}
-              <button
-                type="button"
-                className="mq4t-skip"
-                onClick={() => onSkip([feedId(p)])}
-              >
-                Пропустити
-              </button>
+            <span className="mq4t-cap">
+              парсер{last ? ` · ${when(last)}` : ""}
+            </span>
+          </span>
+          <span className="mq4t-beta">бета</span>
+        </span>
+        {list.map(row)}
+        {!list.length && (
+          <div className="mq4t-feed-empty">
+            <b>Нових прогнозів зараз немає</b>
+            <span>
+              Тут з’являться відкриті прогнози з ваших груп, щойно парсер їх
+              прочитає.
             </span>
           </div>
-        );
-      })}
-      {!list.length && (
-        <div className="mq4t-feed-empty">
-          <b>Нових прогнозів зараз немає</b>
-          <span>
-            Тут з’являться відкриті прогнози з ваших груп, щойно парсер їх
-            прочитає.
-          </span>
-        </div>
-      )}
-      {all.length > list.length && (
-        <button
-          type="button"
-          className="mq4t-feed-more"
-          onClick={() => onSkip(all.slice(list.length).map(feedId))}
+        )}
+        {all.length > list.length && (
+          <button
+            type="button"
+            className="mq4t-feed-more"
+            onClick={() => setAllOpen(true)}
+          >
+            Показати всі · {all.length}
+          </button>
+        )}
+        <span className="mq4t-cap">
+          «Взяти» відкриває «Додати запис» уже заповненим і з групою в полі
+          «Джерело». «Пропустити» ховає прогноз зі стрічки.
+        </span>
+      </section>
+      <Dialog
+        open={allOpen && all.length > 0}
+        onOpenChange={(o) => !o && setAllOpen(false)}
+      >
+        <SwipeSheet
+          className="mq4p-dialog mq4t-dlg mq4t-feedall"
+          onClose={() => setAllOpen(false)}
         >
-          Ще {all.length - list.length} · пропустити старіші
-        </button>
-      )}
-      <span className="mq4t-cap">
-        «Взяти» відкриває «Додати запис» уже заповненим і з групою в полі
-        «Джерело». «Пропустити» ховає прогноз зі стрічки.
-      </span>
-    </section>
+          <div className="mq4t-dlg-body">
+            <div className="mq4t-dlg-head is-plain">
+              <span>
+                <span className="mq4t-cap">
+                  парсер{last ? ` · ${when(last)}` : ""}
+                </span>
+                <DialogTitle>Свіжі прогнози · {all.length}</DialogTitle>
+              </span>
+              <DialogClose className="mq4p-round" aria-label="Закрити">
+                <Ico n="close" />
+              </DialogClose>
+            </div>
+            <DialogDescription className="mq4t-sr">
+              Усі відкриті прогнози з ваших груп
+            </DialogDescription>
+            <div className="mq4t-feedall-list">{all.map(row)}</div>
+          </div>
+          <div className="mq4t-dlg-foot">
+            <button
+              type="button"
+              className="mq4p-btn is-outline mq4t-skipall"
+              onClick={() => {
+                onSkip(all.map(feedId));
+                setAllOpen(false);
+              }}
+            >
+              Пропустити всі
+            </button>
+            <DialogClose className="mq4p-btn is-green">Готово</DialogClose>
+          </div>
+        </SwipeSheet>
+      </Dialog>
+    </>
   );
 }
 

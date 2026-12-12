@@ -3235,3 +3235,63 @@
     animation: none;
   }
 }
+
+/* «Пропустити» — легкий червоний */
+.mq4t-skip {
+  border-color: #ff8a7a40;
+  background: #ff8a7a14;
+  color: #ff8a7a;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.mq4t-skip:hover {
+  background: #ff8a7a26;
+  border-color: #ff8a7a66;
+}
+/* «Показати всі» і вікно з усіма прогнозами */
+.mq4t-feed-more {
+  align-self: stretch;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #ffffff26;
+  background: transparent;
+  color: #fff;
+  text-align: center;
+  transition: background-color 0.16s;
+}
+.mq4t-feed-more:hover {
+  background: #ffffff10;
+}
+.mq4t-feed-more:active {
+  transform: scale(0.98);
+}
+.mq4t-feedall-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mq4t-feedall .mq4t-dlg-body > * {
+  flex-shrink: 0;
+}
+.mq4t-feedall .mq4t-dlg-head.is-plain > span:first-child {
+  flex: 1;
+}
+.mq4t-skipall {
+  margin-right: auto;
+  color: #ff8a7a !important;
+  border-color: #ff8a7a40 !important;
+}
+@media (max-width: 640px) {
+  .mq4t-feedall .mq4t-dlg-body {
+    padding: 8px 16px 16px;
+  }
+  .mq4t-feedall .mq4t-dlg-foot {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.mq4t-feedall .mq4t-take {
+  background: #00a045;
+}

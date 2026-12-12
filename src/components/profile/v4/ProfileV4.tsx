@@ -32,6 +32,7 @@ import {
 import { useProfileV4 } from "./useProfileV4";
 import {
   DeleteAccountDialog,
+  RemoveMoveDialog,
   MoneyMoveDialog,
   BankDialog,
   BankDaySheet,
@@ -429,8 +430,28 @@ export default function ProfileV4(p: ProfileV4Props) {
   );
 
   const selPoint = barSel != null ? bank.series[barSel] || null : null;
+  /** The × asks first; the removal itself happens in the dialog. */
+  const [toRemove, setToRemove] = useState<(typeof movements)[number] | null>(
+    null,
+  );
   const dialogs = (
     <>
+      <RemoveMoveDialog
+        move={toRemove}
+        label={
+          toRemove
+            ? signedMoney(
+                toRemove.kind === "in" ? toRemove.amount : -toRemove.amount,
+                toRemove.currency,
+              )
+            : ""
+        }
+        onClose={() => setToRemove(null)}
+        onConfirm={() => {
+          if (toRemove) doRemoveMovement(toRemove);
+          setToRemove(null);
+        }}
+      />
       <BankDaySheet
         point={selPoint}
         usd={bank.usd ? bank.usd.currentBank : null}
@@ -536,7 +557,8 @@ export default function ProfileV4(p: ProfileV4Props) {
     </>
   );
 
-  const removeMovement = (m: (typeof movements)[number]) => {
+  const removeMovement = (m: (typeof movements)[number]) => setToRemove(m);
+  const doRemoveMovement = (m: (typeof movements)[number]) => {
     v4.removeMovement(m.id);
     toast("Рух коштів прибрано", {
       action: {
@@ -891,21 +913,7 @@ export default function ProfileV4(p: ProfileV4Props) {
                   type="button"
                   className="mq4p-x"
                   aria-label="Прибрати цей рух коштів"
-                  onClick={() => {
-                    v4.removeMovement(m.id);
-                    toast("Рух коштів прибрано", {
-                      action: {
-                        label: "Скасувати",
-                        onClick: () =>
-                          v4.addMovement({
-                            kind: m.kind,
-                            amount: m.amount,
-                            date: m.date,
-                            note: m.note,
-                          }),
-                      },
-                    });
-                  }}
+                  onClick={() => removeMovement(m)}
                 >
                   ✕
                 </button>
