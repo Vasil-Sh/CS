@@ -11,7 +11,7 @@ import { useStrategies } from "@/hooks/useStrategies";
 import type { ActionMode, CS2Strategy } from "@/types/strategy";
 import { recordsWithout, LOW_DATA, rulesOf } from "../strategyView";
 import { toast } from "sonner";
-import { SUPPORT_TG } from "@/components/shell/AppShellV4";
+import { openFeedback } from "@/components/shell/FeedbackDialog";
 import { StrategyWizard } from "./StrategyWizard";
 import {
   RISK,
@@ -109,7 +109,8 @@ export default function StrategiesV4() {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("profit");
   const [selKey, setSelKey] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  // undefined → the primary card starts open on phones
+  const [open, setOpen] = useState<string | null | undefined>(undefined);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CS2Strategy | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
@@ -521,7 +522,10 @@ export default function StrategiesV4() {
     const pos = (x: number) => Math.max(0, Math.min(100, (x + 100) / 2));
     const roi = v.st.roi ?? 0;
     return (
-      <span className={`mq4s-bar${dark ? " is-dark" : ""}`} aria-hidden="true">
+      <span
+        className={`mq4s-roibar${dark ? " is-dark" : ""}`}
+        aria-hidden="true"
+      >
         <span
           className={roi < 0 ? "is-r" : "is-g"}
           style={
@@ -560,7 +564,7 @@ export default function StrategiesV4() {
     );
   const card = (v: StratVm) => {
     const on = !phone && sel?.key === v.key;
-    const exp = phone && open === v.key;
+    const exp = phone && (open === v.key || (open === undefined && v.primary));
     const big = v.s.riskLevel === "High" && v.st.losses >= 3 && v.streak >= 3;
     return (
       <div
@@ -582,11 +586,19 @@ export default function StrategiesV4() {
       >
         <span className="mq4s-card-h">
           <RiskChip r={v.s.riskLevel} dark={on} />
-          {v.primary && <span className="mq4s-gk is-sel is-sm">★ Основна</span>}
+          {v.primary && !phone && (
+            <span className="mq4s-gk is-sel is-sm">★ Основна</span>
+          )}
           {v.s.archived && (
             <span className="mq4s-gk is-arch is-sm">В архіві</span>
           )}
-          <span className="mq4s-card-x">{star(v)}</span>
+          <span className="mq4s-card-x">
+            {phone && v.primary ? (
+              <span className="mq4s-gk is-sel is-sm">★ Основна</span>
+            ) : (
+              star(v)
+            )}
+          </span>
         </span>
         <b className="mq4s-card-n">{v.s.name}</b>
         {v.recs.length ? (
@@ -640,16 +652,14 @@ export default function StrategiesV4() {
         ) : (
           <>
             <span className="mq4s-card-m">
-              <span className="mq4s-mut">Мала вибірка · план {v.plan}%</span>
-              <b className="mq4s-xs">0 / {LOW_DATA} записів</b>
+              <span>
+                <span className="mq4s-mut">Мала вибірка · план {v.plan}%</span>
+                <span className="mq4s-card-roi is-zero">0 / {LOW_DATA}</span>
+              </span>
+              <span className="mq4s-mut mq4s-xs">записів</span>
             </span>
-            <span className="mq4s-segs is-empty" aria-hidden="true">
-              {Array.from({ length: 20 }, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
+            {bar(v, on)}
             <span className="mq4s-nxt">
-              Ще не використовували —{" "}
               <u
                 role="button"
                 tabIndex={0}
@@ -658,7 +668,7 @@ export default function StrategiesV4() {
                   addRecord(v.s);
                 }}
               >
-                спробувати
+                Спробувати її
               </u>{" "}
               або{" "}
               <u
@@ -669,9 +679,13 @@ export default function StrategiesV4() {
                   setRemoveOf(v.s);
                 }}
               >
-                в архів
+                перенести в архів
               </u>
               ?
+            </span>
+            <span className="mq4s-ft">
+              <span className="mq4s-mut">Ще не використовували</span>
+              <b className="mq4s-mut">—</b>
             </span>
           </>
         )}
@@ -785,7 +799,7 @@ export default function StrategiesV4() {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="mq4s-round"
+              className="mq4s-rnd"
               aria-label="Дії зі стратегією"
             >
               ⋯
@@ -904,7 +918,7 @@ export default function StrategiesV4() {
         </button>
         <button
           type="button"
-          className="mq4s-round"
+          className="mq4s-rnd"
           aria-label="Редагувати"
           onClick={() => openEdit(v.s)}
         >
@@ -912,7 +926,7 @@ export default function StrategiesV4() {
         </button>
         <button
           type="button"
-          className="mq4s-round is-red"
+          className="mq4s-rnd is-red"
           aria-label="Прибрати стратегію"
           onClick={() => setRemoveOf(v.s)}
         >
@@ -938,7 +952,7 @@ export default function StrategiesV4() {
           </span>
           <button
             type="button"
-            className="mq4s-link"
+            className="mq4s-lnk"
             onClick={() => navigate("/app/my-bets")}
           >
             Усі {v.recs.length} →
@@ -1082,6 +1096,27 @@ export default function StrategiesV4() {
         ))}
       </div>
       <span className="mq4s-art-shield">
+        <svg
+          viewBox="0 0 100 120"
+          aria-hidden="true"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <clipPath id="mq4s-shr">
+              <rect x="50" y="0" width="50" height="120" />
+            </clipPath>
+          </defs>
+          <path
+            d="M50 2 C66 9 80 11 94 11 C96 11 97 12 97 14 V58 C97 86 76 106 50 118 C24 106 3 86 3 58 V14 C3 12 4 11 6 11 C20 11 34 9 50 2 Z"
+            fill="#3ddc84"
+          />
+          <path
+            d="M50 2 C66 9 80 11 94 11 C96 11 97 12 97 14 V58 C97 86 76 106 50 118 C24 106 3 86 3 58 V14 C3 12 4 11 6 11 C20 11 34 9 50 2 Z"
+            fill="#27b863"
+            opacity=".55"
+            clipPath="url(#mq4s-shr)"
+          />
+        </svg>
         <b>+11,4%</b>
         <span>ROI за планом</span>
       </span>
@@ -1110,7 +1145,7 @@ export default function StrategiesV4() {
             </button>
             <button
               type="button"
-              className="mq4s-link is-u"
+              className="mq4s-lnk is-u"
               onClick={() =>
                 document
                   .getElementById("mq4s-tpls")
@@ -1134,7 +1169,7 @@ export default function StrategiesV4() {
           </button>
           <button
             type="button"
-            className="mq4s-link is-u is-c"
+            className="mq4s-lnk is-u is-c"
             onClick={() =>
               document
                 .getElementById("mq4s-tpls")
@@ -1204,6 +1239,54 @@ export default function StrategiesV4() {
   const other = (tab === "active" ? arch : active).filter((v) =>
     v.s.name.toLowerCase().includes(ql),
   ).length;
+  const listEmpty = (
+    <div className="mq4s-state is-flat" role="status">
+      <span className="mq4s-state-i is-q" aria-hidden="true">
+        {tab === "arch" ? (
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="4" rx="1" />
+            <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" />
+          </svg>
+        ) : (
+          "+"
+        )}
+      </span>
+      <b>{tab === "arch" ? "В архіві порожньо" : "Активних стратегій немає"}</b>
+      <span className="mq4s-cap is-lh">
+        {tab === "arch"
+          ? "Сюди переносяться стратегії, які ви більше не використовуєте. Статистика й записи зберігаються — стратегію можна повернути будь-коли."
+          : "Усі стратегії в архіві. Поверніть одну звідти або створіть нову."}
+      </span>
+      <span className="mq4s-state-b">
+        {tab === "arch" ? (
+          <button
+            type="button"
+            className="mq4p-btn is-outline"
+            onClick={() => setTab("active")}
+          >
+            До активних
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="mq4p-btn is-green"
+            onClick={openCreate}
+          >
+            + Нова стратегія
+          </button>
+        )}
+      </span>
+    </div>
+  );
   const notFound = (
     <div className="mq4s-state" role="status">
       <span className="mq4s-state-i is-q" aria-hidden="true">
@@ -1273,14 +1356,13 @@ export default function StrategiesV4() {
         >
           Спробувати ще раз
         </button>
-        <a
+        <button
+          type="button"
           className="mq4p-btn is-outline"
-          href={SUPPORT_TG}
-          target="_blank"
-          rel="noreferrer"
+          onClick={() => openFeedback("problem")}
         >
           Проблема чи побажання
-        </a>
+        </button>
       </span>
       <span className="mq4s-cap is-xs">
         Код помилки: {h.error.code} ·{" "}
@@ -1410,16 +1492,7 @@ export default function StrategiesV4() {
                   : "Архів · статистика зберігається"}
               </span>
               {shown.map(card)}
-              {!shown.length &&
-                (ql ? (
-                  notFound
-                ) : (
-                  <span className="mq4s-none">
-                    {tab === "arch"
-                      ? "В архіві порожньо"
-                      : "Активних стратегій немає"}
-                  </span>
-                ))}
+              {!shown.length && (ql ? notFound : listEmpty)}
               {tab === "active" && (
                 <button
                   type="button"
@@ -1550,16 +1623,7 @@ export default function StrategiesV4() {
           <div className="mq4s-split">
             <div className="mq4s-col">
               {shown.map(card)}
-              {!shown.length &&
-                (ql ? (
-                  notFound
-                ) : (
-                  <span className="mq4s-none">
-                    {tab === "arch"
-                      ? "В архіві порожньо"
-                      : "Активних стратегій немає"}
-                  </span>
-                ))}
+              {!shown.length && (ql ? notFound : listEmpty)}
               {tab === "active" && (
                 <button type="button" className="mq4s-new" onClick={openCreate}>
                   <span className="p">+</span>

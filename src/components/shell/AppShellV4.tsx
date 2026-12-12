@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
+import { FeedbackDialog, openFeedback } from "./FeedbackDialog";
 import { useTheme } from "@/hooks/useTheme";
 import { useDocumentBackground } from "@/hooks/useDocumentBackground";
 import { getLang, onLangChange, type Lang } from "@/lib/i18n";
@@ -158,6 +159,7 @@ const ICON: Record<
   | "out"
   | "eye"
   | "help"
+  | "fb"
   | "door",
   ReactNode
 > = {
@@ -233,6 +235,12 @@ const ICON: Record<
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01" />
+    </>
+  ),
+  fb: (
+    <>
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+      <path d="M12 8v4.5M12 15.5h.01" />
     </>
   ),
   door: (
@@ -454,6 +462,15 @@ export default function AppShellV4({
           >
             <ShellIcon k="tgPlane" size={15} />
           </a>
+          <button
+            type="button"
+            className="mq4s-round mq4s-fb"
+            aria-label="Проблема чи побажання"
+            title="Проблема чи побажання"
+            onClick={() => openFeedback("idea")}
+          >
+            <ShellIcon k="fb" size={16} />
+          </button>
         </div>
         <div className="mq4s-right" ref={accRef}>
           <button
@@ -707,6 +724,7 @@ export default function AppShellV4({
           </div>
         </SwipeSheet>
       </Dialog>
+      <FeedbackDialog username={username} />
     </div>
   );
 }
