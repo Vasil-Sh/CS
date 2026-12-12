@@ -120,6 +120,10 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
   const tip = (b: LadderBar) =>
     `${b.state === "plan" ? "≈" : ""}${uah(b.to)}${b.mark && b.mark !== "★" ? ` · ${b.mark}` : ""}`;
   const info = sel != null ? l.bars[sel - 1] : null;
+  const curI = l.bars.findIndex((b) => b.state === "cur");
+  /** Bars right next to «ви тут» hide their ×N marks so they don't collide. */
+  const nearMe = (i: number) =>
+    curI >= 0 && Math.abs(i - curI) <= (phone || dense ? 2 : 1);
   return (
     <>
       <div
@@ -132,7 +136,7 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
           const style: CSSProperties = {
             left: `${((i * 100) / N).toFixed(2)}%`,
             width: `${((100 / N) * (dense ? 0.8 : 0.9)).toFixed(2)}%`,
-            height: `calc(24px + (100% - 80px) * ${(N > 1 ? i / (N - 1) : 1).toFixed(3)})`,
+            height: `calc(30px + (100% - ${phone ? 64 : 80}px) * ${(N > 1 ? i / (N - 1) : 1).toFixed(3)})`,
             background:
               b.state === "done"
                 ? "#00a045"
@@ -164,15 +168,17 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
                   {tip(b)}
                 </span>
               )}
-              {!on && b.mark && b.mark !== "★" && b.state !== "cur" && (
-                <span className={`mq4g-bar-ms is-${b.state}`}>{b.mark}</span>
-              )}
+              {!on &&
+                b.mark &&
+                b.mark !== "★" &&
+                b.state !== "cur" &&
+                !nearMe(i) && (
+                  <span className={`mq4g-bar-ms is-${b.state}`}>{b.mark}</span>
+                )}
               {b.state === "cur" && (
                 <>
                   <span className="mq4g-me" />
-                  <span
-                    className={`mq4g-here${i < 2 ? " is-l" : i > N - 3 ? " is-r" : ""}`}
-                  >
+                  <span className={`mq4g-here${i > N - 2 ? " is-r" : ""}`}>
                     ви тут
                   </span>
                 </>

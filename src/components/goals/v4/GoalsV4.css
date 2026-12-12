@@ -4002,3 +4002,56 @@
 .mq4g .mq4g-back {
   margin: 0 auto 0 0 !important;
 }
+
+/* Сторінка деталей: кругла стрілка «назад» поруч із назвою */
+.mq4g-page-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mq4g .mq4g-page-h .mq4g-back {
+  width: 44px !important;
+  max-width: none;
+  align-self: center !important;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  margin: 0 !important;
+  border-radius: 50%;
+  justify-content: center;
+}
+.mq4g-page-h .mq4g-page-t {
+  min-width: 0;
+  gap: 4px;
+}
+.mq4g-page-h .mq4g-page-t h1 {
+  font-size: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Лесенка (правки 4): компактніший графік, поточна сходинка в обводці, «ви тут» по центру */
+.mq4g-chart.is-phone {
+  height: 170px;
+}
+.mq4g-bar.is-cur {
+  background: #262b37 !important;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.mq4g-bar.is-cur .mq4g-bar-top {
+  display: none;
+}
+.mq4g-bar.is-cur .mq4g-bar-n {
+  color: #fff;
+}
+.mq4g-here {
+  bottom: calc(100% + 32px);
+}
+.mq4g-me {
+  bottom: calc(100% + 7px);
+}
+.mq4g-page .mq4g-chart.is-phone {
+  height: 190px;
+  margin-top: 30px;
+}
