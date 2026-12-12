@@ -66,6 +66,7 @@ export function GoalDetailsDialog({
   onPause,
   onFinish,
   onRecords,
+  onEdit,
 }: {
   goal: Goal | null;
   bets: Bet[];
@@ -76,6 +77,7 @@ export function GoalDetailsDialog({
   onPause: (g: Goal) => void;
   onFinish: (g: Goal) => void;
   onRecords: () => void;
+  onEdit: (g: Goal) => void;
 }) {
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [goal?.id]);
@@ -141,6 +143,15 @@ export function GoalDetailsDialog({
                 <button
                   type="button"
                   className="mq4p-btn is-outline"
+                  onClick={() => onEdit(g)}
+                >
+                  Редагувати правила
+                </button>
+              )}
+              {!isDone(g) && !c.ladder && (
+                <button
+                  type="button"
+                  className="mq4p-btn is-outline"
                   onClick={() => onPause(g)}
                 >
                   {g.paused ? "Продовжити" : "Пауза"}
@@ -175,7 +186,7 @@ export function GoalDetailsDialog({
   );
 }
 
-function Tile({ v, k, cls }: { v: ReactNode; k: string; cls?: string }) {
+export function Tile({ v, k, cls }: { v: ReactNode; k: string; cls?: string }) {
   return (
     <span className="mq4g-tile">
       <b className={cls}>{v}</b>
@@ -184,7 +195,7 @@ function Tile({ v, k, cls }: { v: ReactNode; k: string; cls?: string }) {
   );
 }
 
-function LadderDetails({
+export function LadderDetails({
   c,
   devs,
   more,
@@ -231,7 +242,7 @@ function LadderDetails({
         />
       </div>
       <span className="mq4t-lab">План кроків</span>
-      <ol className="mq4g-plan">
+      <ol className={`mq4g-plan${phone ? " is-phone" : ""}`}>
         {l.bars.map((b) => {
           if (b.state === "done")
             return (
@@ -294,7 +305,7 @@ function LadderDetails({
           Показати ще {plan.length - SHOW} {stepWord(plan.length - SHOW)} ↓
         </button>
       )}
-      <div className="mq4g-goalrow">
+      <div className={`mq4g-goalrow${phone ? " is-phone" : ""}`}>
         <i>★</i>
         <span>
           <b>Ціль · {M(l.target)}</b>
@@ -309,7 +320,7 @@ function LadderDetails({
 }
 
 /** Plan vs fact for amount / ROI / win rate. */
-function SimpleDetails({
+export function SimpleDetails({
   c,
   bets,
   devs,
@@ -532,16 +543,20 @@ function SimpleDetails({
 export function GoalDeleteDialog({
   goal,
   bets,
+  phone: ph,
   onClose,
   onDelete,
   onFinish,
 }: {
   goal: Goal | null;
   bets: Bet[];
+  phone?: boolean;
   onClose: () => void;
   onDelete: () => void;
   onFinish: (g: Goal) => void;
 }) {
+  const [sure, setSure] = useState(false);
+  useEffect(() => setSure(false), [goal?.id]);
   const g = goal;
   const c = g ? cardVm(g, bets, 0) : null;
   const n = g ? linkedOf(g, bets).all.length : 0;
@@ -551,12 +566,16 @@ export function GoalDeleteDialog({
         {g && c && (
           <>
             <div className="mq4t-dlg-body">
-              <div className="mq4t-dlg-head is-del">
-                <span className="mq4t-dlg-ico is-red">
-                  <Ico n="trash" s={20} />
-                </span>
+              <div className={`mq4t-dlg-head${ph ? "" : " is-del"}`}>
+                {!ph && (
+                  <span className="mq4t-dlg-ico is-red">
+                    <Ico n="trash" s={20} />
+                  </span>
+                )}
                 <span>
-                  <span className="mq4g-del-l">Видалення</span>
+                  <span className={ph ? "mq4t-lab is-xs" : "mq4g-del-l"}>
+                    Видалення
+                  </span>
                   <DialogTitle>Видалити «{g.name}»?</DialogTitle>
                 </span>
                 <DialogClose className="mq4p-round" aria-label="Закрити">
@@ -566,41 +585,78 @@ export function GoalDeleteDialog({
               <DialogDescription className="mq4t-sr">
                 Ціль і прогрес буде видалено, записи залишаться в журналі
               </DialogDescription>
-              <div className="mq4g-delcard">
-                <span className="mq4g-ti">
-                  <TypeIco t={g.type} />
-                </span>
-                <span>
+              {ph ? (
+                <div className="mq4g-delcard is-dark">
                   <b>{g.name}</b>
-                  <span className="mq4g-mut">
+                  <span className="mq4g-cap">
                     {TYPE_LABEL[g.type]} · {c.sub.split(" · ")[0]} · {c.val}{" "}
                     {c.of}
                   </span>
-                </span>
-                <span className="mq4g-delbar">
-                  <span style={{ width: `${Math.round(c.ring.p * 100)}%` }} />
-                </span>
-              </div>
-              <ul className="mq4g-dellist">
+                </div>
+              ) : (
+                <div className="mq4g-delcard">
+                  <span className="mq4g-ti">
+                    <TypeIco t={g.type} />
+                  </span>
+                  <span>
+                    <b>{g.name}</b>
+                    <span className="mq4g-mut">
+                      {TYPE_LABEL[g.type]} · {c.sub.split(" · ")[0]} · {c.val}{" "}
+                      {c.of}
+                    </span>
+                  </span>
+                  <span className="mq4g-delbar">
+                    <span style={{ width: `${Math.round(c.ring.p * 100)}%` }} />
+                  </span>
+                </div>
+              )}
+              <ul className={`mq4g-dellist${ph ? " is-phone" : ""}`}>
                 <li>
-                  <b className="is-x">✕</b> Ціль, кроки й прогрес буде видалено
+                  <b className="is-x">✕</b>
+                  <span>Ціль, кроки й прогрес буде видалено</span>
                 </li>
                 <li>
-                  <b className="is-v">✓</b>{" "}
-                  {n
-                    ? `${n} ${recWord(n)} залишаться в журналі — просто без прив’язки до цілі`
-                    : "У журналі немає записів цієї цілі"}
+                  <b className="is-v">✓</b>
+                  <span>
+                    {n
+                      ? `${n} ${recWord(n)} залишаться в журналі — просто без прив’язки до цілі`
+                      : "У журналі немає записів цієї цілі — нічого не загубиться"}
+                  </span>
                 </li>
               </ul>
-              {!isDone(g) && (
-                <span className="mq4g-cap">
-                  Не хочете продовжувати? Можна «Завершити» — ціль збережеться в
-                  історії.
-                </span>
+              {!isDone(g) &&
+                (ph ? (
+                  <div className="mq4g-delhint">
+                    <span>
+                      Не хочете продовжувати? Можна «Завершити» — ціль
+                      збережеться в історії.
+                    </span>
+                    <button type="button" onClick={() => onFinish(g)}>
+                      Завершити замість видалення →
+                    </button>
+                  </div>
+                ) : (
+                  <span className="mq4g-cap">
+                    Не хочете продовжувати? Можна «Завершити» — ціль збережеться
+                    в історії.
+                  </span>
+                ))}
+              {ph && (
+                <label className="mq4g-sure">
+                  <input
+                    type="checkbox"
+                    checked={sure}
+                    onChange={(e) => setSure(e.target.checked)}
+                  />
+                  <span className="mq4g-box2" aria-hidden="true">
+                    {sure && <Check />}
+                  </span>
+                  Розумію, прогрес не відновити
+                </label>
               )}
             </div>
             <div className="mq4t-dlg-foot mq4g-delfoot">
-              {!isDone(g) && (
+              {!isDone(g) && !ph && (
                 <button
                   type="button"
                   className="mq4g-link"
@@ -614,7 +670,8 @@ export function GoalDeleteDialog({
               </DialogClose>
               <button
                 type="button"
-                className="mq4p-btn is-danger"
+                className={`mq4p-btn ${ph ? "mq4g-delbtn" : "is-danger"}`}
+                disabled={ph && !sure}
                 onClick={onDelete}
               >
                 Видалити
@@ -641,10 +698,13 @@ const inDays = (n: number) => {
 };
 export function GoalPauseDialog({
   goal,
+  streak,
   onClose,
   onPause,
 }: {
   goal: Goal | null;
+  /** Days in a row without deviations, up to today. */
+  streak: number;
   onClose: () => void;
   onPause: (g: Goal, until?: string, reason?: string) => void;
 }) {
@@ -731,10 +791,24 @@ export function GoalPauseDialog({
                   className="mq4t-fin"
                   value={why}
                   maxLength={120}
-                  placeholder="Наприклад, перерва між турнірами"
+                  placeholder="Наприклад: перерва на сесію"
                   onChange={(e) => setWhy(e.target.value)}
                 />
               </label>
+              {streak >= 2 && (
+                <div className="mq4g-streak">
+                  <span aria-hidden="true">🔥</span>
+                  <span>
+                    Серія «{streak} {dayW(streak)} без відхилень» на паузі не
+                    переривається.
+                  </span>
+                </div>
+              )}
+              {phone() && (
+                <span className="mq4g-cap is-c">
+                  Продовжити можна будь-коли
+                </span>
+              )}
             </div>
             <div className="mq4t-dlg-foot">
               {!phone() && (
@@ -938,6 +1012,411 @@ export function GoalResultDialog({
             {ok ? "Наступна ціль →" : lad ? "Нова лесенка" : "Нова ціль"}
           </button>
         </div>
+      </SwipeSheet>
+    </Dialog>
+  );
+}
+
+/* ═══════ Деталі на телефоні — окрема сторінка (GlMobileDetails) ═══════ */
+export function GoalDetailsPage({
+  goal,
+  bets,
+  devs,
+  onBack,
+  onAdd,
+  onFinish,
+  onEdit,
+  onRecords,
+  foot,
+}: {
+  goal: Goal;
+  bets: Bet[];
+  devs: number;
+  onBack: () => void;
+  onAdd: (g: Goal) => void;
+  onFinish: (g: Goal) => void;
+  onEdit: (g: Goal) => void;
+  onRecords: () => void;
+  foot: string;
+}) {
+  const [more, setMore] = useState(false);
+  const c = cardVm(goal, bets, devs);
+  const l = c.ladder;
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [goal.id]);
+  return (
+    <div className="mq4p mq4m mq4t mq4g mq4g-page">
+      <button type="button" className="mq4g-back" onClick={onBack}>
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="m15 18-6-6 6-6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        Цілі
+      </button>
+      <span className="mq4g-page-t">
+        <span className="mq4g-cap">
+          {TYPE_LABEL[goal.type]} ·{" "}
+          {goal.isPrimary ? "основна ціль" : "деталі цілі"}
+          {goal.paused ? " · на паузі" : ""}
+        </span>
+        <h1>{goal.name}</h1>
+      </span>
+      {l ? (
+        <>
+          <section className="mq4t-card mq4g-pcard">
+            <span className="mq4g-pbig">
+              <span className="mq4g-num">
+                {num(l.bank)} <i>{l.cur}</i>
+              </span>
+              <span className="mq4g-cap">
+                із {money(l.target, l.cur)} · крок{" "}
+                {Math.min(l.done + 1, l.total)} з {l.total}
+              </span>
+            </span>
+            <LadderChart l={l} phone />
+            <div className="mq4g-tiles is-phone">
+              <Tile v={money(l.start, l.cur)} k="Старт" />
+              <Tile v={`${odds(l.min)}–${odds(l.max)}`} k="Коефіцієнти" />
+              <Tile v={l.strict ? "Жорсткий" : "М’який"} k="Після програшу" />
+              <Tile
+                v={devs}
+                k={`${devWord(devs)[0].toUpperCase()}${devWord(devs).slice(1)}`}
+                cls={devs ? "is-r" : "is-g"}
+              />
+            </div>
+          </section>
+          <section className="mq4t-card mq4g-pcard is-plan">
+            <PlanList
+              c={c}
+              more={more}
+              onMore={() => setMore((x) => !x)}
+              onAdd={() => onAdd(goal)}
+            />
+          </section>
+        </>
+      ) : (
+        <section className="mq4t-card mq4g-pcard">
+          <SimpleDetails c={c} bets={bets} devs={devs} />
+        </section>
+      )}
+      {!isDone(goal) && (
+        <div className="mq4g-pbtns">
+          <button
+            type="button"
+            className="mq4g-obtn"
+            onClick={() => onEdit(goal)}
+          >
+            Редагувати правила
+          </button>
+          <button
+            type="button"
+            className="mq4g-obtn is-red"
+            onClick={() => onFinish(goal)}
+          >
+            Завершити ціль
+          </button>
+        </div>
+      )}
+      {!isDone(goal) &&
+        (l ? (
+          !goal.paused && (
+            <button
+              type="button"
+              className="mq4p-btn is-green mq4g-pfull"
+              onClick={() => onAdd(goal)}
+            >
+              Додати запис кроку {Math.min(l.done + 1, l.total)}
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            className="mq4p-btn is-green mq4g-pfull"
+            onClick={onRecords}
+          >
+            Записи цілі
+          </button>
+        ))}
+      <p className="mq4t-foot">{foot}</p>
+    </div>
+  );
+}
+
+/** «План кроків» on its own (the phone page). */
+function PlanList({
+  c,
+  more,
+  onMore,
+  onAdd,
+}: {
+  c: CardVm;
+  more: boolean;
+  onMore: () => void;
+  onAdd: () => void;
+}) {
+  const l = c.ladder!;
+  const M = (n: number) => money(n, l.cur);
+  const plan = l.bars.filter((b) => b.state === "plan");
+  const SHOW = 5;
+  const est = odds(l.estOdds);
+  const markOf = (n: number) =>
+    l.milestones.find((x) => x.step === n && !x.target)?.label || "";
+  return (
+    <>
+      <span className="mq4t-lab">План кроків</span>
+      <ol className="mq4g-plan is-phone">
+        {l.bars.map((b) => {
+          if (b.state === "done")
+            return (
+              <li key={b.n} className="is-done">
+                <i>
+                  <Check />
+                </i>
+                <span>
+                  <b>
+                    Крок {b.n} · {M(b.from)} → {M(b.to)}
+                  </b>
+                  <span className="mq4g-cap">
+                    {b.odds ? `коеф. ${odds(b.odds)} · ` : ""}виграш +
+                    {M(b.to - b.from)}
+                    {b.at ? ` · ${dayMonth(b.at)}` : ""}
+                  </span>
+                </span>
+                <em>Виконано</em>
+              </li>
+            );
+          if (b.state === "cur")
+            return (
+              <li key={b.n} className="is-cur">
+                <span className="mq4g-cur-h">
+                  <i>{b.n}</i>
+                  <span>
+                    <b>
+                      Крок {b.n} · ставка {M(b.from)}
+                    </b>
+                    <span className="mq4g-cap">
+                      коеф. {odds(l.min)} – {odds(l.max)} · після виграшу{" "}
+                      {num(l.afterMin)} – {M(l.afterMax)}
+                    </span>
+                  </span>
+                </span>
+                {!c.goal.paused && (
+                  <button
+                    type="button"
+                    className="mq4p-btn is-green"
+                    onClick={onAdd}
+                  >
+                    + Додати запис
+                  </button>
+                )}
+              </li>
+            );
+          const idx = plan.indexOf(b);
+          if (!more && idx >= SHOW) return null;
+          return (
+            <li key={b.n} className="is-plan">
+              <i>{b.n}</i>
+              <span>
+                <b>
+                  ≈ {M(b.from)} → ≈ {M(b.to)}
+                </b>
+                <span className="mq4g-cap">план · від коеф. {est}</span>
+              </span>
+              {markOf(b.n) && <em className="is-ms">{markOf(b.n)}</em>}
+            </li>
+          );
+        })}
+      </ol>
+      {plan.length > SHOW && (
+        <button type="button" className="mq4g-more2" onClick={onMore}>
+          {more
+            ? "Сховати ↑"
+            : `Показати ще ${plan.length - SHOW} ${stepWord(plan.length - SHOW)} ↓`}
+        </button>
+      )}
+      <div className="mq4g-goalrow is-phone">
+        <i>★</i>
+        <span>
+          <b>Ціль · {M(l.target)}</b>
+          <span className="mq4g-cap">
+            крок {l.total} · банк ≈{M(l.target)} · ще {l.total - l.done}{" "}
+            {winWord(l.total - l.done)} поспіль від коеф. {est}
+          </span>
+        </span>
+      </div>
+    </>
+  );
+}
+
+/* ═══════ Редагувати правила ═══════ */
+const toN = (s: string) => Number(s.replace(/\s/g, "").replace(",", ".")) || 0;
+export function GoalRulesDialog({
+  goal,
+  onClose,
+  onSave,
+}: {
+  goal: Goal | null;
+  onClose: () => void;
+  onSave: (g: Goal, patch: Partial<Goal>) => void;
+}) {
+  const g = goal;
+  const [name, setName] = useState("");
+  const [perDay, setPerDay] = useState(0);
+  const [min, setMin] = useState("");
+  const [max, setMax] = useState("");
+  const [deadline, setDeadline] = useState("");
+  useEffect(() => {
+    if (!g) return;
+    setName(g.name);
+    setPerDay(g.betsPerDay || 0);
+    setMin(g.minOdds ? odds(g.minOdds) : "");
+    setMax(g.maxOdds ? odds(g.maxOdds) : "");
+    setDeadline(g.deadline ? g.deadline.slice(0, 10) : "");
+  }, [g]);
+  const ladder = g?.type === "ladder";
+  const lo = toN(min),
+    hi = toN(max);
+  const badOdds =
+    !ladder &&
+    ((min && !(lo > 1)) || (max && !(hi > 1)) || (lo && hi && hi < lo));
+  const bad = !name.trim() || !!badOdds;
+  return (
+    <Dialog open={!!g} onOpenChange={(o) => !o && onClose()}>
+      <SwipeSheet className="mq4p-dialog mq4t-dlg mq4g-dlg" onClose={onClose}>
+        {g && (
+          <>
+            <div className="mq4t-dlg-body">
+              <div className="mq4t-dlg-head">
+                <span>
+                  <span className="mq4t-lab is-xs">
+                    {TYPE_LABEL[g.type]} · {g.name}
+                  </span>
+                  <DialogTitle>Редагувати правила</DialogTitle>
+                </span>
+                <DialogClose className="mq4p-round" aria-label="Закрити">
+                  <Ico n="close" />
+                </DialogClose>
+              </div>
+              <DialogDescription className="mq4t-cap is-soft">
+                Прогрес і записи збережуться. Нові правила діятимуть з цього
+                дня.
+              </DialogDescription>
+              <label className="mq4t-fl">
+                <span className="mq4t-lab">
+                  Назва цілі <b>*</b>
+                </span>
+                <input
+                  className={`mq4t-fin${!name.trim() ? " is-err" : ""}`}
+                  value={name}
+                  maxLength={80}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <div className="mq4g-box">
+                <div className="mq4g-grid2">
+                  <div className="mq4t-fl">
+                    <span className="mq4t-lab">Ставок на день, до</span>
+                    <span className="mq4g-step">
+                      <button
+                        type="button"
+                        className="mq4g-rb"
+                        aria-label="Менше"
+                        onClick={() => setPerDay((x) => Math.max(0, x - 1))}
+                      >
+                        −
+                      </button>
+                      <span className="mq4g-step-v" aria-live="polite">
+                        {perDay || "∞"}
+                      </span>
+                      <button
+                        type="button"
+                        className="mq4g-rb"
+                        aria-label="Більше"
+                        onClick={() => setPerDay((x) => Math.min(50, x + 1))}
+                      >
+                        +
+                      </button>
+                    </span>
+                  </div>
+                  {!ladder && (
+                    <div className="mq4t-fl">
+                      <span className="mq4t-lab">Коефіцієнти</span>
+                      <span className="mq4g-odds">
+                        <input
+                          className={`mq4t-fin${badOdds ? " is-err" : ""}`}
+                          inputMode="decimal"
+                          placeholder="1,30"
+                          aria-label="Мінімальний коефіцієнт"
+                          value={min}
+                          onChange={(e) => setMin(e.target.value)}
+                        />
+                        <span className="mq4g-cap">–</span>
+                        <input
+                          className={`mq4t-fin${badOdds ? " is-err" : ""}`}
+                          inputMode="decimal"
+                          placeholder="2,00"
+                          aria-label="Максимальний коефіцієнт"
+                          value={max}
+                          onChange={(e) => setMax(e.target.value)}
+                        />
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {ladder && (
+                  <span className="mq4g-cap is-lh">
+                    Коефіцієнти й кроки лесенки задаються при створенні — щоб
+                    змінити їх, створіть нову лесенку.
+                  </span>
+                )}
+              </div>
+              {!ladder && (
+                <label className="mq4t-fl">
+                  <span className="mq4t-lab">Дедлайн</span>
+                  <input
+                    type="date"
+                    className="mq4t-fin mq4g-date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                  />
+                  <span className="mq4t-hint">Порожньо — без дедлайну</span>
+                </label>
+              )}
+            </div>
+            <div className="mq4t-dlg-foot">
+              <DialogClose className="mq4p-btn is-outline">
+                Скасувати
+              </DialogClose>
+              <button
+                type="button"
+                className="mq4p-btn is-green"
+                disabled={bad}
+                onClick={() =>
+                  onSave(g, {
+                    name: name.trim(),
+                    betsPerDay: perDay,
+                    ...(ladder
+                      ? {}
+                      : {
+                          minOdds: lo > 1 ? lo : undefined,
+                          maxOdds: hi > 1 ? hi : undefined,
+                          deadline: deadline || undefined,
+                        }),
+                  })
+                }
+              >
+                Зберегти
+              </button>
+            </div>
+          </>
+        )}
       </SwipeSheet>
     </Dialog>
   );

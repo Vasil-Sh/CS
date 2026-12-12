@@ -3470,3 +3470,379 @@
 .mq4g-rhead {
   padding: 8px 0 0 8px;
 }
+
+/* ═══════ Правки (3): сторінка деталей, видалення й пауза на телефоні ═══════ */
+.mq4g-page {
+  gap: 14px;
+}
+.mq4g-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid #ffffff26;
+  background: transparent;
+  color: #fff;
+  font:
+    600 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.mq4g-back:active {
+  transform: scale(0.96);
+}
+.mq4g-page-t {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mq4g-page-t h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #fff;
+}
+.mq4g-pcard {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mq4g-pcard.is-plan {
+  padding: 16px;
+  gap: 8px;
+}
+.mq4g-pbig {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mq4g-pbig .mq4g-num {
+  font-size: 36px;
+}
+.mq4g-pbig .mq4g-num i {
+  font-style: normal;
+  font-size: 15px;
+  color: #9aa0ad;
+  margin-left: 4px;
+}
+.mq4g-page .mq4g-chart {
+  height: 250px;
+  margin-top: 26px;
+}
+.mq4g-tiles.is-phone {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mq4g-tiles.is-phone .mq4g-tile {
+  gap: 6px;
+  padding: 12px;
+}
+.mq4g-tiles.is-phone .mq4g-tile b {
+  font-size: 17px;
+}
+/* план кроків — телефон */
+.mq4g-plan.is-phone {
+  gap: 8px;
+}
+.mq4g-plan.is-phone li {
+  gap: 12px;
+  padding: 10px 12px;
+  flex-wrap: nowrap;
+}
+.mq4g-plan.is-phone li > i {
+  width: 28px;
+  height: 28px;
+}
+.mq4g-plan.is-phone li b {
+  font-size: 13px;
+}
+.mq4g-plan.is-phone li.is-done {
+  background: #262b37;
+}
+.mq4g-plan.is-phone li.is-done > i {
+  background: #00a045;
+  border-color: #00a045;
+  color: #fff;
+}
+.mq4g-plan.is-phone li > em {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  background: #00a0451f;
+}
+.mq4g-plan.is-phone li.is-plan {
+  border: 1px dashed #ffffff1c;
+}
+.mq4g-plan.is-phone li.is-plan b {
+  font-weight: 500;
+}
+.mq4g-plan.is-phone li > em.is-ms {
+  margin-left: auto;
+  background: transparent;
+  padding: 0;
+  font-weight: 500;
+  font-size: 12px;
+  color: #8f95a3;
+  white-space: nowrap;
+}
+.mq4g-plan.is-phone li.is-cur {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+}
+.mq4g-cur-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mq4g-cur-h > i {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: #171a21;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+}
+.mq4g-cur-h > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mq4g-cur-h b {
+  font-size: 14px !important;
+}
+.mq4g-plan.is-phone li.is-cur .mq4p-btn {
+  width: 100%;
+  height: 42px;
+}
+.mq4g-goalrow.is-phone {
+  border: 1px solid #3a6cf040;
+  background: #3a6cf014;
+  padding: 12px;
+}
+.mq4g-goalrow.is-phone > i {
+  width: 28px;
+  height: 28px;
+  background: var(--sel, #3a6cf0);
+  color: #fff;
+}
+.mq4g-pbtns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mq4g-pbtns .mq4g-obtn {
+  height: 44px;
+}
+.mq4g-obtn.is-red {
+  color: #ffb3a8;
+}
+.mq4g-pfull {
+  height: 48px !important;
+  font-size: 14px;
+}
+/* видалення — телефон */
+.mq4g-delcard.is-dark {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ffffff0a;
+  color: #fff;
+}
+.mq4g-delcard.is-dark b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mq4g-dellist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.mq4g-dellist.is-phone b {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+.mq4g-dellist.is-phone .is-x {
+  background: #ff8a7a26;
+}
+.mq4g-dellist.is-phone .is-v {
+  background: #3ddc8426;
+}
+.mq4g-delhint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid #3a6cf055;
+  background: #3a6cf014;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c7cbd5;
+}
+.mq4g-delhint button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8fb3ff;
+  font:
+    700 13px Manrope,
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.mq4g-sure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #e6e8ee;
+  cursor: pointer;
+}
+.mq4g-sure input {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.mq4g-box2 {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+  border: 1.5px solid #ffffff4d;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.mq4g-sure input:checked + .mq4g-box2 {
+  background: #e5533f;
+  border-color: #e5533f;
+}
+.mq4g-sure input:focus-visible + .mq4g-box2 {
+  outline: 2px solid var(--sel, #3a6cf0);
+  outline-offset: 2px;
+}
+.mq4g-delbtn {
+  background: #e5533f;
+  color: #fff;
+}
+.mq4g-delbtn:disabled {
+  background: #ffffff14;
+  color: #8f95a3;
+  cursor: not-allowed;
+}
+/* пауза */
+.mq4g-pico {
+  background: #fff !important;
+  color: #111318 !important;
+}
+.mq4g-streak {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ffffff0a;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c7cbd5;
+}
+@media (max-width: 640px) {
+  .mq4g-pico {
+    background: #ffffff14 !important;
+    color: #fff !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .mq4g-pchips button {
+    height: 46px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+/* порожній список */
+.mq4g-elist {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 18px 24px;
+  border-radius: 20px;
+  border: 1.5px dashed #d3d7de;
+  text-align: center;
+  color: #171a21;
+}
+.mq4g-elist-i {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 14px #0000000f;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0a8a3d;
+}
+.mq4g-elist b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mq4g-elist > span:not(.mq4g-elist-i) {
+  max-width: 320px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #7d8391;
+}
+.mq4g-elist .mq4g-wbtn {
+  height: 40px;
+  margin-top: 4px;
+}
+.mq4g-span {
+  grid-column: 1 / -1;
+}
+.mq4g-back {
+  width: max-content;
+}
+.mq4g-plan li.is-cur > .mq4g-cur-h {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.mq4g-dlg .mq4t-dlg-body {
+  text-align: left;
+}
+.mq4g-dlg .mq4t-dlg-ico.mq4g-pico {
+  display: grid !important;
+}
+.mq4g-delcard.is-dark {
+  align-items: flex-start;
+}
