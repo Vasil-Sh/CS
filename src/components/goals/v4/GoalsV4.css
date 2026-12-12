@@ -1454,6 +1454,18 @@
   height: 100%;
   border-radius: 3px;
   background: #171a21;
+  transform-origin: left;
+  animation: mq4gFill 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s infinite
+    alternate both;
+}
+.mq4g-how li {
+  animation: mq4gIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mq4g-how li:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.mq4g-how li:nth-child(3) {
+  animation-delay: 0.1s;
 }
 
 /* illustration */
@@ -2082,13 +2094,42 @@
   height: 52px;
   font-size: 14px;
 }
+.mq4m .mq4g-ehero,
+.mq4m .mq4g-how {
+  flex: none;
+}
 .mq4m .mq4g-how {
   padding: 16px;
+  gap: 10px;
 }
-.mq4m .mq4g-how-c,
+.mq4m .mq4g-how ol {
+  gap: 6px;
+}
+.mq4m .mq4g-how li {
+  padding: 12px;
+  border-radius: 16px;
+}
+.mq4m .mq4g-how-h b {
+  font-size: 13px;
+}
+.mq4m .mq4g-stepn {
+  width: 26px;
+  height: 26px;
+}
+.mq4m .mq4g-how-c {
+  padding-left: 36px;
+}
+.mq4m .mq4g-how-c .mq4g-gk {
+  height: 24px;
+}
+.mq4m .mq4g-how-c svg {
+  display: none;
+}
 .mq4m .mq4g-how-ex {
-  padding-left: 0;
-  margin-left: 0;
+  margin-left: 36px;
+  padding: 10px;
+  gap: 6px;
+  border-radius: 12px;
 }
 .mq4m .mq4g-stepn.is-on {
   background: var(--sel, #3a6cf0);
@@ -2102,4 +2143,524 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ═══════ «Створити ціль» (GlCreate / GlCreateLadder / GlMobileCreate) ═══════ */
+.mq4t-dlg.mq4p-dialog.mq4g-create {
+  max-width: 700px;
+}
+.mq4g-create .mq4t-dlg-body {
+  padding: 28px 28px 22px;
+  gap: 18px;
+}
+.mq4g-create .mq4t-dlg-head h2 {
+  font-size: 30px;
+}
+.mq4g-hr {
+  height: 1px;
+  background: #ffffff14;
+  flex: none;
+}
+.mq4g-tpls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mq4g-tpl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid #ffffff1c;
+  background: #1c1f2a;
+  color: #fff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    border-color 0.16s,
+    background-color 0.16s,
+    transform 0.14s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.mq4g-tpl:hover {
+  border-color: #ffffff40;
+}
+.mq4g-tpl:active {
+  transform: scale(0.97);
+}
+.mq4g-tpl.is-rep {
+  grid-column: 1 / -1;
+  border-style: dashed;
+}
+.mq4g-tpl-i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff10;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.mq4g-tpl-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mq4g-tpl-t b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mq4g-tpl-s {
+  margin-left: auto;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #3ddc8426;
+  color: #3ddc84;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+.mq4g-tcx {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mq4g-tcx button {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid #ffffff1c;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    border-color 0.16s,
+    background-color 0.16s,
+    transform 0.14s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.mq4g-tcx button:active {
+  transform: scale(0.97);
+}
+.mq4g-tcx button.is-on {
+  border-color: var(--sel, #3a6cf0);
+  background: #3a6cf014;
+}
+.mq4g-tcx-i {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff10;
+  display: grid;
+  place-items: center;
+}
+.mq4g-tcx button.is-on .mq4g-tcx-i {
+  background: var(--sel, #3a6cf0);
+}
+.mq4g-tcx-t {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mq4g-tcx-t b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mq4g-tcx-t .mq4g-cap {
+  line-height: 1.35;
+}
+.mq4g-tv-bar {
+  display: block;
+  height: 8px;
+  margin-top: auto;
+  border-radius: 4px;
+  background: #ffffff14;
+}
+.mq4g-tv-bar span {
+  display: block;
+  width: 64%;
+  height: 100%;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    115deg,
+    #3ddc84 0 3px,
+    #3ddc8466 3px 6px
+  );
+  transform-origin: left;
+  animation: mq4gFill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+.mq4g-tcx svg {
+  margin-top: auto;
+}
+.mq4g-tv-line {
+  stroke-dasharray: 200;
+  animation: mq4gDraw 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+@keyframes mq4gDraw {
+  from {
+    stroke-dashoffset: 200;
+  }
+}
+.mq4g-tv-wr {
+  display: flex;
+  gap: 3px;
+  margin-top: auto;
+}
+.mq4g-tv-wr i {
+  flex: 1;
+  height: 14px;
+  border-radius: 4px;
+  background: #ffffff26;
+  animation: mq4gPop 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) 0.2s both;
+}
+.mq4g-tv-wr i.is-w {
+  background: #3ddc84;
+}
+.mq4g-tv-st {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+  margin-top: auto;
+}
+.mq4g-tv-st i {
+  flex: 1;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    115deg,
+    #ffffff40 0 2px,
+    #ffffff10 2px 4px
+  );
+  transform-origin: bottom;
+  animation: mq4gUp 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.mq4g-tv-st i.is-w {
+  background: #3ddc84;
+}
+.mq4g-sfx {
+  position: relative;
+  display: block;
+}
+.mq4g-sfx input {
+  padding-right: 44px;
+}
+.mq4g-sfx > span {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8f95a3;
+  pointer-events: none;
+}
+.mq4g-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mq4g-grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.mq4g-pick button {
+  height: 40px;
+  font-size: 12px;
+}
+.mq4g-date {
+  color-scheme: dark;
+}
+.mq4g-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #1c212d;
+}
+.mq4g-box > .mq4g-row b {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+.mq4g-cap.is-lh {
+  line-height: 1.5;
+}
+.mq4g-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mq4g-rb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffffff26;
+  background: transparent;
+  color: #e6e8ee;
+  font:
+    700 16px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.mq4g-rb:hover {
+  background: #ffffff10;
+}
+.mq4g-rb:active {
+  transform: scale(0.94);
+}
+.mq4g-step-v {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid #ffffff1c;
+  background: #1c1f2a;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+.mq4g-odds {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mq4g-odds input {
+  width: 80px;
+  padding: 0;
+  text-align: center;
+}
+.mq4g-tog {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 0;
+  background: #262b37;
+  color: #fff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.mq4g-tog:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+.mq4g-tog > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mq4g-tog b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mq4g-sw {
+  width: 40px;
+  height: 22px;
+  flex: none;
+  border-radius: 99px;
+  padding: 3px;
+  background: #373c45;
+  transition: background-color 0.22s ease;
+}
+.mq4g-sw i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.26s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.mq4g-sw.is-on {
+  background: #00a045;
+}
+.mq4g-sw.is-on i {
+  transform: translateX(18px);
+}
+.mq4g-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mq4g-modes button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid #ffffff1c;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.mq4g-modes button > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mq4g-modes b {
+  font-size: 13px;
+  font-weight: 700;
+}
+.mq4g-modes button.is-on {
+  border-color: var(--sel, #3a6cf0);
+  background: #3a6cf014;
+}
+.mq4g-rad {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff4d;
+  box-sizing: border-box;
+  transition: border 0.18s;
+}
+.mq4g-modes button.is-on .mq4g-rad {
+  border: 5px solid var(--sel, #3a6cf0);
+  background: #fff;
+}
+.mq4g-speeds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mq4g-speeds button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid #ffffff1c;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.mq4g-speeds button b {
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.mq4g-speeds button.is-on {
+  background: #fff;
+  border-color: #fff;
+  color: #171a21;
+}
+.mq4g-speeds button.is-on .mq4g-cap {
+  color: #5a606d;
+}
+.mq4g-speed-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 30px;
+  margin-top: 6px;
+}
+.mq4g-speed-bars i {
+  flex: 1;
+  border-radius: 2px;
+  background: #ffffff40;
+  transform-origin: bottom;
+  animation: mq4gUp 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.mq4g-speeds button.is-on .mq4g-speed-bars i {
+  background: #171a21;
+}
+.mq4g-cfoot {
+  padding: 16px 28px;
+}
+.mq4g-cfoot .mq4p-btn {
+  padding: 0 20px;
+}
+@media (max-width: 640px) {
+  .mq4g-create .mq4t-dlg-body {
+    padding: 8px 16px 16px;
+    gap: 14px;
+  }
+  .mq4g-create .mq4t-dlg-head h2 {
+    font-size: 22px;
+  }
+  .mq4g-tpls {
+    display: flex;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 0 16px;
+    scrollbar-width: none;
+  }
+  .mq4g-tpls::-webkit-scrollbar {
+    display: none;
+  }
+  .mq4g-tpl {
+    flex: 0 0 170px;
+    align-items: flex-start;
+    padding: 12px;
+    min-height: 86px;
+  }
+  .mq4g-tpl.is-rep {
+    flex-basis: 220px;
+  }
+  .mq4g-tcx {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mq4g-tcx button {
+    padding: 10px 12px;
+    border-radius: 16px;
+    gap: 0;
+  }
+  .mq4g-grid2 {
+    grid-template-columns: 1fr;
+  }
+  .mq4g-grid4 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mq4g-modes {
+    grid-template-columns: 1fr;
+  }
+  .mq4g-speeds {
+    grid-template-columns: 1fr;
+  }
+  .mq4g-speeds button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 10px;
+  }
+  .mq4g-speeds button .mq4g-speed-bars {
+    display: none;
+  }
+  .mq4g-cfoot {
+    display: grid !important;
+    grid-template-columns: 1fr 1.4fr;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .mq4g-cfoot .mq4p-btn {
+    height: 48px !important;
+  }
+}
+.mq4g-create .mq4t-dlg-head > span:first-child:not(.mq4t-dlg-ico) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
