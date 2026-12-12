@@ -6,6 +6,7 @@ import type { Bet } from "@/types/betting";
 import type { ResultHint } from "@/components/mybets/JournalTable";
 import {
   groupRows,
+  hhmm,
   isExpress,
   keyOf,
   money,
@@ -37,6 +38,19 @@ import {
   Logos,
   Status,
 } from "./JournalV4Parts";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { openFeedback } from "@/components/shell/FeedbackDialog";
+import { UserDataService } from "@/lib/userDataService";
+import { csvCell } from "@/components/mybets/journalModel";
+import { JournalCompactDialog } from "./JournalCompact";
+import { JournalShareDialog } from "./JournalShare";
 import "@/components/profile/v4/ProfileV4.css";
 import "@/components/telegram/v4/TelegramV4.css";
 import "./JournalV4.css";
@@ -67,6 +81,167 @@ const SIZES = [10, 20, 50];
 const FOOT =
   "₴ і $ не підсумовуються; статистика вгорі — у вибраній валюті. MatchIQ — інструмент обліку, не букмекер: не приймає ставки. 21+ · Відповідальна гра: ліміти в Профілі.";
 
+/* ── Filters, columns, search helpers ── */
+interface Filters {
+  period: "all" | "7" | "30" | "90";
+  game: "all" | "CS2" | "Dota2";
+  cur: "all" | "UAH" | "USD";
+  cat: "all" | "single" | "express";
+  big?: boolean;
+}
+const NO_FILTERS: Filters = {
+  period: "all",
+  game: "all",
+  cur: "all",
+  cat: "all",
+};
+const PERIOD_OPTS = [
+  ["all", "Увесь час"],
+  ["7", "Останні 7 днів"],
+  ["30", "Останні 30 днів"],
+  ["90", "Останні 3 місяці"],
+] as const;
+const GAME_OPTS = [
+  ["all", "Усі ігри"],
+  ["CS2", "CS2"],
+  ["Dota2", "Dota 2"],
+] as const;
+const CUR_OPTS = [
+  ["all", "Усі валюти"],
+  ["UAH", "₴ UAH"],
+  ["USD", "$ USD"],
+] as const;
+const CAT_OPTS = [
+  ["all", "Усі записи"],
+  ["single", "Ординари"],
+  ["express", "Експреси"],
+] as const;
+const activeFilters = (f: Filters) =>
+  (["period", "game", "cur", "cat"] as const).filter((k) => f[k] !== "all")
+    .length + (f.big ? 1 : 0);
+function passFilters(b: Bet, f: Filters) {
+  if (f.period !== "all" && tsOf(b) < Date.now() - Number(f.period) * 864e5)
+    return false;
+  if (f.game !== "all" && (b.game === "Dota2" ? "Dota2" : "CS2") !== f.game)
+    return false;
+  if (f.cur !== "all" && curOf(b) !== f.cur) return false;
+  if (f.cat === "express" && !isExpress(b)) return false;
+  if (f.cat === "single" && isExpress(b)) return false;
+  if (f.big && amountOf(b) <= 500) return false;
+  return true;
+}
+const filterLabel = (f: Filters, cur: Cur) =>
+  [
+    f.cat === "express" ? "Експреси" : f.cat === "single" ? "Ординари" : "",
+    f.big ? `Ставки > 500 ${cur === "USD" ? "$" : "₴"}` : "",
+    f.period === "7"
+      ? "Цей тиждень"
+      : f.period !== "all"
+        ? `${f.period} днів`
+        : "",
+    f.game !== "all" ? (f.game === "Dota2" ? "Dota 2" : "CS2") : "",
+    f.cur !== "all" ? f.cur : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+function matchQuery(b: Bet, q: string) {
+  if (!q) return true;
+  return [
+    b.match,
+    b.team1,
+    b.team2,
+    b.betType,
+    b.selection,
+    b.tournament,
+    String(b.amount),
+  ]
+    .filter(Boolean)
+    .some((x) => String(x).toLowerCase().includes(q));
+}
+/** Highlights the search match in a title. */
+function Hl({ text, q }: { text: string; q: string }) {
+  if (!q) return <>{text}</>;
+  const i = text.toLowerCase().indexOf(q);
+  if (i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="mq4j-hl">{text.slice(i, i + q.length)}</mark>
+      {text.slice(i + q.length)}
+    </>
+  );
+}
+type Col = "market" | "amount" | "status" | "profit" | "date" | "goal";
+const COLS: [Col, string][] = [
+  ["market", "Ринок"],
+  ["amount", "Сума × коеф."],
+  ["status", "Статус"],
+  ["date", "Дата"],
+  ["goal", "Ціль"],
+  ["profit", "Прибуток"],
+];
+const DEFAULT_COLS: Col[] = ["market", "amount", "status", "profit"];
+const WIDTH: Record<Col, string> = {
+  market: "minmax(0, 1.1fr)",
+  amount: "84px",
+  status: "92px",
+  date: "84px",
+  goal: "minmax(0, 0.9fr)",
+  profit: "96px",
+};
+function gridOf(cols: Set<Col>) {
+  return [
+    "56px",
+    "minmax(0, 1.6fr)",
+    ...COLS.filter(([c]) => cols.has(c)).map(([c]) => WIDTH[c]),
+  ].join(" ");
+}
+function readCols(user: string): Set<Col> {
+  const saved = UserDataService.getUserData<Col[]>(
+    user,
+    "journal_cols",
+    DEFAULT_COLS,
+  );
+  return new Set(Array.isArray(saved) && saved.length ? saved : DEFAULT_COLS);
+}
+const writeCols = (user: string, c: Set<Col>) =>
+  UserDataService.setUserDataSync(user, "journal_cols", [...c]);
+const readRecent = (user: string) =>
+  UserDataService.getUserData<string[]>(user, "journal_recent", []) || [];
+const writeRecent = (user: string, r: string[]) =>
+  UserDataService.setUserDataSync(user, "journal_recent", r);
+function goalName(id?: string) {
+  if (!id) return "";
+  try {
+    const user = localStorage.getItem("username") || "";
+    const goals =
+      UserDataService.getUserData<{ id: string; name: string }[]>(
+        user,
+        "goals",
+        [],
+      ) || [];
+    return goals.find((g) => String(g.id) === String(id))?.name || "";
+  } catch {
+    return "";
+  }
+}
+function useOffline() {
+  const [off, setOff] = useState(
+    () => typeof navigator !== "undefined" && navigator.onLine === false,
+  );
+  useEffect(() => {
+    const on = () => setOff(false);
+    const offF = () => setOff(true);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", offF);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", offF);
+    };
+  }, []);
+  return off;
+}
+
 export interface JournalV4Props {
   bets: Bet[];
   currency: Cur;
@@ -83,6 +258,10 @@ export interface JournalV4Props {
   onRepeat: (b: Bet) => void;
   onNote: (b: Bet, note: string) => Promise<boolean>;
   loading?: boolean;
+  /** Error code when the journal could not be loaded and nothing is cached. */
+  error?: string;
+  loadedAt?: number;
+  onRetry?: () => void;
 }
 
 export default function JournalV4(p: JournalV4Props) {
@@ -95,6 +274,14 @@ export default function JournalV4(p: JournalV4Props) {
   const [sheet, setSheet] = useState<string | null>(null);
   const [markAll, setMarkAll] = useState(false);
   const [del, setDel] = useState<Bet | null>(null);
+  const [share, setShare] = useState<Bet | null>(null);
+  const [compact, setCompact] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [f, setF] = useState<Filters>(NO_FILTERS);
+  const [cols, setCols] = useState<Set<Col>>(() => readCols(p.username));
+  const [focus, setFocus] = useState(false);
+  const [recent, setRecent] = useState<string[]>(() => readRecent(p.username));
+  const offline = useOffline();
   const [busy, setBusy] = useState<string | null>(null);
   const cur = p.currency;
 
@@ -120,14 +307,12 @@ export default function JournalV4(p: JournalV4Props) {
     const byTab = p.bets.filter((b) =>
       tab === "all" ? b.result !== "Pending" : b.result === tab,
     );
-    const hit = (b: Bet) =>
-      !ql ||
-      [b.match, b.team1, b.team2, b.betType, b.selection, b.tournament]
-        .filter(Boolean)
-        .some((x) => String(x).toLowerCase().includes(ql));
-    return byTab.filter(hit).sort((a, b) => tsOf(b) - tsOf(a));
-  }, [p.bets, tab, ql]);
-  useEffect(() => setPage(1), [tab, ql, size]);
+    return byTab
+      .filter((b) => matchQuery(b, ql) && passFilters(b, f))
+      .sort((a, b) => tsOf(b) - tsOf(a));
+  }, [p.bets, tab, ql, f]);
+  const nF = activeFilters(f);
+  useEffect(() => setPage(1), [tab, ql, size, f]);
   const pages = Math.max(1, Math.ceil(filtered.length / size));
   const shown = filtered.slice((page - 1) * size, page * size);
   const groups = groupRows(shown, Date.now(), phone);
@@ -136,6 +321,12 @@ export default function JournalV4(p: JournalV4Props) {
   const sheetBet = p.bets.find((b) => keyOf(b) === sheet) || null;
 
   const mark = async (b: Bet, r: "Win" | "Loss") => {
+    if (offline) {
+      toast.error("Немає мережі", {
+        description: "Позначити результат можна, коли повернеться мережа.",
+      });
+      return;
+    }
     setBusy(`${keyOf(b)}:${r}`);
     const ok = await p.onMark(b, r);
     setBusy(null);
@@ -395,11 +586,6 @@ export default function JournalV4(p: JournalV4Props) {
               </div>
             );
           })}
-          {pending.length > 3 && (
-            <span className="mq4j-mut mq4j-more">
-              і ще {pending.length - 3} {recW(pending.length - 3)}
-            </span>
-          )}
         </div>
       )}
       {pending.length > 0 && (
@@ -415,7 +601,9 @@ export default function JournalV4(p: JournalV4Props) {
                   ?.scrollIntoView({ behavior: "smooth" });
               }}
             >
-              Показати в списку
+              {pending.length > 3
+                ? `Ще ${pending.length - 3} · показати в списку`
+                : "Показати в списку"}
             </button>
           )}
           <button
@@ -450,26 +638,35 @@ export default function JournalV4(p: JournalV4Props) {
     );
   };
 
+  const grid = gridOf(cols);
   const row = (b: Bet) => {
     const k = keyOf(b);
     const on = !phone && selBet && keyOf(selBet) === k;
     const [t1] = teamsOf(b);
     const ex = isExpress(b);
+    const title = matchTitle(b);
     return (
       <button
         key={k}
         type="button"
         className={`mq4j-r${on ? " is-on" : ""}`}
+        style={phone ? undefined : { gridTemplateColumns: grid }}
         aria-pressed={phone ? undefined : !!on}
         onClick={() => open(b)}
       >
         <Logos b={b} />
         <span className="mq4j-r-m">
-          <b>{matchTitle(b)}</b>
+          <b>
+            <Hl text={title} q={ql} />
+          </b>
           {phone ? (
             <span className="mq4j-r-sub">
               <i className="mq4j-tag">{marketShort(b)}</i>
-              <span>{ddmm(tsOf(b))}</span>
+              <span>
+                {ql
+                  ? `${money(amountOf(b), curOf(b))} × ${odds2(Number(b.odds))}`
+                  : ddmm(tsOf(b))}
+              </span>
             </span>
           ) : (
             <span className="mq4j-mut">
@@ -481,28 +678,46 @@ export default function JournalV4(p: JournalV4Props) {
         </span>
         {!phone && (
           <>
-            <span className="mq4j-r-k">
-              <i className="mq4j-tag">
-                {ex ? "Експрес" : marketOf(b) || pickOf(b)}
-              </i>
-              <span className="mq4j-mut">
-                {ex
-                  ? `${eventsN(b)} ${eventsW(eventsN(b))}`
-                  : [b.game === "Dota2" ? "Dota 2" : b.game || "", b.format]
-                      .filter(Boolean)
-                      .join(" · ")}
+            {cols.has("market") && (
+              <span className="mq4j-r-k">
+                <i className="mq4j-tag">
+                  {ex ? "Експрес" : marketOf(b) || pickOf(b)}
+                </i>
+                <span className="mq4j-mut">
+                  {ex
+                    ? `${eventsN(b)} ${eventsW(eventsN(b))}`
+                    : [b.game === "Dota2" ? "Dota 2" : b.game || "", b.format]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </span>
               </span>
-            </span>
-            <span className="mq4j-r-a">
-              <b>{money(amountOf(b), curOf(b))}</b>
-              <span className="mq4j-mut">× {odds2(Number(b.odds))}</span>
-            </span>
-            <span>
-              <Status r={b.result} />
-            </span>
+            )}
+            {cols.has("amount") && (
+              <span className="mq4j-r-a">
+                <b>{money(amountOf(b), curOf(b))}</b>
+                <span className="mq4j-mut">× {odds2(Number(b.odds))}</span>
+              </span>
+            )}
+            {cols.has("status") && (
+              <span>
+                <Status r={b.result} />
+              </span>
+            )}
+            {cols.has("date") && (
+              <span className="mq4j-r-d">
+                {new Date(tsOf(b)).toLocaleDateString("uk-UA")}
+              </span>
+            )}
+            {cols.has("goal") && (
+              <span className="mq4j-r-d mq4j-ell">
+                {goalName(b.goalId) || "—"}
+              </span>
+            )}
           </>
         )}
-        <span className="mq4j-r-p">{profitCell(b)}</span>
+        {(phone || cols.has("profit")) && (
+          <span className="mq4j-r-p">{profitCell(b)}</span>
+        )}
       </button>
     );
   };
@@ -515,13 +730,17 @@ export default function JournalV4(p: JournalV4Props) {
   const list = (
     <div className="mq4j-list">
       {!phone && (
-        <span className="mq4j-thead" aria-hidden="true">
+        <span
+          className="mq4j-thead"
+          aria-hidden="true"
+          style={{ gridTemplateColumns: grid }}
+        >
           <span />
           <span>Матч і вибір</span>
-          <span>Ринок</span>
-          <span>Сума × коеф.</span>
-          <span>Статус</span>
-          <span>Прибуток</span>
+          {COLS.filter(([c]) => c !== "profit" && cols.has(c)).map(([c, l]) => (
+            <span key={c}>{l}</span>
+          ))}
+          {cols.has("profit") && <span>Прибуток</span>}
         </span>
       )}
       {tab === "all" && pending.length > 0 && !ql && (
@@ -563,24 +782,37 @@ export default function JournalV4(p: JournalV4Props) {
             <span className="mq4j-nf-i" aria-hidden="true">
               ?
             </span>
-            <b>Нічого не знайдено</b>
+            <b>
+              {ql || nF
+                ? "Нічого не знайдено"
+                : tab === "Loss"
+                  ? "Програних записів немає"
+                  : tab === "Win"
+                    ? "Виграних записів ще немає"
+                    : tab === "Pending"
+                      ? "Нічого не очікує результату"
+                      : "Тут поки порожньо"}
+            </b>
             <span className="mq4j-mut">
-              {ql
-                ? "Спробуйте інший пошук або змініть вкладку."
-                : tab === "Pending"
-                  ? "Усі результати позначено."
-                  : "Тут поки порожньо."}
+              {ql || nF
+                ? "Спробуйте інший пошук або змініть фільтри."
+                : tab === "Loss"
+                  ? "Усі розраховані записи — виграші. Так тримати."
+                  : tab === "Pending"
+                    ? "Усі результати позначено."
+                    : "Додайте запис — він з’явиться тут."}
             </span>
-            {(ql || tab !== "all") && (
+            {(ql || tab !== "all" || nF > 0) && (
               <button
                 type="button"
                 className="mq4p-btn is-outline"
                 onClick={() => {
                   setQ("");
                   setTab("all");
+                  setF(NO_FILTERS);
                 }}
               >
-                Скинути
+                {ql || nF ? "Скинути фільтри" : "Показати всі"}
               </button>
             )}
           </div>
@@ -640,26 +872,252 @@ export default function JournalV4(p: JournalV4Props) {
     </div>
   );
 
+  const commitRecent = (v: string) => {
+    const t = v.trim();
+    if (t.length < 2) return;
+    const next = [
+      t,
+      ...recent.filter((x) => x.toLowerCase() !== t.toLowerCase()),
+    ].slice(0, 6);
+    setRecent(next);
+    writeRecent(p.username, next);
+  };
   const search = (
-    <label className="mq4t-search mq4j-search">
-      <span className="mq4t-sr">Пошук записів</span>
-      <input
-        type="search"
-        placeholder={phone ? "Матч, команда, ринок" : "Матч або команда"}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      {q && (
+    <span className={`mq4j-sbox${focus && phone ? " is-focus" : ""}`}>
+      <label className="mq4t-search mq4j-search">
+        <span className="mq4t-sr">Пошук записів</span>
+        <input
+          type="search"
+          placeholder={phone ? "Матч, команда, ринок" : "Матч або команда"}
+          value={q}
+          onFocus={() => setFocus(true)}
+          onBlur={() => {
+            commitRecent(q);
+            window.setTimeout(() => setFocus(false), 150);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              commitRecent(q);
+              (e.target as HTMLInputElement).blur();
+            }
+          }}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        {q && (
+          <button
+            type="button"
+            className="mq4j-sclear"
+            aria-label="Очистити пошук"
+            onClick={() => setQ("")}
+          >
+            ✕
+          </button>
+        )}
+      </label>
+      {phone && focus && (
         <button
           type="button"
-          className="mq4j-sclear"
-          aria-label="Очистити пошук"
-          onClick={() => setQ("")}
+          className="mq4j-scancel"
+          onClick={() => {
+            setQ("");
+            setFocus(false);
+          }}
         >
-          ✕
+          Скасувати
         </button>
       )}
-    </label>
+    </span>
+  );
+  const quick: [string, () => void][] = [
+    ["Експреси", () => setF({ ...NO_FILTERS, cat: "express" })],
+    [
+      `Ставки > 500 ${cur === "USD" ? "$" : "₴"}`,
+      () => setF({ ...NO_FILTERS, big: true }),
+    ],
+    ["Цей тиждень", () => setF({ ...NO_FILTERS, period: "7" })],
+  ];
+  const suggest = phone && focus && !q && (
+    <div className="mq4j-suggest">
+      {recent.length > 0 && (
+        <>
+          <span className="mq4j-row">
+            <span className="mq4j-mut">Нещодавні</span>
+            <button
+              type="button"
+              className="mq4j-lnk"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setRecent([]);
+                writeRecent(p.username, []);
+              }}
+            >
+              Очистити
+            </button>
+          </span>
+          <span className="mq4j-chips">
+            {recent.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setQ(r)}
+              >
+                {r}
+              </button>
+            ))}
+          </span>
+        </>
+      )}
+      <span className="mq4j-mut">
+        Шукайте за командою, турніром, ринком або сумою
+      </span>
+      <span className="mq4j-chips">
+        {quick.map(([l, go]) => (
+          <button
+            key={l}
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              go();
+              setFocus(false);
+              (document.activeElement as HTMLElement | null)?.blur();
+            }}
+          >
+            {l}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+
+  const filtersBtn = (
+    <button
+      type="button"
+      className={`mq4j-tool${filtersOpen || nF ? " is-on" : ""}`}
+      aria-expanded={filtersOpen}
+      onClick={() => setFiltersOpen(!filtersOpen)}
+    >
+      Фільтри{nF ? ` · ${nF}` : ""}
+    </button>
+  );
+  const filtersPanel = filtersOpen && (
+    <div className="mq4j-filters">
+      <div className="mq4j-fgrid">
+        {(
+          [
+            ["period", "Період", PERIOD_OPTS],
+            ["game", "Гра", GAME_OPTS],
+            ["cur", "Валюта", CUR_OPTS],
+            ["cat", "Категорія", CAT_OPTS],
+          ] as const
+        ).map(([k, l, opts]) => (
+          <label key={k} className="mq4j-fsel">
+            <span className="mq4j-mut">{l}</span>
+            <select
+              value={f[k]}
+              onChange={(e) => setF({ ...f, [k]: e.target.value })}
+            >
+              {opts.map(([v, t]) => (
+                <option key={v} value={v}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <span className="mq4j-row">
+        <span className="mq4j-mut">
+          Знайдено {filtered.length} {recW(filtered.length)}
+        </span>
+        {nF > 0 && (
+          <button
+            type="button"
+            className="mq4j-lnk"
+            onClick={() => setF(NO_FILTERS)}
+          >
+            Скинути фільтри
+          </button>
+        )}
+      </span>
+    </div>
+  );
+  const exportCsv = () => {
+    const head = [
+      "Дата",
+      "Матч",
+      "Вибір",
+      "Ринок",
+      "Сума",
+      "Валюта",
+      "Коефіцієнт",
+      "Статус",
+      "Прибуток",
+      "Стратегія",
+    ];
+    const lines = filtered.map((b) =>
+      [
+        new Date(tsOf(b)).toLocaleDateString("uk-UA"),
+        matchTitle(b),
+        pickOf(b),
+        isExpress(b) ? "Експрес" : marketOf(b),
+        amountOf(b),
+        curOf(b),
+        Number(b.odds),
+        b.result === "Win"
+          ? "Виграш"
+          : b.result === "Loss"
+            ? "Програш"
+            : "Очікує",
+        profitOf(b) ?? "",
+        b.strategy || "",
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+    const blob = new Blob(
+      ["\ufeff" + [head.map(csvCell).join(","), ...lines].join("\n")],
+      {
+        type: "text/csv;charset=utf-8",
+      },
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `matchiq-journal-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast.success("CSV збережено", {
+      description: `${filtered.length} ${recW(filtered.length)}`,
+    });
+  };
+  const colsMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="mq4j-tool">Колонки</DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="mq4j-cmenu">
+        <DropdownMenuCheckboxItem checked disabled>
+          Матч і вибір <span className="mq4j-always">завжди</span>
+        </DropdownMenuCheckboxItem>
+        {COLS.map(([c, l]) => (
+          <DropdownMenuCheckboxItem
+            key={c}
+            checked={cols.has(c)}
+            onSelect={(e) => e.preventDefault()}
+            onCheckedChange={(v) => {
+              const next = new Set(cols);
+              if (v) next.add(c);
+              else next.delete(c);
+              setCols(next);
+              writeCols(p.username, next);
+            }}
+          >
+            {l}
+          </DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={exportCsv}>Експорт CSV</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 
   const detailProps = (b: Bet) => ({
@@ -670,7 +1128,7 @@ export default function JournalV4(p: JournalV4Props) {
     busy,
     onMark: (x: Bet, r: "Win" | "Loss") => void mark(x, r),
     onUnmark: (x: Bet) => void p.onMark(x, "Pending"),
-    onShare: p.onShare,
+    onShare: (x: Bet) => setShare(x),
     onRepeat: p.onRepeat,
     onDelete: (x: Bet) => setDel(x),
     onNote: p.onNote,
@@ -686,7 +1144,20 @@ export default function JournalV4(p: JournalV4Props) {
         open={!!sheetBet}
         onClose={() => setSheet(null)}
       />
+      <JournalCompactDialog
+        open={compact}
+        bets={p.bets}
+        cur={cur}
+        phone={phone}
+        onClose={() => setCompact(false)}
+      />
+      <JournalShareDialog
+        b={share}
+        phone={phone}
+        onClose={() => setShare(null)}
+      />
       <MarkAllSheet
+        phone={phone}
         open={markAll}
         bets={pending}
         onClose={() => setMarkAll(false)}
@@ -723,6 +1194,63 @@ export default function JournalV4(p: JournalV4Props) {
   );
 
   const empty = !p.loading && p.bets.length === 0;
+  const offlineBar = offline && (
+    <div className="mq4j-offline" role="status">
+      Немає мережі · показуємо дані на {hhmm(p.loadedAt || Date.now())}
+    </div>
+  );
+  const state =
+    p.loading && p.bets.length === 0 ? (
+      <div
+        className="mq4j-skel"
+        aria-busy="true"
+        aria-label="Завантажуємо журнал"
+      >
+        <span className="mq4j-skel-c is-big">
+          <i className="is-ring" />
+          <span>
+            <i style={{ width: "40%" }} />
+            <i style={{ width: "60%", height: 26 }} />
+            <i style={{ width: "80%" }} />
+          </span>
+        </span>
+        <span className="mq4j-skel-c">
+          <i style={{ width: "35%" }} />
+          <i style={{ height: 44 }} />
+          <i style={{ height: 44 }} />
+        </span>
+      </div>
+    ) : p.error && p.bets.length === 0 ? (
+      <div className="mq4j-err" role="alert">
+        <span className="mq4j-err-i" aria-hidden="true">
+          !
+        </span>
+        <b>Не вдалося завантажити журнал</b>
+        <span className="mq4j-mut is-lh">
+          Записи збережені — це збій з’єднання з сервером. Спробуйте ще раз за
+          хвилину.
+        </span>
+        <span className="mq4j-err-b">
+          <button
+            type="button"
+            className="mq4p-btn is-green"
+            onClick={p.onRetry}
+          >
+            Спробувати ще раз
+          </button>
+          <button
+            type="button"
+            className="mq4p-btn is-outline"
+            onClick={() => openFeedback("problem")}
+          >
+            Написати в підтримку
+          </button>
+        </span>
+        <span className="mq4j-code">
+          Код: JRN-{p.error} · {hhmm(Date.now())}
+        </span>
+      </div>
+    ) : null;
 
   /* ── Phone ── */
   if (phone)
@@ -736,7 +1264,10 @@ export default function JournalV4(p: JournalV4Props) {
           {curSeg}
         </header>
         {scopeBar}
-        {empty ? (
+        {offlineBar}
+        {state ? (
+          state
+        ) : empty ? (
           <EmptyJournal phone onAdd={p.onAdd} />
         ) : (
           <>
@@ -755,7 +1286,30 @@ export default function JournalV4(p: JournalV4Props) {
                 </button>
               ))}
             </div>
-            <div className="mq4j-msearch">{search}</div>
+            <div className="mq4j-msearch">
+              {search}
+              {!(focus && phone) && (
+                <button
+                  type="button"
+                  className="mq4j-mcompact"
+                  onClick={() => setCompact(true)}
+                >
+                  Стислий
+                </button>
+              )}
+            </div>
+            {suggest}
+            {nF > 0 && (
+              <span className="mq4j-mf">
+                <span>
+                  {filterLabel(f, cur)} · {filtered.length}{" "}
+                  {recW(filtered.length)}
+                </span>
+                <button type="button" onClick={() => setF(NO_FILTERS)}>
+                  ✕
+                </button>
+              </span>
+            )}
             <section className="mq4j-mboard" id="mq4j-board">
               {list}
             </section>
@@ -788,7 +1342,10 @@ export default function JournalV4(p: JournalV4Props) {
         </span>
       </div>
       {scopeBar}
-      {empty ? (
+      {offlineBar}
+      {state ? (
+        state
+      ) : empty ? (
         <EmptyJournal onAdd={p.onAdd} />
       ) : (
         <>
@@ -820,8 +1377,20 @@ export default function JournalV4(p: JournalV4Props) {
             </div>
             <div className="mq4t-wtop mq4j-wtop">
               <h2>Ваші записи</h2>
-              <span className="mq4t-tools">{search}</span>
+              <span className="mq4t-tools">
+                {search}
+                {filtersBtn}
+                {colsMenu}
+                <button
+                  type="button"
+                  className="mq4j-tool is-dark"
+                  onClick={() => setCompact(true)}
+                >
+                  Стислий список
+                </button>
+              </span>
             </div>
+            {filtersPanel}
             <div className="mq4j-split">
               {list}
               {selBet && (

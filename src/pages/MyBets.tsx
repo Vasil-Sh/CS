@@ -61,6 +61,8 @@ export default function MyBets() {
   // ── State ──
   const [recentBets, setRecentBets] = useState<Bet[]>([]);
   const [betsLoaded, setBetsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [loadedAt, setLoadedAt] = useState(Date.now());
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [selectedBet, setSelectedBet] = useState<Bet | null>(null);
   const [bankModalOpen, setBankModalOpen] = useState(false);
@@ -263,8 +265,14 @@ export default function MyBets() {
   const loadRecentBetsData = async (): Promise<Bet[]> => {
     try {
       const bets = await UserDataService.fetchBets();
+      setLoadError("");
+      setLoadedAt(Date.now());
       return bets as Bet[];
-    } catch {
+    } catch (e) {
+      const st =
+        (e as { status?: number })?.status ??
+        (e as { response?: { status?: number } })?.response?.status;
+      setLoadError(st ? String(st) : "NET");
       return UserDataService.getUserData(
         currentUser,
         "mybets_data",
@@ -578,6 +586,15 @@ export default function MyBets() {
           username={currentUser}
           resultHints={resultHints}
           loading={!betsLoaded}
+          error={loadError}
+          loadedAt={loadedAt}
+          onRetry={() => {
+            setBetsLoaded(false);
+            loadRecentBetsData().then((b) => {
+              setRecentBets(b);
+              setBetsLoaded(true);
+            });
+          }}
           scope={
             goalId || strategyFilter
               ? {
