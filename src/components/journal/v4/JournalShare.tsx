@@ -1,5 +1,7 @@
 // «Поділитися записом» — JournalShare / JournalMobileShare / JournalMobileShareStyles.
+// Зображення малюється на canvas (shareCanvas.ts): прев'ю — це і є PNG.
 import { useEffect, useRef, useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Dialog,
   DialogClose,
@@ -8,445 +10,21 @@ import {
 } from "@/components/ui/dialog";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { Bet } from "@/types/betting";
-import BetShareCard from "@/components/BetShareCard";
-import { renderShareCard } from "@/components/renderShareCard";
-import {
-  amountOf,
-  curOf,
-  eventsN,
-  eventsW,
-  isExpress,
-  money,
-  marketOf,
-  odds2,
-  pickOf,
-  profitOf,
-  teamsOf,
-  tsOf,
-  whenOf,
-} from "./journalV4Model";
+import { curOf, isExpress, teamsOf } from "./journalV4Model";
+import { drawShare, toPng, type ShareKind } from "./shareCanvas";
 
 type Style = "ticket" | "row";
 type Format = "horizontal" | "square";
-
-const ini = (s: string) =>
-  (s || "?")
-    .replace(/^team\s+/i, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-/** «Рядок»: one line like in Telegram channels — drawn as SVG so the PNG matches. */
-function RowArtwork({ b, amounts }: { b: Bet; amounts: boolean }) {
-  const c = curOf(b);
-  const pr = profitOf(b);
-  const ex = isExpress(b);
-  const [t1, t2] = teamsOf(b);
-  const col =
-    b.result === "Win"
-      ? "#0a9a43"
-      : b.result === "Loss"
-        ? "#d0402c"
-        : "#3a6cf0";
-  const word =
-    b.result === "Win" ? "виграш" : b.result === "Loss" ? "програш" : "очікує";
-  const right =
-    b.result === "Pending"
-      ? amounts
-        ? money(amountOf(b), c)
-        : whenOf(b)
-      : amounts && pr != null
-        ? money(pr, c, true)
-        : word;
-  const date = new Date(tsOf(b)).toLocaleDateString("uk-UA");
-  const sub = ["MatchIQ", b.tournament, date].filter(Boolean).join(" · ");
-  const subR = amounts
-    ? b.result === "Pending"
-      ? `можлива виплата ${money(Number(b.odds) * amountOf(b), c)}`
-      : `${money(amountOf(b), c)} × ${odds2(Number(b.odds))}`
-    : "";
-  const F = "Manrope, Arial, sans-serif";
-  return (
-    <svg
-      data-share-artwork
-      viewBox="0 0 640 112"
-      width="100%"
-      role="img"
-      aria-label={`${t1} ${t2} ${word}`}
-    >
-      <rect x="0" y="0" width="640" height="112" rx="22" fill="#eef0f3" />
-      <rect x="10" y="10" width="620" height="56" rx="28" fill="#fff" />
-      <circle cx="40" cy="38" r="11" fill={col} />
-      <text
-        x="62"
-        y="44"
-        fontFamily={F}
-        fontSize="16"
-        fontWeight="800"
-        fill="#111318"
-      >
-        КФ: ×{odds2(Number(b.odds))}
-      </text>
-      <text
-        x="152"
-        y="44"
-        fontFamily={F}
-        fontSize="14"
-        fontWeight="700"
-        fill={col}
-      >
-        {word}
-      </text>
-      {ex ? (
-        <>
-          <rect x="226" y="24" width="36" height="28" rx="9" fill="#3a6cf0" />
-          <text
-            x="244"
-            y="43"
-            textAnchor="middle"
-            fontFamily={F}
-            fontSize="12"
-            fontWeight="800"
-            fill="#fff"
-          >
-            ×{eventsN(b)}
-          </text>
-          <text
-            x="272"
-            y="44"
-            fontFamily={F}
-            fontSize="15"
-            fontWeight="700"
-            fill="#111318"
-          >
-            Експрес · {eventsN(b)} {eventsW(eventsN(b))}
-          </text>
-        </>
-      ) : (
-        <>
-          <circle
-            cx="240"
-            cy="38"
-            r="14"
-            fill="#fff"
-            stroke={col}
-            strokeWidth="2"
-          />
-          <text
-            x="240"
-            y="42"
-            textAnchor="middle"
-            fontFamily={F}
-            fontSize="9"
-            fontWeight="800"
-            fill="#111318"
-          >
-            {ini(t1)}
-          </text>
-          <circle cx="262" cy="38" r="13" fill="#f1f2f4" />
-          <text
-            x="262"
-            y="42"
-            textAnchor="middle"
-            fontFamily={F}
-            fontSize="9"
-            fontWeight="800"
-            fill="#111318"
-          >
-            {ini(t2)}
-          </text>
-          <text
-            x="286"
-            y="44"
-            fontFamily={F}
-            fontSize="15"
-            fontWeight="700"
-            fill="#111318"
-          >
-            {t1}
-            <tspan fill="#8f95a3" fontWeight="500">
-              {"  vs  "}
-            </tspan>
-            {t2}
-          </text>
-        </>
-      )}
-      <text
-        x="612"
-        y="44"
-        textAnchor="end"
-        fontFamily={F}
-        fontSize="16"
-        fontWeight="800"
-        fill={b.result === "Pending" ? "#111318" : col}
-      >
-        {right}
-      </text>
-      <text x="22" y="92" fontFamily={F} fontSize="12" fill="#7d8391">
-        {sub}
-      </text>
-      {subR && (
-        <text
-          x="618"
-          y="92"
-          textAnchor="end"
-          fontFamily={F}
-          fontSize="12"
-          fill="#7d8391"
-        >
-          {subR}
-        </text>
-      )}
-    </svg>
-  );
-}
-
-/** «Квадрат»: compact ticket (JournalMobileShare) — SVG, so the PNG matches. */
-function SquareTicket({ b, amounts }: { b: Bet; amounts: boolean }) {
-  const c = curOf(b);
-  const pr = profitOf(b);
-  const ex = isExpress(b);
-  const [t1, t2] = teamsOf(b);
-  const F = "Manrope, Arial, sans-serif";
-  const st =
-    b.result === "Win"
-      ? {
-          l: "Виграш",
-          bg: "#d9f5e4",
-          fg: "#0a6b30",
-          box: "#e3f6ea",
-          v: "#0a8a3c",
-        }
-      : b.result === "Loss"
-        ? {
-            l: "Програш",
-            bg: "#ffe1db",
-            fg: "#9b2a1b",
-            box: "#ffe9e4",
-            v: "#d0402c",
-          }
-        : {
-            l: "Очікує",
-            bg: "#fdf3d3",
-            fg: "#6b4f05",
-            box: "#fdf3d3",
-            v: "#8a6510",
-          };
-  const pickLine = ex
-    ? `${eventsN(b)} ${eventsW(eventsN(b))} · коеф. ${odds2(Number(b.odds))}`
-    : `${pickOf(b)}${/переможець|winner/i.test(marketOf(b) || "") ? " — перемога" : marketOf(b) ? ` — ${(marketOf(b) || "").toLowerCase()}` : ""}`;
-  const title = ex ? "Експрес" : `${t1}${t2 ? ` — ${t2}` : ""}`;
-  const short = (x: string, n: number) =>
-    x.length > n ? x.slice(0, n - 1) + "…" : x;
-  const H = amounts ? 300 : 254;
-  const resLabel =
-    b.result === "Pending"
-      ? amounts
-        ? "Якщо зайде"
-        : "Результат"
-      : amounts
-        ? "Чистий результат"
-        : "Результат";
-  const resVal =
-    b.result === "Pending"
-      ? amounts
-        ? money((Number(b.odds) - 1) * amountOf(b), c, true)
-        : "очікує"
-      : amounts && pr != null
-        ? money(pr, c, true)
-        : st.l.toLowerCase();
-  return (
-    <svg
-      data-share-artwork
-      viewBox={`0 0 340 ${H}`}
-      width="100%"
-      role="img"
-      aria-label={title}
-    >
-      <defs>
-        <mask id="mq4j-perf">
-          <rect x="0" y="0" width="340" height={H} rx="26" fill="#fff" />
-          <circle cx="0" cy="146" r="12" fill="#000" />
-          <circle cx="340" cy="146" r="12" fill="#000" />
-        </mask>
-      </defs>
-      <rect
-        x="0"
-        y="0"
-        width="340"
-        height={H}
-        rx="26"
-        fill="#fff"
-        mask="url(#mq4j-perf)"
-      />
-      <rect x="22" y="22" width="26" height="26" rx="7" fill="#3a6cf0" />
-      <text
-        x="58"
-        y="41"
-        fontFamily={F}
-        fontSize="15"
-        fontWeight="800"
-        fill="#111318"
-      >
-        MatchIQ
-      </text>
-      <rect
-        x={318 - st.l.length * 8 - 20}
-        y="20"
-        width={st.l.length * 8 + 20}
-        height="28"
-        rx="14"
-        fill={st.bg}
-      />
-      <text
-        x={318 - (st.l.length * 8 + 20) / 2}
-        y="39"
-        textAnchor="middle"
-        fontFamily={F}
-        fontSize="12"
-        fontWeight="700"
-        fill={st.fg}
-      >
-        {st.l}
-      </text>
-      {ex ? (
-        <>
-          <rect x="22" y="72" width="44" height="40" rx="12" fill="#3a6cf0" />
-          <text
-            x="44"
-            y="97"
-            textAnchor="middle"
-            fontFamily={F}
-            fontSize="13"
-            fontWeight="800"
-            fill="#fff"
-          >
-            ×{eventsN(b)}
-          </text>
-        </>
-      ) : (
-        <>
-          <circle
-            cx="42"
-            cy="92"
-            r="20"
-            fill="#eef0f4"
-            stroke="#fff"
-            strokeWidth="3"
-          />
-          <text
-            x="42"
-            y="96"
-            textAnchor="middle"
-            fontFamily={F}
-            fontSize="11"
-            fontWeight="800"
-            fill="#111318"
-          >
-            {ini(t1)}
-          </text>
-          <circle
-            cx="68"
-            cy="92"
-            r="20"
-            fill="#1c212d"
-            stroke="#fff"
-            strokeWidth="3"
-          />
-          <text
-            x="68"
-            y="96"
-            textAnchor="middle"
-            fontFamily={F}
-            fontSize="11"
-            fontWeight="800"
-            fill="#fff"
-          >
-            {ini(t2)}
-          </text>
-        </>
-      )}
-      <text
-        x="100"
-        y="88"
-        fontFamily={F}
-        fontSize="15"
-        fontWeight="700"
-        fill="#111318"
-      >
-        {short(title, 24)}
-      </text>
-      <text
-        x="100"
-        y="108"
-        fontFamily={F}
-        fontSize="12"
-        fontWeight="700"
-        fill="#2f5ed8"
-      >
-        {short(pickLine, 30)}
-      </text>
-      <line
-        x1="22"
-        y1="146"
-        x2="318"
-        y2="146"
-        stroke="#d6d9df"
-        strokeWidth="1.5"
-        strokeDasharray="6 6"
-      />
-      {amounts && (
-        <>
-          <text x="22" y="186" fontFamily={F} fontSize="13" fill="#6b7180">
-            Сума × коеф.
-          </text>
-          <text
-            x="318"
-            y="186"
-            textAnchor="end"
-            fontFamily={F}
-            fontSize="14"
-            fontWeight="700"
-            fill="#111318"
-          >
-            {money(amountOf(b), c)} × {odds2(Number(b.odds))}
-          </text>
-        </>
-      )}
-      <rect
-        x="22"
-        y={amounts ? 204 : 164}
-        width="296"
-        height="74"
-        rx="18"
-        fill={st.box}
-      />
-      <text
-        x="40"
-        y={amounts ? 230 : 190}
-        fontFamily={F}
-        fontSize="12"
-        fontWeight="600"
-        fill={st.fg}
-      >
-        {resLabel}
-      </text>
-      <text
-        x="40"
-        y={amounts ? 262 : 222}
-        fontFamily={F}
-        fontSize="26"
-        fontWeight="600"
-        fill={st.v}
-      >
-        {resVal}
-      </text>
-    </svg>
-  );
-}
+const BASE: Record<ShareKind, number> = {
+  horizontal: 600,
+  square: 340,
+  row: 640,
+};
+const startWidth = (k: ShareKind) => (k === "square" ? 420 : 600);
+const isIOS = () =>
+  typeof navigator !== "undefined" &&
+  (/iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
 export function JournalShareDialog({
   b,
@@ -457,89 +35,126 @@ export function JournalShareDialog({
   phone?: boolean;
   onClose: () => void;
 }) {
-  const preview = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<Style>("ticket");
-  const [format, setFormat] = useState<Format>("horizontal");
+  const [format, setFormat] = useState<Format>(phone ? "square" : "horizontal");
   const [amounts, setAmounts] = useState(true);
   const [width, setWidth] = useState(600);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<"copy" | "download" | null>(null);
   const [err, setErr] = useState("");
+  const [png, setPng] = useState<{ url: string; w: number; h: number } | null>(
+    null,
+  );
+  const [full, setFull] = useState(false);
+  const blobRef = useRef<Blob | null>(null);
+  const kind: ShareKind = style === "row" ? "row" : format;
+  const scale = phone
+    ? 3
+    : Math.max(2, Math.min(4, Math.round((width / BASE[kind]) * 24) / 10));
+
   useEffect(() => {
-    if (b) {
-      setDone(null);
-      setErr("");
-    }
+    setDone(null);
+    setErr("");
   }, [b, style, format, amounts, width]);
   useEffect(() => {
-    if (phone) setFormat("square");
-  }, [phone]);
+    setWidth(startWidth(kind));
+  }, [kind]);
+  // the image: preview and export are the same PNG
+  useEffect(() => {
+    if (!b) return;
+    let alive = true;
+    let url = "";
+    blobRef.current = null;
+    (async () => {
+      try {
+        const canvas = await drawShare(b, kind, amounts, scale);
+        const blob = await toPng(canvas);
+        if (!alive) return;
+        blobRef.current = blob;
+        url = URL.createObjectURL(blob);
+        setPng({ url, w: canvas.width, h: canvas.height });
+      } catch (e) {
+        if (import.meta.env.DEV) console.warn("[share draw]", e);
+        if (alive) setErr("Не вдалося підготувати зображення.");
+      }
+    })();
+    return () => {
+      alive = false;
+      if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+  }, [b, kind, amounts, scale]);
+
   if (!b)
     return (
       <Dialog open={false}>
         <span />
       </Dialog>
     );
-  const sq = style === "ticket" && format === "square";
-  const base = sq ? 420 : 600;
-  const out =
-    style === "row" ? "1280 × 224" : sq ? "1080 × 1080" : "1200 × 640";
+  const [t1, t2] = teamsOf(b);
+  const name = `matchiq-${kind}-${b.result.toLowerCase()}.png`;
+  const blobNow = async () =>
+    blobRef.current || toPng(await drawShare(b, kind, amounts, 3));
 
-  const makeBlob = async () => {
-    const card = preview.current?.querySelector<HTMLElement>(".mi-share");
-    if (!card) throw new Error("no preview");
-    const canvas = await renderShareCard(card);
-    return new Promise<Blob>((res, rej) =>
-      canvas.toBlob((v) => (v ? res(v) : rej(new Error("png"))), "image/png"),
-    );
-  };
-  const run = async (action: "copy" | "download") => {
+  const copy = async () => {
     if (busy) return;
     setBusy(true);
     setErr("");
-    const name = `matchiq-${style}-${b.result.toLowerCase()}-${Date.now()}.png`;
     try {
-      if (action === "copy") {
-        if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
-          throw new Error("clipboard");
-        // Safari needs write() inside the tap: hand it a promise of the PNG.
-        await navigator.clipboard.write([
-          new ClipboardItem({ "image/png": makeBlob() }),
-        ]);
-      } else {
-        const blob = await makeBlob();
-        const file = new File([blob], name, { type: "image/png" });
-        const nav = navigator as Navigator & {
-          canShare?: (d: { files: File[] }) => boolean;
-        };
-        if (phone && nav.share && nav.canShare?.({ files: [file] })) {
-          try {
-            await nav.share({ files: [file], title: "MatchIQ" });
-          } catch (e) {
-            if ((e as Error)?.name === "AbortError") {
-              setBusy(false);
-              return;
-            }
-            throw e;
-          }
-        } else {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.download = name;
-          a.href = url;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-        }
-      }
-      setDone(action);
+      if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
+        throw new Error("clipboard");
+      // Safari wants write() in the same tap: the PNG is already prepared.
+      const ready = blobRef.current;
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": ready || blobNow() }),
+      ]);
+      setDone("copy");
     } catch (e) {
-      if (import.meta.env.DEV) console.warn("[share]", e);
+      if (import.meta.env.DEV) console.warn("[share copy]", e);
+      // the full-screen image can be copied with a long press
+      if (phone || isIOS()) setFull(true);
+      else setErr("Не вдалося скопіювати. Спробуйте завантажити PNG.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const download = async () => {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const blob = await blobNow();
+      const file = new File([blob], name, { type: "image/png" });
+      const nav = navigator as Navigator & {
+        canShare?: (d: { files: File[] }) => boolean;
+      };
+      if (
+        (phone || isIOS()) &&
+        nav.share &&
+        nav.canShare?.({ files: [file] })
+      ) {
+        try {
+          await nav.share({ files: [file], title: "MatchIQ" });
+          setDone("download");
+        } catch (e) {
+          if ((e as Error)?.name !== "AbortError") setFull(true);
+        }
+      } else if (isIOS()) {
+        setFull(true);
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.download = name;
+        a.href = url;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+        setDone("download");
+      }
+    } catch (e) {
+      if (import.meta.env.DEV) console.warn("[share download]", e);
       setErr(
-        action === "copy"
-          ? "Не вдалося скопіювати. Спробуйте завантажити PNG."
-          : "Не вдалося зберегти зображення. Спробуйте ще раз.",
+        "Не вдалося зберегти. Відкрийте зображення на весь екран і збережіть звідти.",
       );
     } finally {
       setBusy(false);
@@ -570,7 +185,11 @@ export function JournalShareDialog({
       </span>
     </span>
   );
-  const [t1, t2] = teamsOf(b);
+  const shownW = phone
+    ? kind === "square"
+      ? "80%"
+      : "100%"
+    : Math.min(kind === "square" ? Math.min(width, 520) : width, 860);
 
   return (
     <Dialog open={!!b} onOpenChange={(o) => !o && onClose()}>
@@ -596,38 +215,33 @@ export function JournalShareDialog({
             Квиток або рядок із записом — завантажте PNG чи скопіюйте зображення
           </DialogDescription>
           <div className="mq4j-sh">
-            <div
-              className="mq4j-sh-prev"
-              ref={preview}
-              data-format={sq ? "square" : "horizontal"}
-            >
-              <div
-                className="mq4j-sh-frame"
-                style={{
-                  width: phone
-                    ? sq
-                      ? "78%"
-                      : "100%"
-                    : Math.min(sq ? Math.min(width, 520) : width, 860),
-                }}
-              >
-                {style === "ticket" && sq ? (
-                  <div className="mi-share mq4j-sh-sq">
-                    <SquareTicket b={b} amounts={amounts} />
-                  </div>
-                ) : style === "ticket" ? (
-                  <BetShareCard
-                    bet={b}
-                    format={format}
-                    showAmounts={amounts}
-                    compact={phone || width < 420}
-                  />
-                ) : (
-                  <div className="mi-share mq4j-sh-row">
-                    <RowArtwork b={b} amounts={amounts} />
-                  </div>
-                )}
-              </div>
+            <div className="mq4j-sh-prev">
+              {png ? (
+                <button
+                  type="button"
+                  className="mq4j-sh-img"
+                  style={{ width: shownW }}
+                  aria-label="Відкрити зображення на весь екран"
+                  onClick={() => setFull(true)}
+                >
+                  <img src={png.url} alt="Прев’ю квитка" draggable={false} />
+                  <span className="mq4j-sh-zoom" aria-hidden="true">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    >
+                      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                    </svg>
+                  </span>
+                </button>
+              ) : (
+                <span className="mq4j-sh-wait" aria-busy="true" />
+              )}
             </div>
             <div className="mq4j-sh-ctl">
               <span className={phone ? "mq4j-sh-two" : "mq4j-sh-col"}>
@@ -635,22 +249,14 @@ export function JournalShareDialog({
                   ["ticket", "Квиток"],
                   ["row", "Рядок"],
                 ])}
-                {seg(
-                  "Формат",
-                  format,
-                  (v) => {
-                    setFormat(v);
-                    setWidth(v === "square" ? 420 : 600);
-                  },
+                {seg("Формат", format, setFormat, [
                   [
-                    [
-                      "horizontal",
-                      phone ? "Гориз." : "Горизонтальний",
-                      style === "row",
-                    ],
-                    ["square", "Квадрат", style === "row"],
+                    "horizontal",
+                    phone ? "Гориз." : "Горизонтальний",
+                    style === "row",
                   ],
-                )}
+                  ["square", "Квадрат", style === "row"],
+                ])}
               </span>
               {!phone && (
                 <span className="mq4j-sh-f">
@@ -658,7 +264,10 @@ export function JournalShareDialog({
                     <span className="mq4j-lab">Розмір квитка</span>
                     <span className="mq4j-sh-px">
                       <b>{width} px</b>
-                      <button type="button" onClick={() => setWidth(base)}>
+                      <button
+                        type="button"
+                        onClick={() => setWidth(startWidth(kind))}
+                      >
                         Скинути
                       </button>
                     </span>
@@ -687,8 +296,9 @@ export function JournalShareDialog({
                 <span>
                   <b>Показувати суми</b>
                   <span className="mq4j-mut">
-                    Сума ставки й прибуток у{" "}
-                    {curOf(b) === "USD" ? "доларах" : "гривнях"}
+                    {amounts
+                      ? `Сума ставки й прибуток у ${curOf(b) === "USD" ? "доларах" : "гривнях"}`
+                      : "Суми приховано — лишаються коефіцієнт і результат"}
                   </span>
                 </span>
               </button>
@@ -709,13 +319,15 @@ export function JournalShareDialog({
         </div>
         <div className="mq4t-dlg-foot">
           {!phone && (
-            <span className="mq4j-mut">PNG · {out} · без особистих даних</span>
+            <span className="mq4j-mut">
+              PNG · {png ? `${png.w} × ${png.h}` : "…"} · без особистих даних
+            </span>
           )}
           <button
             type="button"
             className="mq4p-btn is-outline"
-            disabled={busy}
-            onClick={() => void run("copy")}
+            disabled={busy || !png}
+            onClick={() => void copy()}
           >
             {done === "copy"
               ? "Скопійовано"
@@ -726,17 +338,40 @@ export function JournalShareDialog({
           <button
             type="button"
             className="mq4p-btn is-green"
-            disabled={busy}
-            onClick={() => void run("download")}
+            disabled={busy || !png}
+            onClick={() => void download()}
           >
             {busy
               ? "Готуємо PNG…"
               : done === "download"
-                ? "Завантажено"
-                : "Завантажити PNG"}
+                ? phone
+                  ? "Готово"
+                  : "Завантажено"
+                : phone
+                  ? "Зберегти PNG"
+                  : "Завантажити PNG"}
           </button>
         </div>
       </SwipeSheet>
+      <DialogPrimitive.Root open={full && !!png} onOpenChange={setFull}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="mq4j-fs-ov" />
+          <DialogPrimitive.Content className="mq4j-fs">
+            <DialogPrimitive.Title className="mq4t-sr">
+              Зображення запису
+            </DialogPrimitive.Title>
+            {png && <img src={png.url} alt="Квиток MatchIQ" />}
+            <DialogPrimitive.Description className="mq4j-fs-hint">
+              {phone || isIOS()
+                ? "Натисніть і утримуйте зображення — «Зберегти в Фото» або «Скопіювати»"
+                : "Клацніть правою кнопкою, щоб зберегти або скопіювати"}
+            </DialogPrimitive.Description>
+            <DialogPrimitive.Close className="mq4j-fs-x" aria-label="Закрити">
+              ✕
+            </DialogPrimitive.Close>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </Dialog>
   );
 }

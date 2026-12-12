@@ -1,5 +1,5 @@
 // Журнал v4 — макети JournalWide (веб) і JournalMobile (телефон).
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { Bet } from "@/types/betting";
@@ -1447,8 +1447,29 @@ function EmptyJournal({
   phone?: boolean;
   onAdd: () => void;
 }) {
+  const artRef = useRef<HTMLDivElement>(null);
+  const [soonTab, setSoonTab] = useState(0);
+  useEffect(() => {
+    const el = artRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      el.classList.add("is-in");
+      return;
+    }
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es.some((e) => e.isIntersecting)) {
+          el.classList.add("is-in");
+          io.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const art = (
-    <div className="mq4j-eart" aria-hidden="true">
+    <div className="mq4j-eart" aria-hidden="true" ref={artRef}>
       <span className="mq4j-eart-h">
         <b>Так виглядатиме журнал</b>
         <i>приклад</i>
@@ -1579,12 +1600,21 @@ function EmptyJournal({
           {!phone && <span>0 записів</span>}
         </span>
         {phone && (
-          <span className="mq4j-soon-tabs" aria-hidden="true">
+          <span
+            className="mq4j-soon-tabs"
+            role="group"
+            aria-label="Приклад вкладок"
+          >
             {["Усі", "Очік.", "Вигр.", "Прогр."].map((t, i) => (
-              <span key={t} className={i === 0 ? "is-on" : ""}>
+              <button
+                key={t}
+                type="button"
+                aria-pressed={soonTab === i}
+                onClick={() => setSoonTab(i)}
+              >
                 {t}
                 <i>0</i>
-              </span>
+              </button>
             ))}
           </span>
         )}
@@ -1593,7 +1623,12 @@ function EmptyJournal({
             [
               "Список записів",
               "з 1-го запису",
-              "Усі рішення з фільтрами Очікують · Виграні · Програні, пошуком і колонками.",
+              [
+                "Усі рішення з фільтрами Очікують · Виграні · Програні, пошуком і колонками.",
+                "Тут будуть записи, що чекають результату матчу — позначте їх одним натисканням.",
+                "Тут будуть ваші виграні записи з прибутком і датою.",
+                "Тут будуть програні записи — щоб бачити, що не спрацювало.",
+              ][phone ? soonTab : 0],
             ],
             [
               "Деталі запису",

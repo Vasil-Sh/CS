@@ -1,0 +1,622 @@
+// Квиток / рядок для «Поділитися записом», намальований прямо на canvas.
+// Те саме зображення йде і в прев'ю, і в PNG — без SVG і зовнішніх шрифтів,
+// тож Safari на iPhone не «псує» полотно і копіювання/збереження працюють.
+import type { Bet } from "@/types/betting";
+import {
+  amountOf,
+  curOf,
+  eventsN,
+  eventsW,
+  isExpress,
+  marketOf,
+  money,
+  odds2,
+  pickOf,
+  profitOf,
+  teamsOf,
+  tsOf,
+  whenOf,
+} from "./journalV4Model";
+
+export type ShareKind = "horizontal" | "square" | "row";
+const F = "Manrope, -apple-system, 'Segoe UI', Arial, sans-serif";
+const font = (w: number, s: number) => `${w} ${s}px ${F}`;
+
+const TONE = {
+  Win: {
+    word: "Виграш",
+    pill: "#d9f5e4",
+    pillFg: "#0a6b30",
+    box: "#e3f6ea",
+    fg: "#0a6b30",
+    v: "#0a8a3c",
+    dot: "#00a045",
+  },
+  Loss: {
+    word: "Програш",
+    pill: "#ffe1db",
+    pillFg: "#9b2a1b",
+    box: "#ffe9e4",
+    fg: "#9b2a1b",
+    v: "#d0402c",
+    dot: "#d0402c",
+  },
+  Pending: {
+    word: "Очікує",
+    pill: "#e4ebff",
+    pillFg: "#2f5ed8",
+    box: "#e8eeff",
+    fg: "#2f5ed8",
+    v: "#2f5ed8",
+    dot: "#3a6cf0",
+  },
+} as const;
+
+function rr(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const q = Math.min(r, h / 2, w / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + q, y);
+  ctx.arcTo(x + w, y, x + w, y + h, q);
+  ctx.arcTo(x + w, y + h, x, y + h, q);
+  ctx.arcTo(x, y + h, x, y, q);
+  ctx.arcTo(x, y, x + w, y, q);
+  ctx.closePath();
+}
+function fill(ctx: CanvasRenderingContext2D, color: string) {
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+/** Text cut with «…» to fit the width. */
+function text(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  o: { f: string; c: string; max?: number; align?: CanvasTextAlign },
+) {
+  ctx.font = o.f;
+  ctx.fillStyle = o.c;
+  ctx.textAlign = o.align || "left";
+  ctx.textBaseline = "alphabetic";
+  let t = s;
+  if (o.max && ctx.measureText(t).width > o.max) {
+    while (t.length > 1 && ctx.measureText(t + "…").width > o.max)
+      t = t.slice(0, -1);
+    t = t.trimEnd() + "…";
+  }
+  ctx.fillText(t, x, y);
+  return ctx.measureText(t).width;
+}
+/** Text wrapped onto at most `lines` lines; returns the y after the last line. */
+function wrap(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  max: number,
+  lh: number,
+  lines: number,
+  f: string,
+  c: string,
+) {
+  ctx.font = f;
+  const words = s.split(/\s+/);
+  const out: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(next).width > max && cur) {
+      out.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur) out.push(cur);
+  const shown = out.slice(0, lines);
+  if (out.length > lines)
+    shown[lines - 1] = shown[lines - 1] + " " + out.slice(lines).join(" ");
+  shown.forEach((l, i) => text(ctx, l, x, y + i * lh, { f, c, max }));
+  return y + (shown.length - 1) * lh;
+}
+
+const LOGO_BARS = "M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7";
+const LOGO_LINE = "m22 3-8.6 8.6a.5.5 0 0 1-.7 0L9.4 8.4a.5.5 0 0 0-.7 0L2 15";
+/** The MatchIQ mark: blue rounded square with the chart icon. */
+function brand(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  rr(ctx, x, y, s, s, s * 0.3);
+  fill(ctx, "#3a6cf0");
+  ctx.save();
+  const k = (s * 0.62) / 24;
+  ctx.translate(x + (s - 24 * k) / 2, y + (s - 24 * k) / 2);
+  ctx.scale(k, k);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  try {
+    ctx.stroke(new Path2D(LOGO_BARS));
+    ctx.stroke(new Path2D(LOGO_LINE));
+  } catch {
+    /* Path2D strings unsupported — the square alone */
+  }
+  ctx.restore();
+  text(ctx, "MatchIQ", x + s + 9, y + s * 0.72, {
+    f: font(800, s * 0.6),
+    c: "#111318",
+  });
+}
+function pill(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  right: number,
+  y: number,
+  bg: string,
+  fg: string,
+  h = 26,
+) {
+  ctx.font = font(700, 12);
+  const w = ctx.measureText(s).width + 22;
+  rr(ctx, right - w, y, w, h, h / 2);
+  fill(ctx, bg);
+  text(ctx, s, right - w / 2, y + h / 2 + 4, {
+    f: font(700, 12),
+    c: fg,
+    align: "center",
+  });
+}
+
+const ini = (s: string) =>
+  (s || "?")
+    .replace(/^team\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+/** Loads a logo with CORS; null if it can't be drawn without tainting the canvas. */
+function loadImg(src?: string | null): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((res) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const t = window.setTimeout(() => res(null), 2500);
+    img.onload = () => {
+      window.clearTimeout(t);
+      res(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(t);
+      res(null);
+    };
+    img.src = src;
+  });
+}
+function avatar(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  name: string,
+  cx: number,
+  cy: number,
+  r: number,
+  dark: boolean,
+  ring?: string,
+) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 2.5, 0, Math.PI * 2);
+  fill(ctx, ring || "#fff");
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  fill(ctx, dark ? "#1c212d" : "#eef0f4");
+  if (img) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    const s = (r - 1) * 2 * 0.8;
+    ctx.drawImage(img, cx - s / 2, cy - s / 2, s, s);
+    ctx.restore();
+  } else
+    text(ctx, ini(name), cx, cy + r * 0.32, {
+      f: font(800, r * 0.82),
+      c: dark ? "#fff" : "#111318",
+      align: "center",
+    });
+}
+
+interface Prepared {
+  b: Bet;
+  st: (typeof TONE)[keyof typeof TONE];
+  t1: string;
+  t2: string;
+  ex: boolean;
+  img1: HTMLImageElement | null;
+  img2: HTMLImageElement | null;
+}
+
+function forecast(b: Bet, long = false) {
+  if (isExpress(b))
+    return `${eventsN(b)} ${eventsW(eventsN(b))} · коеф. ${odds2(Number(b.odds))}`;
+  const m = marketOf(b) || "";
+  const p = pickOf(b);
+  if (!m || /переможець|winner/i.test(m))
+    return `${p} — перемога${long ? " в матчі" : ""}`;
+  return `${p} — ${m.charAt(0).toLowerCase()}${m.slice(1)}`;
+}
+function meta(b: Bet) {
+  const d = new Date(tsOf(b));
+  const date =
+    b.result === "Pending" ? whenOf(b) : d.toLocaleDateString("uk-UA");
+  return [
+    b.game === "Dota2" ? "Dota 2" : b.game || "CS2",
+    isExpress(b) ? "" : b.format,
+    b.tournament,
+    date,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+function resultOf(b: Bet, amounts: boolean) {
+  const c = curOf(b);
+  const pr = profitOf(b);
+  const st = TONE[b.result] || TONE.Pending;
+  if (!amounts) return { label: "Результат", value: st.word };
+  if (b.result === "Pending")
+    return {
+      label: "Можливий результат",
+      value: money((Number(b.odds) - 1) * amountOf(b), c, true),
+    };
+  return { label: "Чистий результат", value: money(pr ?? 0, c, true) };
+}
+
+/** Punches the ticket notches out (transparent in the PNG). */
+function notch(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHorizontal(
+  ctx: CanvasRenderingContext2D,
+  p: Prepared,
+  amounts: boolean,
+) {
+  const { b, st } = p;
+  const W = 600,
+    H = 232,
+    cut = 330;
+  rr(ctx, 0, 0, W, H, 22);
+  fill(ctx, "#fff");
+  // left
+  brand(ctx, 20, 20, 24);
+  pill(ctx, st.word, cut - 20, 19, st.pill, st.pillFg);
+  if (p.ex) {
+    rr(ctx, 20, 64, 46, 40, 12);
+    fill(ctx, "#3a6cf0");
+    text(ctx, `×${eventsN(b)}`, 43, 90, {
+      f: font(800, 14),
+      c: "#fff",
+      align: "center",
+    });
+  } else {
+    avatar(ctx, p.img1, p.t1, 40, 84, 18, false, st.dot);
+    avatar(ctx, p.img2, p.t2, 64, 84, 18, true);
+    ctx.beginPath();
+    ctx.arc(52, 68, 6, 0, Math.PI * 2);
+    fill(ctx, st.dot);
+  }
+  const title = p.ex
+    ? `Експрес · ${eventsN(b)} ${eventsW(eventsN(b))}`
+    : `${p.t1}${p.t2 ? ` — ${p.t2}` : ""}`;
+  const y2 = wrap(
+    ctx,
+    title,
+    94,
+    80,
+    cut - 114,
+    19,
+    2,
+    font(600, 16),
+    "#111318",
+  );
+  wrap(ctx, meta(b), 94, y2 + 18, cut - 114, 14, 2, font(500, 11), "#7d8391");
+  rr(ctx, 20, 148, cut - 40, 34, 12);
+  fill(ctx, "#eef2ff");
+  text(ctx, forecast(b, true), 32, 170, {
+    f: font(700, 12.5),
+    c: "#2f5ed8",
+    max: cut - 64,
+  });
+  text(
+    ctx,
+    `Записано в MatchIQ · ${p.ex ? "експрес" : "ординар"} · ${p.ex ? eventsN(b) : 1} ${eventsW(p.ex ? eventsN(b) : 1)}`,
+    20,
+    210,
+    {
+      f: font(500, 10.5),
+      c: "#9aa0ad",
+      max: cut - 40,
+    },
+  );
+  // perforation
+  ctx.save();
+  ctx.setLineDash([4, 5]);
+  ctx.strokeStyle = "#dfe2e8";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cut, 14);
+  ctx.lineTo(cut, H - 14);
+  ctx.stroke();
+  ctx.restore();
+  // right
+  const c = curOf(b);
+  const R = W - 20,
+    L = cut + 26;
+  const rows: [string, string][] = amounts
+    ? [
+        ["Сума", money(amountOf(b), c)],
+        ["Коефіцієнт", odds2(Number(b.odds))],
+        [
+          b.result === "Pending" ? "Можлива виплата" : "Виплата",
+          b.result === "Loss"
+            ? money(0, c)
+            : money(Number(b.odds) * amountOf(b), c),
+        ],
+      ]
+    : [["Коефіцієнт", odds2(Number(b.odds))]];
+  rows.forEach(([k, v], i) => {
+    const y = 48 + i * 26;
+    text(ctx, k, L, y, { f: font(500, 12), c: "#6b7180" });
+    text(ctx, v, R, y, { f: font(700, 14), c: "#111318", align: "right" });
+  });
+  const r = resultOf(b, amounts);
+  const by = amounts ? 124 : 80;
+  rr(ctx, L, by, R - L, amounts ? 78 : 96, 18);
+  fill(ctx, st.box);
+  text(ctx, r.label, L + 16, by + 24, { f: font(700, 12), c: st.fg });
+  text(ctx, r.value, L + 16, by + (amounts ? 60 : 70), {
+    f: font(600, amounts ? 30 : 32),
+    c: st.v,
+    max: R - L - 32,
+  });
+  notch(ctx, cut, 0, 11);
+  notch(ctx, cut, H, 11);
+  return { W, H };
+}
+
+function drawSquare(
+  ctx: CanvasRenderingContext2D,
+  p: Prepared,
+  amounts: boolean,
+) {
+  const { b, st } = p;
+  const W = 340,
+    H = 300,
+    cut = 146;
+  rr(ctx, 0, 0, W, H, 26);
+  fill(ctx, "#fff");
+  brand(ctx, 22, 22, 26);
+  pill(ctx, st.word, W - 22, 22, st.pill, st.pillFg);
+  if (p.ex) {
+    rr(ctx, 22, 72, 46, 40, 12);
+    fill(ctx, "#3a6cf0");
+    text(ctx, `×${eventsN(b)}`, 45, 98, {
+      f: font(800, 14),
+      c: "#fff",
+      align: "center",
+    });
+  } else {
+    avatar(ctx, p.img1, p.t1, 42, 92, 18, false);
+    avatar(ctx, p.img2, p.t2, 66, 92, 18, true);
+  }
+  const title = p.ex
+    ? `Експрес · ${eventsN(b)} ${eventsW(eventsN(b))}`
+    : `${p.t1}${p.t2 ? ` — ${p.t2}` : ""}`;
+  text(ctx, title, 98, 88, { f: font(600, 16), c: "#111318", max: W - 120 });
+  text(ctx, forecast(b), 98, 108, {
+    f: font(700, 12.5),
+    c: "#2f5ed8",
+    max: W - 120,
+  });
+  ctx.save();
+  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = "#d6d9df";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(22, cut);
+  ctx.lineTo(W - 22, cut);
+  ctx.stroke();
+  ctx.restore();
+  const c = curOf(b);
+  if (amounts) {
+    text(ctx, "Сума × коеф.", 22, 186, { f: font(500, 13), c: "#6b7180" });
+    text(
+      ctx,
+      `${money(amountOf(b), c)} × ${odds2(Number(b.odds))}`,
+      W - 22,
+      186,
+      { f: font(700, 15), c: "#111318", align: "right" },
+    );
+  } else {
+    text(ctx, "Коефіцієнт", 22, 186, { f: font(500, 13), c: "#6b7180" });
+    text(ctx, odds2(Number(b.odds)), W - 22, 186, {
+      f: font(700, 15),
+      c: "#111318",
+      align: "right",
+    });
+  }
+  const r = resultOf(b, amounts);
+  rr(ctx, 22, 204, W - 44, 74, 18);
+  fill(ctx, st.box);
+  text(ctx, r.label, 40, 230, { f: font(700, 12), c: st.fg });
+  text(ctx, r.value, 40, 263, { f: font(600, 28), c: st.v, max: W - 80 });
+  notch(ctx, 0, cut, 12);
+  notch(ctx, W, cut, 12);
+  return { W, H };
+}
+
+function drawRow(ctx: CanvasRenderingContext2D, p: Prepared, amounts: boolean) {
+  const { b, st } = p;
+  const W = 640,
+    H = 112;
+  const c = curOf(b);
+  const pr = profitOf(b);
+  rr(ctx, 0, 0, W, H, 22);
+  fill(ctx, "#eef0f3");
+  rr(ctx, 10, 10, W - 20, 56, 28);
+  fill(ctx, "#fff");
+  ctx.beginPath();
+  ctx.arc(40, 38, 11, 0, Math.PI * 2);
+  fill(ctx, st.dot);
+  let x = 62;
+  x +=
+    text(ctx, `КФ: ×${odds2(Number(b.odds))}`, x, 44, {
+      f: font(800, 16),
+      c: "#111318",
+    }) + 12;
+  x +=
+    text(ctx, st.word.toLowerCase(), x, 44, { f: font(700, 14), c: st.dot }) +
+    16;
+  const right =
+    b.result === "Pending"
+      ? amounts
+        ? money(amountOf(b), c)
+        : whenOf(b)
+      : amounts && pr != null
+        ? money(pr, c, true)
+        : st.word.toLowerCase();
+  ctx.font = font(800, 16);
+  const rw = ctx.measureText(right).width;
+  if (p.ex) {
+    rr(ctx, x, 24, 36, 28, 9);
+    fill(ctx, "#3a6cf0");
+    text(ctx, `×${eventsN(b)}`, x + 18, 43, {
+      f: font(800, 12),
+      c: "#fff",
+      align: "center",
+    });
+    x += 46;
+    text(ctx, `Експрес · ${eventsN(b)} ${eventsW(eventsN(b))}`, x, 44, {
+      f: font(700, 15),
+      c: "#111318",
+      max: W - 50 - rw - x,
+    });
+  } else {
+    avatar(ctx, p.img1, p.t1, x + 14, 38, 13, false, st.dot);
+    avatar(ctx, p.img2, p.t2, x + 38, 38, 12, false);
+    x += 62;
+    const max = W - 50 - rw - x;
+    const w1 = text(ctx, p.t1, x, 44, {
+      f: font(700, 15),
+      c: "#111318",
+      max: max * 0.5,
+    });
+    const w2 = text(ctx, "vs", x + w1 + 8, 44, {
+      f: font(500, 13),
+      c: "#8f95a3",
+    });
+    text(ctx, p.t2, x + w1 + w2 + 16, 44, {
+      f: font(700, 15),
+      c: "#111318",
+      max: max - w1 - w2 - 16,
+    });
+  }
+  text(ctx, right, W - 28, 44, {
+    f: font(800, 16),
+    c: b.result === "Pending" ? "#111318" : st.v,
+    align: "right",
+  });
+  const date = new Date(tsOf(b)).toLocaleDateString("uk-UA");
+  text(
+    ctx,
+    ["MatchIQ", b.tournament, date].filter(Boolean).join(" · "),
+    22,
+    92,
+    { f: font(500, 12), c: "#7d8391", max: 380 },
+  );
+  if (amounts)
+    text(
+      ctx,
+      b.result === "Pending"
+        ? `можлива виплата ${money(Number(b.odds) * amountOf(b), c)}`
+        : `${money(amountOf(b), c)} × ${odds2(Number(b.odds))}`,
+      W - 22,
+      92,
+      { f: font(500, 12), c: "#7d8391", align: "right" },
+    );
+  return { W, H };
+}
+
+const SIZE: Record<ShareKind, [number, number]> = {
+  horizontal: [600, 232],
+  square: [340, 300],
+  row: [640, 112],
+};
+
+/** Draws the share image at `scale`× (3 → crisp on phones and in chats). */
+export async function drawShare(
+  b: Bet,
+  kind: ShareKind,
+  amounts: boolean,
+  scale = 3,
+): Promise<HTMLCanvasElement> {
+  try {
+    await document.fonts?.ready;
+  } catch {
+    /* ignore */
+  }
+  const [t1, t2] = teamsOf(b);
+  const ex = isExpress(b);
+  const [img1, img2] = ex
+    ? [null, null]
+    : await Promise.all([loadImg(b.logoTeam1), loadImg(b.logoTeam2)]);
+  const p: Prepared = {
+    b,
+    st: TONE[b.result] || TONE.Pending,
+    t1,
+    t2,
+    ex,
+    img1,
+    img2,
+  };
+  const [W, H] = SIZE[kind];
+  const canvas = document.createElement("canvas");
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  ctx.scale(scale, scale);
+  if (kind === "horizontal") drawHorizontal(ctx, p, amounts);
+  else if (kind === "square") drawSquare(ctx, p, amounts);
+  else drawRow(ctx, p, amounts);
+  // a logo from another site without CORS would block export: redraw without it
+  try {
+    ctx.getImageData(0, 0, 1, 1);
+  } catch {
+    p.img1 = p.img2 = null;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale);
+    if (kind === "horizontal") drawHorizontal(ctx, p, amounts);
+    else if (kind === "square") drawSquare(ctx, p, amounts);
+    else drawRow(ctx, p, amounts);
+  }
+  return canvas;
+}
+
+export const toPng = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((res, rej) =>
+    canvas.toBlob((v) => (v ? res(v) : rej(new Error("png"))), "image/png"),
+  );

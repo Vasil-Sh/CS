@@ -2910,3 +2910,167 @@
 .mq4j-sh-frame {
   margin: 0 auto;
 }
+
+/* ══ Поділитися: canvas-прев’ю і повний екран ══ */
+.mq4j-sh-img {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.mq4j-sh-img img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 30px #0008);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.mq4j-sh-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #111318cc;
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.mq4j-sh-wait {
+  width: 70%;
+  height: 160px;
+  border-radius: 22px;
+  background: linear-gradient(90deg, #ffffff10, #ffffff1c, #ffffff10);
+  background-size: 200% 100%;
+  animation: mq4jShim 1.3s linear infinite;
+}
+.mq4j-fs-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: #05070c;
+}
+.mq4j-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 301;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: calc(56px + env(safe-area-inset-top, 0px)) 14px
+    calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  outline: none;
+}
+.mq4j-fs img {
+  max-width: 100%;
+  max-height: 78dvh;
+  object-fit: contain;
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+.mq4j-fs-hint {
+  margin: 0;
+  max-width: 320px;
+  text-align: center;
+  font:
+    500 13px/1.5 Manrope,
+    sans-serif;
+  color: #c7cbd5;
+}
+.mq4j-fs-x {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #ffffff33;
+  background: #ffffff10;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* ══ Порожній журнал: правки 2 ══ */
+.mq4j-eart-r {
+  background: #e7e9ee;
+}
+.mq4j-eart {
+  box-shadow: 0 16px 34px #0007;
+  margin-bottom: 14px;
+  animation: none;
+  opacity: 0;
+}
+.mq4j-eart > * {
+  animation: none;
+}
+.mq4j-eart.is-in {
+  opacity: 1;
+  animation: mq4jArt 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mq4j-eart.is-in > * {
+  animation: mq4jUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mq4j-eart.is-in > :nth-child(2) {
+  animation-delay: 0.3s;
+}
+.mq4j-eart.is-in > :nth-child(3) {
+  animation-delay: 0.42s;
+}
+.mq4j-eart.is-in > :nth-child(4) {
+  animation-delay: 0.54s;
+}
+.mq4j-eart.is-in > :nth-child(5) {
+  animation-delay: 0.68s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4j-eart {
+    opacity: 1;
+  }
+  .mq4j-eart.is-in,
+  .mq4j-eart.is-in > * {
+    animation: none;
+  }
+}
+.mq4j-soon-tabs button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #e6e8ee;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+  transition: background-color 0.18s;
+}
+.mq4j-soon-tabs button[aria-pressed="true"] {
+  background: #3a6cf0;
+  color: #fff;
+}
+.mq4j-soon-tabs button i {
+  font-style: normal;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #ffffff1f;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+}
