@@ -644,3 +644,64 @@ export function BankDaySheet(p: {
     </Dialog>
   );
 }
+
+/** Підтвердження перед тим, як прибрати рух коштів (хрестик у списку). */
+export function RemoveMoveDialog(p: {
+  move: {
+    kind: "in" | "out";
+    amount: number;
+    date: string;
+    note?: string;
+    currency?: "UAH" | "USD";
+  } | null;
+  label: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const m = p.move;
+  return (
+    <Dialog open={!!m} onOpenChange={(o) => !o && p.onClose()}>
+      <SwipeSheet className="mq4p-dialog" onClose={p.onClose}>
+        <div className="mq4p-dlg-head">
+          <span className="mq4p-dlg-ico is-red" aria-hidden="true">
+            ✕
+          </span>
+          <span>
+            <DialogTitle>Прибрати рух коштів?</DialogTitle>
+            <DialogDescription>
+              Банк і графік «Банк у часі» перерахуються без цієї відмітки.
+              Записи в журналі не зміняться.
+            </DialogDescription>
+          </span>
+          <DialogClose className="mq4p-round" aria-label="Закрити">
+            ✕
+          </DialogClose>
+        </div>
+        {m && (
+          <div className="mq4p-tile mq4p-rmmove">
+            <span>
+              <b>
+                {m.kind === "in" ? "Поклали у букмекера" : "Зняли з букмекера"}
+              </b>
+              <span className="mq4p-k">
+                {m.date.slice(8, 10)}.{m.date.slice(5, 7)}
+                {m.note ? ` · ${m.note}` : ""}
+              </span>
+            </span>
+            <b className={m.kind === "in" ? "is-green" : "is-red"}>{p.label}</b>
+          </div>
+        )}
+        <div className="mq4p-dlg-foot mq4p-del-foot">
+          <DialogClose className="mq4p-btn is-outline">Скасувати</DialogClose>
+          <button
+            type="button"
+            className="mq4p-btn is-danger"
+            onClick={p.onConfirm}
+          >
+            Прибрати
+          </button>
+        </div>
+      </SwipeSheet>
+    </Dialog>
+  );
+}

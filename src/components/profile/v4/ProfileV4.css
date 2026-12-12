@@ -2927,3 +2927,20 @@ button.mq4p-bar:active {
 .mq4p.mq4n {
   min-height: 0;
 }
+.mq4p-rmmove {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mq4p-rmmove > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mq4p-rmmove > b {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
