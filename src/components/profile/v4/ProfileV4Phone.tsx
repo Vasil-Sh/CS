@@ -568,6 +568,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
               — {moveDay.kind === "in" ? "поклали" : "зняли"}{" "}
               {signedMoney(
                 moveDay.kind === "in" ? moveDay.amount : -moveDay.amount,
+                moveDay.currency,
               )}{" "}
               у букмекера
             </span>

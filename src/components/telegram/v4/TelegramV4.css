@@ -1693,7 +1693,7 @@
     border-color 0.18s ease;
 }
 .mq4t-mtabs button span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #8f95a3;
 }
@@ -3204,4 +3204,34 @@
 }
 .mq4t-tickets {
   flex: none;
+}
+
+/* один «Закрити» у футері — на всю ширину */
+.mq4t-dlg-foot > .mq4t-full {
+  grid-column: 1 / -1 !important;
+  flex: 1 1 100%;
+  width: 100%;
+}
+/* квитки вантажаться */
+.mq4t-slip-ph {
+  height: 58px;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    #ffffff0a 0%,
+    #ffffff14 50%,
+    #ffffff0a 100%
+  );
+  background-size: 200% 100%;
+  animation: mq4t-ph 1.2s linear infinite;
+}
+@keyframes mq4t-ph {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4t-slip-ph {
+    animation: none;
+  }
 }

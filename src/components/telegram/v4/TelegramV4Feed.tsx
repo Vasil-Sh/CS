@@ -14,6 +14,7 @@ import {
   CUR,
   RESULT,
   cash,
+  cachedSlips,
   fetchSlips,
   marketText,
   oddsText,
@@ -178,14 +179,20 @@ export function TicketsSheet({
   view: GroupView | null;
   onClose: () => void;
 }) {
-  const [list, setList] = useState<TgSlip[] | null>(null);
   const h = view?.parserHandle;
+  const [list, setList] = useState<TgSlip[] | null>(() =>
+    h ? cachedSlips(h) : null,
+  );
   useEffect(() => {
     if (!h) return;
-    setList(null);
+    let live = true;
+    setList(cachedSlips(h));
     fetchSlips(h)
-      .then(setList)
-      .catch(() => setList([]));
+      .then((l) => live && setList(l))
+      .catch(() => live && setList((x) => x ?? []));
+    return () => {
+      live = false;
+    };
   }, [h]);
   const withSum = list?.filter((x) => !x.noStake).length || 0;
   const noSum = list ? list.length - withSum : 0;
@@ -209,7 +216,12 @@ export function TicketsSheet({
             Усі ставки каналу, які прочитав парсер
           </DialogDescription>
           {!list ? (
-            <span className="mq4t-cap">Завантажуємо…</span>
+            <ul className="mq4t-slips is-wait" aria-busy="true">
+              <span className="mq4t-sr">Завантажуємо…</span>
+              {[0, 1, 2, 3].map((i) => (
+                <li key={i} className="mq4t-slip-ph" />
+              ))}
+            </ul>
           ) : !list.length ? (
             <span className="mq4t-cap">Ставок ще не було.</span>
           ) : (
@@ -225,7 +237,9 @@ export function TicketsSheet({
           </span>
         </div>
         <div className="mq4t-dlg-foot">
-          <DialogClose className="mq4p-btn is-outline">Закрити</DialogClose>
+          <DialogClose className="mq4p-btn is-outline mq4t-full">
+            Закрити
+          </DialogClose>
         </div>
       </SwipeSheet>
     </Dialog>

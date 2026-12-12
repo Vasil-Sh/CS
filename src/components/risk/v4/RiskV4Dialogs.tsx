@@ -530,7 +530,20 @@ export function TeamSheet({
                 Команда в реєстрі: статус, нотатка, історія
               </DialogDescription>
               <span className="mq4r-team-tags">
-                <StatusChip s={v.status} dark />
+                <button
+                  type="button"
+                  className="mq4r-dl is-dark mq4r-chipbtn"
+                  style={{
+                    background: `${v.status.color}26`,
+                    color: v.status.color,
+                  }}
+                  aria-label={`Статус «${v.status.name}» — змінити`}
+                  onClick={onMove}
+                >
+                  <i style={{ background: v.status.color }} />
+                  {v.status.name}
+                  <Ico n="down" s={12} />
+                </button>
                 {(v.team.tags || []).map((t) => (
                   <span key={t} className="mq4r-tg is-dark">
                     #{t}
@@ -978,8 +991,7 @@ export function StatusesDialog({
                   >
                     <b>{s.name}</b>
                     <span className="mq4t-cap">
-                      {LEVEL[s.level].icon} {LEVEL[s.level].chip} · {n}{" "}
-                      {teamWord(n)}
+                      {LEVEL[s.level].chip} · {n} {teamWord(n)}
                     </span>
                   </button>
                   {s.custom && <em className="mq4r-own">власний</em>}

@@ -2451,7 +2451,8 @@ button.mq4r-chip:hover {
   font-size: 12px;
   white-space: nowrap;
 }
-.mq4r-erow i {
+.mq4r-erow > span:first-child i {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -2763,4 +2764,64 @@ button.mq4r-chip:hover {
   .mq4r-ex * {
     animation: none !important;
   }
+}
+
+/* пошук: хрестик очищення */
+.mq4r-msearch {
+  position: relative;
+  display: block;
+}
+.mq4r-msearch input {
+  padding-right: 44px;
+}
+.mq4r-msearch input::-webkit-search-cancel-button,
+.mq4r-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+.mq4r-sclear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff1f;
+  color: #fff;
+  cursor: pointer;
+}
+.mq4r-msearch .mq4r-sclear {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+}
+.mq4r-search .mq4r-sclear {
+  background: #eef0f3;
+  color: #4a4f5c;
+}
+.mq4r-msec-names {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mq4r-chipbtn {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mq4r-chipbtn svg {
+  margin-left: 2px;
+  opacity: 0.8;
+}
+.mq4r-chipbtn:active {
+  transform: scale(0.97);
 }
