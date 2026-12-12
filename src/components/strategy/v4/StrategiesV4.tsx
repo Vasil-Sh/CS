@@ -355,8 +355,13 @@ export default function StrategiesV4() {
               className="mq4s-mname"
               onClick={() => setSheet(v.key)}
             >
-              <h2 id="mq4s-fh">{v.s.name}</h2>
-              <span aria-hidden="true">›</span>
+              <h2 id="mq4s-fh">
+                {v.s.name}
+                {"\u00a0"}
+                <span className="mq4s-mchev" aria-hidden="true">
+                  ›
+                </span>
+              </h2>
             </button>
           ) : (
             <h2 id="mq4s-fh">{v.s.name}</h2>
@@ -1375,7 +1380,7 @@ export default function StrategiesV4() {
   );
   if (noData && (h.loading || h.error))
     return (
-      <div className={`mq4p mq4t mq4s${phone ? " mq4m" : ""}`}>
+      <div className={`mq4p mq4t mq4st${phone ? " mq4m" : ""}`}>
         {phone ? (
           <header className="mq4s-mtop">
             <span>
@@ -1400,7 +1405,7 @@ export default function StrategiesV4() {
   /* ── Phone ── */
   if (phone)
     return (
-      <div className="mq4p mq4m mq4t mq4s">
+      <div className="mq4p mq4m mq4t mq4st">
         <header className="mq4s-mtop">
           <span>
             <h1>Стратегії</h1>
@@ -1515,7 +1520,7 @@ export default function StrategiesV4() {
 
   /* ── Web ── */
   return (
-    <div className="mq4p mq4t mq4s">
+    <div className="mq4p mq4t mq4st">
       <div className="mq4t-head">
         <span>
           <h1>Стратегії</h1>

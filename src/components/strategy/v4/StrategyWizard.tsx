@@ -350,7 +350,7 @@ export function StrategyWizard({
         className="is-warn"
         onClick={() => onChange("warning")}
       >
-        ⚠ Попереджати
+        Попереджати
       </button>
       <button
         type="button"
@@ -358,7 +358,7 @@ export function StrategyWizard({
         className="is-block"
         onClick={() => onChange("block")}
       >
-        ⛔ Блокувати
+        Блокувати
       </button>
     </span>
   );
