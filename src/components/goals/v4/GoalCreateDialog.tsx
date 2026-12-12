@@ -30,6 +30,7 @@ interface Form {
   dated: boolean;
   deadline: string;
   primary: boolean;
+  currency: "UAH" | "USD";
 }
 const DEF: Record<GoalType, Partial<Form>> = {
   amount: { target: "100 000", name: "" },
@@ -63,6 +64,7 @@ const fresh = (type: GoalType, primary: boolean): Form => ({
   dated: false,
   deadline: inDays(30),
   primary,
+  currency: "UAH",
   ...DEF[type],
 });
 
@@ -151,7 +153,12 @@ export function GoalCreateDialog({
   }, [open, initialType]);
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
   const pickType = (t: GoalType) =>
-    setF((x) => ({ ...fresh(t, x.primary), name: x.name, perDay: x.perDay }));
+    setF((x) => ({
+      ...fresh(t, x.primary),
+      name: x.name,
+      perDay: x.perDay,
+      currency: x.currency,
+    }));
 
   const done = goals.filter((g) => g.status === "completed");
   const tpls: Tpl[] = [
@@ -230,6 +237,8 @@ export function GoalCreateDialog({
     setF((x) => ({ ...fresh(t.type, x.primary), ...t.form }));
 
   const ladder = f.type === "ladder";
+  const isMoney = ladder || f.type === "amount";
+  const sym = f.currency === "USD" ? "$" : "₴";
   const target = toNum(f.target);
   const start = toNum(f.start);
   const min = toNum(f.min);
@@ -293,6 +302,7 @@ export function GoalCreateDialog({
       betsPerDay: f.perDay,
       deadline: f.dated && !ladder ? f.deadline : undefined,
       primary: f.primary,
+      currency: f.currency,
     });
     if (ok) onClose();
   };
@@ -368,6 +378,61 @@ export function GoalCreateDialog({
         <span className="mq4g-cap">{sub}</span>
       </span>
     </button>
+  );
+
+  const rulesBox = (
+    <div className="mq4g-box">
+      <span className="mq4g-row">
+        <b>Правила дисципліни</b>
+        <span className="mq4g-cap">необов’язково</span>
+      </span>
+      <div className="mq4g-grid2">
+        <div className="mq4t-fl">
+          <span className="mq4t-lab">Ставок на день, до</span>
+          <span className="mq4g-step">
+            <button
+              type="button"
+              className="mq4g-rb"
+              aria-label="Менше"
+              onClick={() => set({ perDay: Math.max(0, f.perDay - 1) })}
+            >
+              −
+            </button>
+            <span className="mq4g-step-v" aria-live="polite">
+              {f.perDay || "∞"}
+            </span>
+            <button
+              type="button"
+              className="mq4g-rb"
+              aria-label="Більше"
+              onClick={() => set({ perDay: Math.min(50, f.perDay + 1) })}
+            >
+              +
+            </button>
+          </span>
+        </div>
+        {!ladder && (
+          <div className="mq4t-fl">
+            <span className="mq4t-lab">Коефіцієнти</span>
+            {oddsInputs}
+            {show("odds") && <span className="mq4t-err">{show("odds")}</span>}
+          </div>
+        )}
+      </div>
+      <span className="mq4g-cap is-lh">
+        Записи поза правилами позначаться як відхилення й з’являться в
+        «Дисципліні».
+      </span>
+      {toggle(
+        f.primary,
+        "Зробити основною ціллю",
+        noActive
+          ? "Перша ціль завжди основна"
+          : "Буде першою на екрані й у формі запису",
+        (v) => set({ primary: v }),
+        noActive,
+      )}
+    </div>
   );
 
   return (
@@ -470,12 +535,34 @@ export function GoalCreateDialog({
             />
             {show("name") && <span className="mq4t-err">{show("name")}</span>}
           </label>
+          {isMoney && (
+            <div className="mq4g-currow">
+              <span className="mq4t-lab">Валюта</span>
+              <div className="mq4g-cur" role="group" aria-label="Валюта">
+                {(
+                  [
+                    ["UAH", "₴ Гривня"],
+                    ["USD", "$ Долар"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={f.currency === k}
+                    onClick={() => set({ currency: k })}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {ladder ? (
             <>
               <div className="mq4g-grid4">
-                {field("start", "Старт", "₴")}
-                {field("target", "Ціль", "₴")}
+                {field("start", "Старт", sym)}
+                {field("target", "Ціль", sym)}
                 <label className="mq4t-fl">
                   <span className="mq4t-lab">
                     Мін. коеф. <b>*</b>
@@ -532,6 +619,7 @@ export function GoalCreateDialog({
                   ))}
                 </div>
               </div>
+              {rulesBox}
               <div className="mq4g-box">
                 <span className="mq4g-row">
                   <b>Скільки кроків до цілі</b>
@@ -589,7 +677,7 @@ export function GoalCreateDialog({
                 ? field(
                     "target",
                     "Цільовий прибуток",
-                    "₴",
+                    sym,
                     "Від нуля на момент старту",
                   )
                 : f.type === "roi"
@@ -645,60 +733,7 @@ export function GoalCreateDialog({
             </div>
           )}
 
-          <div className="mq4g-box">
-            <span className="mq4g-row">
-              <b>Правила дисципліни</b>
-              <span className="mq4g-cap">необов’язково</span>
-            </span>
-            <div className="mq4g-grid2">
-              <div className="mq4t-fl">
-                <span className="mq4t-lab">Ставок на день, до</span>
-                <span className="mq4g-step">
-                  <button
-                    type="button"
-                    className="mq4g-rb"
-                    aria-label="Менше"
-                    onClick={() => set({ perDay: Math.max(0, f.perDay - 1) })}
-                  >
-                    −
-                  </button>
-                  <span className="mq4g-step-v" aria-live="polite">
-                    {f.perDay || "∞"}
-                  </span>
-                  <button
-                    type="button"
-                    className="mq4g-rb"
-                    aria-label="Більше"
-                    onClick={() => set({ perDay: Math.min(50, f.perDay + 1) })}
-                  >
-                    +
-                  </button>
-                </span>
-              </div>
-              {!ladder && (
-                <div className="mq4t-fl">
-                  <span className="mq4t-lab">Коефіцієнти</span>
-                  {oddsInputs}
-                  {show("odds") && (
-                    <span className="mq4t-err">{show("odds")}</span>
-                  )}
-                </div>
-              )}
-            </div>
-            <span className="mq4g-cap is-lh">
-              Записи поза правилами позначаться як відхилення й з’являться в
-              «Дисципліні».
-            </span>
-            {toggle(
-              f.primary,
-              "Зробити основною ціллю",
-              noActive
-                ? "Перша ціль завжди основна"
-                : "Буде першою на екрані й у формі запису",
-              (v) => set({ primary: v }),
-              noActive,
-            )}
-          </div>
+          {!ladder && rulesBox}
         </div>
         <div className="mq4t-dlg-foot mq4g-cfoot">
           {!phone && (

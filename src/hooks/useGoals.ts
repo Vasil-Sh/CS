@@ -52,6 +52,11 @@ export interface Goal {
   /** «На паузі»: limits and pace are not counted, the money is not set aside. */
   paused?: boolean;
   pausedAt?: string;
+  /** Pause end (ISO day) and the reason, for the pause sheet. */
+  pauseUntil?: string;
+  pauseReason?: string;
+  /** Money goals (amount, ladder) can be kept in dollars. */
+  currency?: "UAH" | "USD";
 }
 
 /** The v4 «Створити ціль» form. */
@@ -68,6 +73,7 @@ export interface GoalDraft {
   betsPerDay?: number;
   deadline?: string;
   primary?: boolean;
+  currency?: "UAH" | "USD";
 }
 
 export interface LadderStep {
@@ -619,6 +625,10 @@ export function useGoals() {
       isPrimary: primary,
       betsPerDay: d.betsPerDay || 0,
       deadline: d.deadline || undefined,
+      currency:
+        d.type === "amount" || d.type === "ladder"
+          ? d.currency || "UAH"
+          : undefined,
     };
     if (d.minOdds) goal.minOdds = d.minOdds;
     if (d.maxOdds) goal.maxOdds = d.maxOdds;
@@ -720,9 +730,33 @@ export function useGoals() {
     updateGoal(
       goalId,
       g.paused
-        ? { paused: false, pausedAt: undefined }
+        ? {
+            paused: false,
+            pausedAt: undefined,
+            pauseUntil: undefined,
+            pauseReason: undefined,
+          }
         : { paused: true, pausedAt: new Date().toISOString() },
     );
+  };
+  const pauseGoal = (goalId: string, until?: string, reason?: string) =>
+    updateGoal(goalId, {
+      paused: true,
+      pausedAt: new Date().toISOString(),
+      pauseUntil: until || undefined,
+      pauseReason: reason?.trim() || undefined,
+    });
+  /** «Завершити ціль»: keeps it in history as done or not done. */
+  const finishGoal = (goalId: string) => {
+    const g = goals.find((x) => x.id === goalId);
+    if (!g) return;
+    const reached = getGoalProgress(g) >= 100;
+    updateGoal(goalId, {
+      status: reached ? "completed" : "failed",
+      completedAt: new Date().toISOString(),
+      isPrimary: false,
+      paused: false,
+    });
   };
 
   const openDetailsDialog = (goal: Goal) => {
@@ -912,6 +946,8 @@ export function useGoals() {
     setPrimaryGoal,
     updateGoal,
     togglePause,
+    pauseGoal,
+    finishGoal,
     confirmDeleteGoal,
     openDetailsDialog,
     openCompletedGoalResult,
