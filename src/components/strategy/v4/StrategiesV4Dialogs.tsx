@@ -188,7 +188,7 @@ export function StrategyDetailSheet({
               {!v.s.archived && !v.primary && (
                 <button
                   type="button"
-                  className="mq4s-link"
+                  className="mq4s-lnk"
                   onClick={() => onPrimary(v.s)}
                 >
                   ☆ Зробити основною
@@ -205,7 +205,7 @@ export function StrategyDetailSheet({
               </button>
               <button
                 type="button"
-                className="mq4s-round"
+                className="mq4s-rnd"
                 aria-label="Редагувати"
                 onClick={() => onEdit(v.s)}
               >
@@ -213,7 +213,7 @@ export function StrategyDetailSheet({
               </button>
               <button
                 type="button"
-                className="mq4s-round is-red"
+                className="mq4s-rnd is-red"
                 aria-label="Прибрати стратегію"
                 onClick={() => onRemove(v.s)}
               >
