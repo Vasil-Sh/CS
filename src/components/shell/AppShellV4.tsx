@@ -321,7 +321,10 @@ export default function AppShellV4({
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { bets, bankroll } = useData();
-  const dark = DARK_V4.some((p) => pathname.startsWith(p));
+  const dark =
+    DARK_V4.some((p) => pathname.startsWith(p)) ||
+    (pathname.startsWith("/app/my-bets") &&
+      /[?&](tab=records|goalId=|strategy=)/.test(search));
   useDocumentBackground(dark ? "#070c18" : null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [BAR, setBar] = useState<Key[]>(() => readBar(username));

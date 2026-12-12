@@ -1,0 +1,935 @@
+// Журнал v4 — деталі запису (панель і шторка), «Позначити всі», видалення.
+import { useEffect, useState } from "react";
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { Bet } from "@/types/betting";
+import { UserDataService } from "@/lib/userDataService";
+import { parseExpressEvents } from "@/lib/parser/expressParser";
+import { readSources } from "@/components/telegram/v4/tgModel";
+import {
+  amountOf,
+  createdOf,
+  curOf,
+  ddmm,
+  forecastOf,
+  hasTime,
+  hhmm,
+  isExpress,
+  keyOf,
+  marketShort,
+  matchTitle,
+  money,
+  odds2,
+  pickOf,
+  profitOf,
+  recW,
+  sameTeams,
+  splitNotes,
+  strategyTrail,
+  teamsOf,
+  tsOf,
+  whenOf,
+} from "./journalV4Model";
+
+const X = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M6 6l12 12M18 6 6 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+const initials = (s: string) =>
+  (s || "?")
+    .replace(/^team\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "?";
+
+function Logo({ src, name }: { src?: string | null; name: string }) {
+  const [bad, setBad] = useState(false);
+  useEffect(() => setBad(false), [src]);
+  return src && !bad ? (
+    <img className="mq4j-logo" src={src} alt="" onError={() => setBad(true)} />
+  ) : (
+    <span className="mq4j-logo is-txt" aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
+}
+
+export function Logos({ b, big }: { b: Bet; big?: boolean }) {
+  if (isExpress(b)) {
+    const n = /Експрес\s+(\d+)x/i.exec(b.betType)?.[1] || "";
+    return (
+      <span
+        className={`mq4j-logos is-ex${big ? " is-big" : ""}`}
+        aria-hidden="true"
+      >
+        ×{n}
+      </span>
+    );
+  }
+  const [a, c] = teamsOf(b);
+  return (
+    <span className={`mq4j-logos${big ? " is-big" : ""}`} aria-hidden="true">
+      <Logo src={b.logoTeam1} name={a} />
+      <Logo src={b.logoTeam2} name={c} />
+    </span>
+  );
+}
+
+export function Status({ r, solid }: { r: Bet["result"]; solid?: boolean }) {
+  const map = {
+    Win: ["Виграш", "is-win"],
+    Loss: ["Програш", "is-loss"],
+    Pending: ["Очікує", "is-pend"],
+  } as const;
+  const [l, c] = map[r] || map.Pending;
+  return <span className={`mq4j-st ${c}${solid ? " is-solid" : ""}`}>{l}</span>;
+}
+
+interface StoredGoal {
+  id: string;
+  name: string;
+  type?: string;
+  currentAmount?: number;
+  targetAmount?: number;
+  currentBank?: number;
+  targetLadderAmount?: number;
+  currency?: string;
+}
+
+export interface DetailProps {
+  b: Bet;
+  all: Bet[];
+  bank: number;
+  username: string;
+  busy: string | null;
+  onMark: (b: Bet, r: "Win" | "Loss") => void;
+  onUnmark: (b: Bet) => void;
+  onShare: (b: Bet) => void;
+  onRepeat: (b: Bet) => void;
+  onDelete: (b: Bet) => void;
+  onNote: (b: Bet, note: string) => Promise<boolean>;
+  onOpen: (b: Bet) => void;
+}
+
+function useNote(b: Bet, onNote: DetailProps["onNote"]) {
+  const own = splitNotes(b.notes).own;
+  const [edit, setEdit] = useState(false);
+  const [text, setText] = useState(own);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    setEdit(false);
+    setText(splitNotes(b.notes).own);
+  }, [b]);
+  const save = async () => {
+    setSaving(true);
+    const tags = splitNotes(b.notes).tags;
+    const ok = await onNote(
+      b,
+      [...tags, text.trim()].filter(Boolean).join("\n"),
+    );
+    setSaving(false);
+    if (ok) setEdit(false);
+  };
+  return { own, edit, setEdit, text, setText, saving, save };
+}
+
+function goalOf(username: string, id?: string): StoredGoal | null {
+  if (!id) return null;
+  const goals =
+    UserDataService.getUserData<StoredGoal[]>(username, "goals", []) || [];
+  return goals.find((g) => String(g.id) === String(id)) || null;
+}
+
+function sourceOf(username: string, b: Bet) {
+  return b.id && readSources(username)[String(b.id)] ? "Telegram" : "";
+}
+
+/** Web: the right-hand panel (JournalWide). */
+export function JournalDetail(p: DetailProps) {
+  const { b } = p;
+  const c = curOf(b);
+  const pr = profitOf(b);
+  const ex = isExpress(b);
+  const events = ex ? parseExpressEvents(b.betType) : [];
+  const trail = strategyTrail(p.all, b);
+  const goal = goalOf(p.username, b.goalId);
+  const others = sameTeams(p.all, b, 2);
+  const note = useNote(b, p.onNote);
+  const tags = splitNotes(b.notes).tags;
+  const share = p.bank > 0 ? (amountOf(b) / p.bank) * 100 : null;
+  const goalNow =
+    goal &&
+    (goal.type === "ladder"
+      ? { now: goal.currentBank ?? 0, to: goal.targetLadderAmount ?? 0 }
+      : { now: goal.currentAmount ?? 0, to: goal.targetAmount ?? 0 });
+  return (
+    <div className="mq4j-d">
+      <div className="mq4j-d-h">
+        <Logos b={b} big />
+        <span className="mq4j-d-t">
+          <span className="mq4j-mut">
+            Деталі запису · {new Date(tsOf(b)).toLocaleDateString("uk-UA")}
+          </span>
+          <h3>{matchTitle(b)}</h3>
+          <span className="mq4j-d-tags">
+            {!ex && (
+              <i>
+                {[b.game === "Dota2" ? "Dota 2" : b.game, b.format]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </i>
+            )}
+            {b.tournament && !ex && <i>{b.tournament}</i>}
+          </span>
+        </span>
+        <Status r={b.result} solid />
+      </div>
+      {!ex && (
+        <span className="mq4j-d-pick">
+          Прогноз: <b>{forecastOf(b)}</b>
+        </span>
+      )}
+      <div className={`mq4j-d-tiles${ex ? " is-3" : ""}`}>
+        <span>
+          <b>{money(amountOf(b), c)}</b>
+          <span>Сума</span>
+        </span>
+        <span>
+          <b>{odds2(Number(b.odds))}</b>
+          <span>Коефіцієнт</span>
+        </span>
+        <span>
+          <b className={pr != null && pr < 0 ? "is-r" : pr ? "is-g" : ""}>
+            {pr == null
+              ? `≈${money((Number(b.odds) - 1) * amountOf(b), c, true)}`
+              : money(pr, c, true)}
+          </b>
+          <span>{pr == null ? "Якщо зайде" : "Прибуток"}</span>
+        </span>
+        {!ex && (
+          <span>
+            <b>
+              {share != null ? `${share.toFixed(1).replace(".", ",")}%` : "—"}
+            </b>
+            <span>Частка банку</span>
+          </span>
+        )}
+      </div>
+      {ex && events.length > 0 && (
+        <div className="mq4j-d-ev">
+          <span className="mq4j-lab">Події експресу</span>
+          {events.map((e, i) => (
+            <span key={i} className="mq4j-d-evr">
+              <span>
+                <b>{e.match}</b>
+                <span className="mq4j-mut">
+                  {e.betType}
+                  {e.selection ? ` · ${e.selection}` : ""}
+                </span>
+              </span>
+              <b>{odds2(Number(e.odds))}</b>
+            </span>
+          ))}
+        </div>
+      )}
+      {(trail || goal) && (
+        <div className="mq4j-d-cards">
+          {trail && (
+            <span className="mq4j-d-card">
+              <span className="mq4j-mut">Стратегія</span>
+              <b>{trail.name}</b>
+              <span className="mq4j-dots" aria-hidden="true">
+                {trail.dots.map((d, i) => (
+                  <i
+                    key={i}
+                    className={`is-${d.r === "Win" ? "w" : d.r === "Loss" ? "l" : "p"}${d.me ? " is-me" : ""}`}
+                  />
+                ))}
+              </span>
+              <span className="mq4j-mut">
+                {trail.n} {recW(trail.n)} · {trail.wins} з {trail.settled}{" "}
+                виграно
+                {trail.settled ? ` · ${money(trail.profit, c, true)}` : ""}
+              </span>
+            </span>
+          )}
+          {goal && (
+            <span className="mq4j-d-card">
+              <span className="mq4j-mut">Ціль</span>
+              <b>{goal.name}</b>
+              {goalNow && goalNow.to > 0 && (
+                <>
+                  <span className="mq4j-gbar" aria-hidden="true">
+                    <i
+                      style={{
+                        width: `${Math.max(2, Math.min(100, (goalNow.now / goalNow.to) * 100))}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="mq4j-mut">
+                    {money(
+                      goalNow.now,
+                      goal.currency === "USD" ? "USD" : "UAH",
+                    )}{" "}
+                    із{" "}
+                    {money(goalNow.to, goal.currency === "USD" ? "USD" : "UAH")}{" "}
+                    · {Math.round((goalNow.now / goalNow.to) * 100)}%
+                  </span>
+                </>
+              )}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="mq4j-d-when">
+        <span>
+          <span className="mq4j-mut">Записано</span>
+          <b>
+            {ddmm(createdOf(b))} · {hhmm(createdOf(b))}
+          </b>
+        </span>
+        <span>
+          <span className="mq4j-mut">Початок матчу</span>
+          <b>
+            {ddmm(tsOf(b))}
+            {hasTime(b) ? ` · ${hhmm(tsOf(b))}` : ""}
+          </b>
+        </span>
+        <span>
+          <span className="mq4j-mut">Результат</span>
+          <b
+            className={
+              b.result === "Win"
+                ? "is-g"
+                : b.result === "Loss"
+                  ? "is-r"
+                  : "mq4j-gold"
+            }
+          >
+            {b.result === "Win"
+              ? "Виграш"
+              : b.result === "Loss"
+                ? "Програш"
+                : "Очікує"}
+          </b>
+        </span>
+      </div>
+      {tags.length > 0 && (
+        <div className="mq4j-d-flags">
+          {tags.map((t, i) => (
+            <span key={i}>{t.replace(/^\[([^\]]+)\]\s*/, "$1 · ")}</span>
+          ))}
+        </div>
+      )}
+      {others.length > 0 && (
+        <div className="mq4j-d-others">
+          <span className="mq4j-lab">Ваші інші записи з цими командами</span>
+          {others.map((o) => {
+            const op = profitOf(o);
+            return (
+              <button key={keyOf(o)} type="button" onClick={() => p.onOpen(o)}>
+                <span>
+                  <b>{matchTitle(o)}</b>
+                  <span className="mq4j-mut">
+                    {pickOf(o)} · {ddmm(tsOf(o))}
+                  </span>
+                </span>
+                {o.result === "Pending" ? (
+                  <b className="mq4j-gold">очікує</b>
+                ) : (
+                  <b className={op != null && op < 0 ? "is-r" : "is-g"}>
+                    {op == null ? "—" : money(op, curOf(o), true)}
+                  </b>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="mq4j-d-note">
+        <span className="mq4j-lab">Нотатка</span>
+        {note.edit ? (
+          <>
+            <textarea
+              rows={3}
+              maxLength={1000}
+              value={note.text}
+              placeholder="Що спрацювало чи ні"
+              aria-label="Нотатка"
+              autoFocus
+              onChange={(e) => note.setText(e.target.value)}
+            />
+            <span className="mq4j-d-noteb">
+              <button
+                type="button"
+                className="mq4p-btn is-outline"
+                onClick={() => note.setEdit(false)}
+              >
+                Скасувати
+              </button>
+              <button
+                type="button"
+                className="mq4p-btn is-green"
+                disabled={note.saving}
+                onClick={() => void note.save()}
+              >
+                {note.saving ? "Зберігаємо…" : "Зберегти"}
+              </button>
+            </span>
+          </>
+        ) : note.own ? (
+          <button
+            type="button"
+            className="mq4j-d-notet"
+            onClick={() => note.setEdit(true)}
+          >
+            {note.own}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="mq4j-d-add"
+            onClick={() => note.setEdit(true)}
+          >
+            + Додати нотатку — що спрацювало чи ні
+          </button>
+        )}
+      </div>
+      <div className="mq4j-d-foot">
+        {b.result === "Pending" ? (
+          <>
+            <span className="mq4j-mut">Позначте результат</span>
+            <button
+              type="button"
+              className="mq4p-btn is-green"
+              disabled={!!p.busy}
+              onClick={() => p.onMark(b, "Win")}
+            >
+              Виграш
+            </button>
+            <button
+              type="button"
+              className="mq4p-btn is-danger"
+              disabled={!!p.busy}
+              onClick={() => p.onMark(b, "Loss")}
+            >
+              Програш
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="mq4j-mut">Результат позначено</span>
+            {!ex && (
+              <button
+                type="button"
+                className="mq4p-btn is-outline"
+                onClick={() => p.onRepeat(b)}
+              >
+                ↻ Повторити
+              </button>
+            )}
+            <button
+              type="button"
+              className="mq4p-btn is-outline"
+              onClick={() => p.onShare(b)}
+            >
+              Поділитися
+            </button>
+          </>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger className="mq4j-more" aria-label="Ще дії">
+            ⋯
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="mq4j-menu">
+            {b.result !== "Pending" && (
+              <DropdownMenuItem onSelect={() => p.onUnmark(b)}>
+                Повернути в «Очікує»
+              </DropdownMenuItem>
+            )}
+            {b.result === "Pending" && (
+              <DropdownMenuItem onSelect={() => p.onShare(b)}>
+                Поділитися
+              </DropdownMenuItem>
+            )}
+            {sourceOf(p.username, b) && (
+              <DropdownMenuItem disabled>Джерело: Telegram</DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="is-red" onSelect={() => p.onDelete(b)}>
+              Видалити запис
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}
+
+/** Phone: the bottom sheet (JournalMobileDetail). */
+export function JournalDetailSheet(
+  p: DetailProps & { open: boolean; onClose: () => void },
+) {
+  const { b } = p;
+  if (!b || !b.betType)
+    return (
+      <Dialog open={false}>
+        <span />
+      </Dialog>
+    );
+  const c = curOf(b);
+  const pr = profitOf(b);
+  const ex = isExpress(b);
+  const events = ex ? parseExpressEvents(b.betType) : [];
+  const trail = strategyTrail(p.all, b);
+  const goal = goalOf(p.username, b.goalId);
+  const src = sourceOf(p.username, b);
+  const tags = splitNotes(b.notes).tags;
+  const own = splitNotes(b.notes).own;
+  const [t1, t2] = teamsOf(b);
+  return (
+    <Dialog open={p.open} onOpenChange={(o) => !o && p.onClose()}>
+      <SwipeSheet className="mq4p-dialog mq4t-dlg mq4j-dlg" onClose={p.onClose}>
+        <div className="mq4t-dlg-body">
+          <div className="mq4t-dlg-head is-plain">
+            <span>
+              <DialogTitle>Деталі запису</DialogTitle>
+              <span className="mq4j-mut">
+                {ex
+                  ? `Експрес · ${events.length} ${events.length === 1 ? "подія" : "події"}`
+                  : `Створено ${ddmm(createdOf(b))}, ${hhmm(createdOf(b))}`}
+              </span>
+            </span>
+            <DialogClose className="mq4p-round" aria-label="Закрити">
+              <X />
+            </DialogClose>
+          </div>
+          <DialogDescription className="mq4t-sr">
+            {matchTitle(b)}
+          </DialogDescription>
+          {ex ? (
+            <>
+              <div className="mq4j-s-ex">
+                <Logos b={b} />
+                <span>
+                  <b>{matchTitle(b)}</b>
+                  <span className="mq4j-mut">
+                    {ddmm(tsOf(b))} · загальний коефіцієнт{" "}
+                    {odds2(Number(b.odds))} · {money(amountOf(b), c)}
+                  </span>
+                </span>
+                <Status r={b.result} solid />
+              </div>
+              {events.map((e, i) => (
+                <span key={i} className="mq4j-s-evr">
+                  <span>
+                    <b>{e.match}</b>
+                    <span className="mq4j-mut">
+                      {e.selection || e.betType} · {odds2(Number(e.odds))}
+                    </span>
+                  </span>
+                </span>
+              ))}
+              {b.result === "Pending" && (
+                <span className="mq4j-s-if">
+                  <span>Якщо зайде</span>
+                  <b className="is-g">
+                    {money((Number(b.odds) - 1) * amountOf(b), c, true)}
+                  </b>
+                </span>
+              )}
+            </>
+          ) : (
+            <div className="mq4j-s-card">
+              <span className="mq4j-s-h">
+                <Logos b={b} />
+                <span>
+                  <b>
+                    {t1}
+                    {t2 ? ` — ${t2}` : ""}
+                  </b>
+                  <span className="mq4j-mut">
+                    {[b.tournament, whenOf(b), b.format]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                <Status r={b.result} solid />
+              </span>
+              <span className="mq4j-s-tiles">
+                <span>
+                  <span>Ринок</span>
+                  <b>{marketShort(b)}</b>
+                </span>
+                <span>
+                  <span>Коефіцієнт</span>
+                  <b>{odds2(Number(b.odds))}</b>
+                </span>
+                <span>
+                  <span>Сума</span>
+                  <b>{money(amountOf(b), c)}</b>
+                </span>
+              </span>
+              <span
+                className={`mq4j-s-res${b.result === "Loss" ? " is-r" : b.result === "Pending" ? " is-p" : ""}`}
+              >
+                <span>
+                  <span>
+                    {b.result === "Pending" ? "Якщо зайде" : "Чистий результат"}
+                  </span>
+                  <b>
+                    {pr == null
+                      ? money((Number(b.odds) - 1) * amountOf(b), c, true)
+                      : money(pr, c, true)}
+                  </b>
+                </span>
+                <span>
+                  <span>виплата</span>
+                  <b>
+                    {b.result === "Loss"
+                      ? money(0, c)
+                      : money(Number(b.odds) * amountOf(b), c)}
+                  </b>
+                </span>
+              </span>
+            </div>
+          )}
+          <div className="mq4j-s-rows">
+            {trail && (
+              <span>
+                <span>Стратегія</span>
+                <b>{trail.name}</b>
+              </span>
+            )}
+            {goal && (
+              <span>
+                <span>Ціль</span>
+                <b className={pr != null && pr > 0 ? "is-g" : ""}>
+                  {pr != null && pr > 0
+                    ? `${money(pr, c, true)} до цілі`
+                    : goal.name}
+                </b>
+              </span>
+            )}
+            {src && (
+              <span>
+                <span>Джерело</span>
+                <b>{src}</b>
+              </span>
+            )}
+            {tags.map((t, i) => (
+              <span key={i} className="is-flag">
+                <span>Позначка</span>
+                <b>{(/^\[([^\]]+)\]/.exec(t) || [])[1] || t}</b>
+              </span>
+            ))}
+            {own && (
+              <span className="is-note">
+                <span>Нотатка</span>
+                <b>{own}</b>
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="mq4t-dlg-foot mq4j-s-foot">
+          {b.result === "Pending" ? (
+            <>
+              <button
+                type="button"
+                className="mq4p-btn is-green"
+                disabled={!!p.busy}
+                onClick={() => {
+                  p.onMark(b, "Win");
+                  p.onClose();
+                }}
+              >
+                Виграш
+              </button>
+              <button
+                type="button"
+                className="mq4p-btn is-danger is-solid"
+                disabled={!!p.busy}
+                onClick={() => {
+                  p.onMark(b, "Loss");
+                  p.onClose();
+                }}
+              >
+                Програш
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="mq4p-btn is-outline"
+                onClick={() => p.onShare(b)}
+              >
+                Поділитися
+              </button>
+              {!ex && (
+                <button
+                  type="button"
+                  className="mq4p-btn is-outline"
+                  onClick={() => {
+                    p.onClose();
+                    p.onRepeat(b);
+                  }}
+                >
+                  Повторити
+                </button>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            className="mq4j-del"
+            aria-label="Видалити запис"
+            onClick={() => p.onDelete(b)}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+            </svg>
+          </button>
+        </div>
+      </SwipeSheet>
+    </Dialog>
+  );
+}
+
+/** «Позначити всі» (JournalMobileMarkAll). */
+export function MarkAllSheet({
+  open,
+  bets,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  bets: Bet[];
+  onClose: () => void;
+  onSave: (pairs: [Bet, "Win" | "Loss"][]) => void;
+}) {
+  const [pick, setPick] = useState<Record<string, "Win" | "Loss">>({});
+  useEffect(() => {
+    if (open) setPick({});
+  }, [open]);
+  const chosen = bets.filter((b) => pick[keyOf(b)]);
+  const totals = chosen.reduce<Record<string, number>>((s, b) => {
+    const c = curOf(b);
+    const v =
+      pick[keyOf(b)] === "Win"
+        ? (Number(b.odds) - 1) * amountOf(b)
+        : -amountOf(b);
+    s[c] = (s[c] ?? 0) + v;
+    return s;
+  }, {});
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <SwipeSheet
+        className="mq4p-dialog mq4t-dlg mq4j-dlg is-narrow"
+        onClose={onClose}
+      >
+        <div className="mq4t-dlg-body">
+          <div className="mq4t-dlg-head is-plain">
+            <span>
+              <DialogTitle>Позначити всі</DialogTitle>
+              <span className="mq4j-mut">
+                {bets.length} {recW(bets.length)} очікують результату ·
+                незаповнені лишаться очікувати
+              </span>
+            </span>
+            <DialogClose className="mq4p-round" aria-label="Закрити">
+              <X />
+            </DialogClose>
+          </div>
+          <DialogDescription className="mq4t-sr">
+            Оберіть результат для кожного запису
+          </DialogDescription>
+          <div className="mq4j-ma">
+            {bets.map((b) => {
+              const k = keyOf(b);
+              return (
+                <div key={k} className="mq4j-ma-r">
+                  <span className="mq4j-ma-h">
+                    <Logos b={b} />
+                    <span>
+                      <b>{matchTitle(b)}</b>
+                      <span className="mq4j-mut">
+                        {pickOf(b)} · {money(amountOf(b), curOf(b))} ×{" "}
+                        {odds2(Number(b.odds))}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className="mq4j-ma-seg"
+                    role="radiogroup"
+                    aria-label={matchTitle(b)}
+                  >
+                    {(["Win", "Loss"] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        role="radio"
+                        aria-checked={pick[k] === r}
+                        className={r === "Win" ? "is-win" : "is-loss"}
+                        onClick={() =>
+                          setPick((x) => {
+                            const n = { ...x };
+                            if (n[k] === r) delete n[k];
+                            else n[k] = r;
+                            return n;
+                          })
+                        }
+                      >
+                        {r === "Win" ? "Виграш" : "Програш"}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <span className="mq4j-ma-sum">
+            <span>
+              Позначено <b>{chosen.length}</b> з {bets.length} · підсумок
+            </span>
+            <b
+              className={
+                Object.values(totals).some((v) => v < 0) ? "is-r" : "is-g"
+              }
+            >
+              {chosen.length
+                ? Object.entries(totals)
+                    .map(([c, v]) => money(v, c as "UAH" | "USD", true))
+                    .join(" · ")
+                : "—"}
+            </b>
+          </span>
+        </div>
+        <div className="mq4t-dlg-foot is-split">
+          <DialogClose className="mq4p-btn is-outline">Скасувати</DialogClose>
+          <button
+            type="button"
+            className="mq4p-btn is-green"
+            disabled={!chosen.length}
+            onClick={() => onSave(chosen.map((b) => [b, pick[keyOf(b)]]))}
+          >
+            {chosen.length
+              ? `Зберегти · ${chosen.length}`
+              : "Оберіть результат"}
+          </button>
+        </div>
+      </SwipeSheet>
+    </Dialog>
+  );
+}
+
+/** «Видалити запис?» (JournalStates · 06). */
+export function JournalDeleteDialog({
+  b,
+  onClose,
+  onConfirm,
+}: {
+  b: Bet | null;
+  onClose: () => void;
+  onConfirm: (b: Bet) => void;
+}) {
+  return (
+    <Dialog open={!!b} onOpenChange={(o) => !o && onClose()}>
+      <SwipeSheet
+        className="mq4p-dialog mq4t-dlg mq4j-dlg is-narrow"
+        onClose={onClose}
+      >
+        {b && (
+          <>
+            <div className="mq4t-dlg-body">
+              <div className="mq4t-dlg-head">
+                <span className="mq4t-dlg-ico is-red" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                  </svg>
+                </span>
+                <span>
+                  <span className="mq4j-red-cap">Дію неможливо скасувати</span>
+                  <DialogTitle>Видалити запис?</DialogTitle>
+                </span>
+              </div>
+              <span className="mq4j-del-r">
+                <Logos b={b} />
+                <span>
+                  <b>{matchTitle(b)}</b>
+                  <span className="mq4j-mut">
+                    {money(amountOf(b), curOf(b))} × {odds2(Number(b.odds))} ·{" "}
+                    {b.result === "Win"
+                      ? "Виграш"
+                      : b.result === "Loss"
+                        ? "Програш"
+                        : "Очікує"}{" "}
+                    · {ddmm(tsOf(b))}
+                  </span>
+                </span>
+              </span>
+              <DialogDescription className="mq4j-mut is-lh">
+                Запис зникне з журналу, аналітики, прогресу цілі й статистики
+                стратегії.
+              </DialogDescription>
+            </div>
+            <div className="mq4t-dlg-foot">
+              <DialogClose className="mq4p-btn is-outline">
+                Скасувати
+              </DialogClose>
+              <button
+                type="button"
+                className="mq4p-btn is-danger is-solid"
+                onClick={() => onConfirm(b)}
+              >
+                Видалити
+              </button>
+            </div>
+          </>
+        )}
+      </SwipeSheet>
+    </Dialog>
+  );
+}
