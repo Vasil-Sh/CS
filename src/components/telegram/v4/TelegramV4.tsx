@@ -42,6 +42,7 @@ import {
   type FormState,
 } from "./TelegramV4Dialogs";
 import { FeedLive, TicketsSheet, ticketsLabel } from "./TelegramV4Feed";
+import { prefetchSlips } from "./tgAdmin";
 import "@/components/profile/v4/ProfileV4.css";
 import "./TelegramV4.css";
 
@@ -160,6 +161,13 @@ export default function TelegramV4() {
 
   const current = list.find((v) => v.key === sel) || list[0] || null;
   const sheetView = vm.views.find((v) => v.key === sheet) || null;
+  // «Квитки» open at once: load them while the channel is being looked at
+  const preH = vm.isAdmin
+    ? (isPhone ? sheetView : current)?.parserHandle
+    : undefined;
+  useEffect(() => {
+    if (preH) prefetchSlips(preH);
+  }, [preH]);
 
   const openAdd = (prefill?: Partial<GroupForm>) =>
     setForm({ editing: null, prefill });
@@ -390,9 +398,17 @@ export default function TelegramV4() {
                         </b>
                         <span>
                           канал ·{" "}
-                          {v.channel.money
-                            ? usdShort(v.channel.money.profit)
-                            : `${v.channel.settled} прогн.`}
+                          {v.channel.money ? (
+                            <span
+                              style={{
+                                color: roiColor(v.channel.money.profit),
+                              }}
+                            >
+                              {usdShort(v.channel.money.profit)}
+                            </span>
+                          ) : (
+                            `${v.channel.settled} прогн.`
+                          )}
                         </span>
                       </span>
                     ) : (
@@ -624,9 +640,17 @@ export default function TelegramV4() {
                         </b>
                         <span className="mq4t-sub">
                           канал ·{" "}
-                          {v.channel.money
-                            ? usdShort(v.channel.money.profit)
-                            : `${v.channel.settled} прогн.`}
+                          {v.channel.money ? (
+                            <span
+                              style={{
+                                color: roiColor(v.channel.money.profit),
+                              }}
+                            >
+                              {usdShort(v.channel.money.profit)}
+                            </span>
+                          ) : (
+                            `${v.channel.settled} прогн.`
+                          )}
                         </span>
                       </span>
                     ) : (

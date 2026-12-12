@@ -242,6 +242,8 @@ const daysWord = (n: number) =>
       ? "дні"
       : "днів";
 
+const BANK_START_KEY = "bank_start_day";
+
 export default function ProfileV4(p: ProfileV4Props) {
   const { bets, isLoading } = useData();
   const v4 = useProfileV4(p.username);
@@ -292,7 +294,13 @@ export default function ProfileV4(p: ProfileV4Props) {
     const days = [...uahBets.map(betDay), ...movements.map((m) => m.date)]
       .filter(Boolean)
       .sort();
-    const startDay = days[0] || today;
+    // the start day is kept: without it the first bar moved to «today»
+    const kept = UserDataService.getUserData<string>(
+      p.username,
+      BANK_START_KEY,
+      "",
+    );
+    const startDay = [kept, days[0]].filter(Boolean).sort()[0] || today;
     const series = bankSeries(startUah, startDay, uahBets, movements, today);
     return {
       startUah,
@@ -308,6 +316,20 @@ export default function ProfileV4(p: ProfileV4Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bankrollVersion: re-read the stored bank after it changes
   }, [bets, movements, p.username, today, bankrollVersion]);
+  useEffect(() => {
+    if (!p.username || !bank.startUah) return;
+    const kept = UserDataService.getUserData<string>(
+      p.username,
+      BANK_START_KEY,
+      "",
+    );
+    if (kept !== bank.startDay)
+      UserDataService.setUserDataSync(
+        p.username,
+        BANK_START_KEY,
+        bank.startDay,
+      );
+  }, [p.username, bank.startUah, bank.startDay]);
 
   const disc = useMemo(
     () => discipline(bets, bank.at, maxStakePercent, strategy, today),

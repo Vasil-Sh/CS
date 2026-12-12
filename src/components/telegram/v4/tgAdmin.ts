@@ -44,12 +44,41 @@ export const fetchPending = (handle: string) =>
       posts?: TgPost[];
     }>(`/admin/tg-sources/${encodeURIComponent(handle)}/posts?filter=pending`)
     .then((r) => r?.posts || []);
-export const fetchSlips = (handle: string) =>
+const loadSlips = (handle: string) =>
   api
     .get<{
       slips?: TgSlip[];
     }>(`/admin/tg-sources/${encodeURIComponent(handle)}/slips`)
     .then((r) => r?.slips || []);
+
+/** Slips per channel: the last answer and the request in flight, so the sheet opens at once. */
+const slipCache = new Map<string, { at: number; list: TgSlip[] }>();
+const slipLoads = new Map<string, Promise<TgSlip[]>>();
+const SLIPS_FRESH = 60_000;
+
+export const cachedSlips = (handle: string) =>
+  slipCache.get(handle)?.list ?? null;
+
+export const fetchSlips = (handle: string, force = false) => {
+  const hit = slipCache.get(handle);
+  if (!force && hit && Date.now() - hit.at < SLIPS_FRESH)
+    return Promise.resolve(hit.list);
+  const busy = slipLoads.get(handle);
+  if (busy) return busy;
+  const p = loadSlips(handle)
+    .then((list) => {
+      slipCache.set(handle, { at: Date.now(), list });
+      return list;
+    })
+    .finally(() => slipLoads.delete(handle));
+  slipLoads.set(handle, p);
+  return p;
+};
+
+/** Starts loading the slips in the background (when the channel is opened). */
+export const prefetchSlips = (handle: string) => {
+  fetchSlips(handle).catch(() => undefined);
+};
 
 export const CUR: Record<string, string> = {
   UAH: "₴",

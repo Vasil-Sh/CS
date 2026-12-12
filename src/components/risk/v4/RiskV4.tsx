@@ -105,6 +105,8 @@ const GROUP: {
   },
 ];
 
+const NAMES_N = 6;
+
 export default function RiskV4() {
   const vm = useRiskV4();
   const phone = useIsPhone();
@@ -916,6 +918,16 @@ export default function RiskV4() {
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
+                {q && (
+                  <button
+                    type="button"
+                    className="mq4r-sclear"
+                    aria-label="Очистити пошук"
+                    onClick={() => setQ("")}
+                  >
+                    <Ico n="close" s={14} />
+                  </button>
+                )}
               </label>
               {(tagCounts.length > 0 || tempN > 0 || problemKeys.size > 0) && (
                 <div className="mq4r-mtags">{tagChips}</div>
@@ -924,8 +936,9 @@ export default function RiskV4() {
             {noResults}
             {lanes
               .filter((l) => l.items.length || !filtered)
-              .map((l, i) => {
-                const isOpen = open[l.s.name] ?? (i < 3 && l.items.length > 0);
+              .map((l) => {
+                const isOpen =
+                  open[l.s.name] ?? (q.trim() !== "" && l.items.length > 0);
                 return (
                   <section key={l.s.name} className="mq4r-msec">
                     <button
@@ -955,7 +968,13 @@ export default function RiskV4() {
                     ) : (
                       <span className="mq4r-msec-names">
                         {l.items.length
-                          ? l.items.map((v) => v.team.name).join(", ")
+                          ? l.items
+                              .slice(0, NAMES_N)
+                              .map((v) => v.team.name)
+                              .join(", ") +
+                            (l.items.length > NAMES_N
+                              ? ` і ще ${l.items.length - NAMES_N}`
+                              : "")
                           : "Порожньо"}
                       </span>
                     )}
@@ -1128,6 +1147,16 @@ export default function RiskV4() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
+              {q && (
+                <button
+                  type="button"
+                  className="mq4r-sclear"
+                  aria-label="Очистити пошук"
+                  onClick={() => setQ("")}
+                >
+                  <Ico n="close" s={12} />
+                </button>
+              )}
             </label>
           </div>
         )}
