@@ -25,6 +25,7 @@ import {
 } from "@/lib/parser/expressParser";
 import { logRender } from "@/lib/devLogger";
 import RecordPageHeader from "@/components/mybets/RecordPageHeader";
+import JournalV4 from "@/components/journal/v4/JournalV4";
 import "@/components/mybets/RecordEntry.css";
 import "@/components/mybets/RecordScreen.css";
 import "@/components/mybets/JournalScreen.css";
@@ -59,6 +60,7 @@ export default function MyBets() {
 
   // ── State ──
   const [recentBets, setRecentBets] = useState<Bet[]>([]);
+  const [betsLoaded, setBetsLoaded] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [selectedBet, setSelectedBet] = useState<Bet | null>(null);
   const [bankModalOpen, setBankModalOpen] = useState(false);
@@ -170,7 +172,7 @@ export default function MyBets() {
   useEffect(() => {
     if (goalId || strategyFilter || tabParam === "records") {
       setActiveTab("records");
-    }
+    } else if (tabParam === "add") setActiveTab("add");
     setCurrentPage(1);
   }, [goalId, strategyFilter, tabParam]);
 
@@ -221,6 +223,7 @@ export default function MyBets() {
       if (!mounted) return;
       if (usersRes.status === "fulfilled") setUsers(usersRes.value);
       if (betsRes.status === "fulfilled") setRecentBets(betsRes.value);
+      setBetsLoaded(true);
     };
     init();
     return () => {
@@ -295,16 +298,25 @@ export default function MyBets() {
   }, [currentUser, bumpBets, bumpBankroll]);
 
   const executeResultUpdate = useCallback(
-    async (bet: Bet, result: "Win" | "Loss", note: string = "") => {
+    async (
+      bet: Bet,
+      result: "Win" | "Loss" | "Pending",
+      note: string = "",
+      quiet = false,
+    ): Promise<boolean> => {
       try {
         const betAmount = bet.originalAmount || bet.amount;
         const originalProfit =
-          result === "Win" ? (bet.odds - 1) * betAmount : -betAmount;
+          result === "Win"
+            ? (bet.odds - 1) * betAmount
+            : result === "Loss"
+              ? -betAmount
+              : 0;
         const profitInUAH =
           bet.currency === "USD" && bet.exchangeRate
             ? originalProfit * bet.exchangeRate
             : originalProfit;
-        const roi = (profitInUAH / bet.amount) * 100;
+        const roi = bet.amount ? (profitInUAH / bet.amount) * 100 : 0;
         // Add notes to the bet before updating (only for losses with notes)
         const resultLabel = result === "Win" ? "Виграш" : "Програш";
         const betWithNotes = note.trim()
@@ -369,13 +381,19 @@ export default function MyBets() {
           rollbackRef.current = prev;
           return updated;
         });
-        toast.success(
-          `Запис позначено як ${result === "Win" ? "виграшний" : "програшний"}`,
-        );
-        if (note.trim())
-          toast("Нотатку додано до запису", { description: note.trim() });
+        if (!quiet) {
+          toast.success(
+            result === "Pending"
+              ? "Запис знову очікує результату"
+              : `Запис позначено як ${result === "Win" ? "виграшний" : "програшний"}`,
+          );
+          if (note.trim())
+            toast("Нотатку додано до запису", { description: note.trim() });
+        }
         // DataProvider handles bankroll recalculation — trigger refresh
         dataProvider.refresh().catch(() => {});
+        bumpBets();
+        return true;
       } catch {
         // Rollback optimistic update on failure
         if (rollbackRef.current) {
@@ -383,9 +401,10 @@ export default function MyBets() {
           rollbackRef.current = null;
         }
         toast.error("Помилка при оновленні результату");
+        return false;
       }
     },
-    [currentUser, bumpBankroll],
+    [currentUser, bumpBankroll, bumpBets],
   );
 
   const updateBetResult = useCallback(
@@ -429,6 +448,10 @@ export default function MyBets() {
     if (!deleteDialogBet) return;
     const bet = deleteDialogBet;
     setDeleteDialogBet(null);
+    await deleteBetNow(bet);
+  }, [deleteDialogBet]);
+
+  const deleteBetNow = async (bet: Bet) => {
     try {
       await api.delete(`/bets/${bet.id}`);
     } catch {
@@ -474,14 +497,122 @@ export default function MyBets() {
     );
     bumpBets();
     bumpBankroll();
-    toast.success("Ставку видалено");
-  }, [deleteDialogBet, currentUser, bumpBets, bumpBankroll, loadRecentBets]);
+    toast.success("Запис видалено");
+  };
+
+  /** The user's own note on a record (the journal keeps the app's tags). */
+  const updateBetNotes = async (bet: Bet, notes: string) => {
+    try {
+      await api.patch(`/bets/${bet.id}`, { notes });
+    } catch {
+      if (import.meta.env.DEV) console.warn("[API] notes PATCH failed");
+    }
+    try {
+      const local = UserDataService.getUserData<Bet[]>(
+        currentUser,
+        "mybets_data",
+        [],
+      );
+      UserDataService.setUserDataSync(
+        currentUser,
+        "mybets_data",
+        local.map((b) =>
+          String(b.id) === String(bet.id) ? { ...b, notes } : b,
+        ),
+      );
+    } catch {
+      /* ignore */
+    }
+    setRecentBets((prev) =>
+      prev.map((b) => (String(b.id) === String(bet.id) ? { ...b, notes } : b)),
+    );
+    toast.success("Нотатку збережено");
+    return true;
+  };
+
+  /** «Повторити»: the add form, prefilled with this match. */
+  const repeatBet = (bet: Bet) => {
+    const [d, t] = String(bet.date).split("T");
+    setPrefillData({
+      team1: bet.team1 || "",
+      team2: bet.team2 || "",
+      tournament: bet.tournament || "",
+      format: bet.format || "BO3",
+      date: d,
+      time: t ? t.slice(0, 5) : undefined,
+      matchUrl: bet.matchUrl,
+      odds: bet.odds ? String(bet.odds) : undefined,
+      logoTeam1: bet.logoTeam1,
+      logoTeam2: bet.logoTeam2,
+      tournamentLogo: bet.tournamentLogo,
+      game: bet.game === "Dota2" ? "Dota2" : "CS2",
+    });
+    goAdd();
+  };
+  const goAdd = () => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "add");
+    next.delete("goalId");
+    next.delete("strategy");
+    setSearchParams(next);
+    setActiveTab("add");
+    window.scrollTo({ top: 0 });
+  };
 
   // ── UI ──
   const tabs = [
     { id: "add", label: "Новий запис" },
     { id: "records", label: "Журнал" },
   ];
+
+  if (activeTab === "records")
+    return (
+      <>
+        <JournalV4
+          bets={goalBets}
+          currency={currencyMode}
+          onCurrency={setCurrencyMode}
+          bank={
+            (currencyMode === "USD" ? dualBank.usd : dualBank.uah).currentBank
+          }
+          username={currentUser}
+          resultHints={resultHints}
+          loading={!betsLoaded}
+          scope={
+            goalId || strategyFilter
+              ? {
+                  label: strategyFilter
+                    ? `Стратегія «${strategyFilter}» · ${goalBets.length} ${goalBets.length === 1 ? "запис" : "записів"}`
+                    : `Записи вибраної цілі · ${goalBets.length}`,
+                  onClear: () => {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete("goalId");
+                    next.delete("strategy");
+                    next.set("tab", "records");
+                    setSearchParams(next);
+                  },
+                }
+              : null
+          }
+          onAdd={goAdd}
+          onMark={(b, r) => executeResultUpdate(b, r, "", true)}
+          onDelete={deleteBetNow}
+          onShare={handleShareBet}
+          onRepeat={repeatBet}
+          onNote={updateBetNotes}
+        />
+        {selectedBet && (
+          <BetShareModal
+            bet={selectedBet}
+            open={shareModalOpen}
+            onClose={() => {
+              setShareModalOpen(false);
+              setSelectedBet(null);
+            }}
+          />
+        )}
+      </>
+    );
 
   return (
     <div
