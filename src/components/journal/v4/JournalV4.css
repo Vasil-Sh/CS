@@ -2638,3 +2638,170 @@
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* Порожній журнал (правки): шапка, анімація прикладу, «Що з’явиться» */
+.mq4j-mtop {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+.mq4j-mtop-r {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.mq4j-mtop > p {
+  margin: 0;
+}
+.mq4j-eart {
+  animation: mq4jArt 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+.mq4j-eart > * {
+  animation: mq4jUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mq4j-eart > :nth-child(2) {
+  animation-delay: 0.35s;
+}
+.mq4j-eart > :nth-child(3) {
+  animation-delay: 0.45s;
+}
+.mq4j-eart > :nth-child(4) {
+  animation-delay: 0.55s;
+}
+.mq4j-eart > :nth-child(5) {
+  animation-delay: 0.7s;
+}
+@keyframes mq4jArt {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-3deg) scale(0.96);
+  }
+}
+@keyframes mq4jUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4j-eart,
+  .mq4j-eart > * {
+    animation: none;
+  }
+}
+.mq4j-link.is-c {
+  display: block;
+  justify-self: center;
+  text-align: center;
+  width: 100%;
+}
+.mq4j-full span {
+  font-size: 18px;
+  font-weight: 500;
+  margin-right: 4px;
+}
+.mq4m .mq4j-steps-n {
+  color: #8fb3ff;
+}
+.mq4j-soon-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #1c212d;
+}
+.mq4j-soon-tabs span {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  border-radius: 999px;
+  color: #e6e8ee;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mq4j-soon-tabs span.is-on {
+  background: #3a6cf0;
+  color: #fff;
+}
+.mq4j-soon-tabs i {
+  font-style: normal;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #ffffff1f;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+}
+.mq4j-ghost {
+  border: 0;
+  padding: 0;
+}
+.mq4j-ghost-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mq4j-ghost-r b {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #eef0f3;
+  flex: none;
+}
+.mq4j-ghost-r u {
+  flex: 1;
+  height: 10px;
+  border-radius: 99px;
+  background: #eef0f3;
+}
+.mq4j-ghost-r s {
+  width: 28px;
+  height: 10px;
+  border-radius: 99px;
+  background: #eef0f3;
+  flex: none;
+}
+.mq4j-ghost-r:nth-child(2) u {
+  flex: 0.82;
+}
+.mq4j-ghost-r:nth-child(3) u {
+  flex: 0.9;
+}
+.mq4j-ghost.is-1 {
+  gap: 8px;
+}
+.mq4j-ghost.is-1 em {
+  padding: 9px 10px;
+}
+.mq4j-soon-k i {
+  white-space: nowrap;
+}
+.mq4m .mq4j-soon {
+  gap: 12px;
+  padding: 16px 14px;
+}
+.mq4m .mq4j-soon-h b {
+  font-size: 17px;
+}
+.mq4m .mq4j-soon-k {
+  padding: 14px;
+  gap: 8px;
+  border-radius: 18px;
+}
+.mq4m .mq4j-soon-k b {
+  font-size: 14px;
+}
+.mq4m .mq4j-soon-k i {
+  font-size: 10px;
+  padding: 2px 8px;
+}
+.mq4m .mq4j-soon-d {
+  font-size: 11.5px;
+}
