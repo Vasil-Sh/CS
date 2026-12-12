@@ -2849,24 +2849,6 @@ span.mq4s-mode {
   }
 }
 
-/* Тости стратегій: дія — зелене посилання (StToasts) */
-.mq-toast .mq-toast-link {
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #3fd07a;
-  font:
-    700 12px Manrope,
-    sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  flex: none;
-  align-self: flex-start;
-  margin-top: 2px;
-}
-
 /* fixes: телефон */
 .mq4m .mq4s-ehero .mq4s-lnk.is-c {
   display: block;
@@ -2936,4 +2918,54 @@ span.mq4s-mode {
     #ffffff12 100%
   );
   background-size: 200% 100%;
+}
+
+/* Прив’язати записи без стратегії */
+.mq4s-bind {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mq4s-bind-r {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 0.8fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 18px;
+  background: #ffffff0a;
+  border: 1px solid #ffffff12;
+}
+.mq4s-bind-r > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mq4s-bind-r b {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mq4s-bind-r select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #ffffff1c;
+  background: #1c1f2a;
+  color: #fff;
+  font:
+    600 12px Manrope,
+    sans-serif;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .mq4s-bind-r {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .mq4s-bind-r select {
+    height: 42px;
+  }
 }

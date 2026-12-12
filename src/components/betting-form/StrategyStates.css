@@ -1,0 +1,320 @@
+/* Стани стратегії у формі запису — StStates / StMobileStates 04–06 */
+.mqfb.mqrs.is-narrow {
+  max-width: 480px;
+}
+.mqrs h2 {
+  font-size: 24px;
+}
+.mqrs-lab {
+  font-size: 12px;
+  color: #8f95a3;
+}
+.mqrs-mut {
+  color: #8f95a3;
+  font-weight: 500;
+}
+.mqrs-strat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #ffffff14;
+  background: #1c1f2a;
+  font-size: 13px;
+}
+.mqrs-strat > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mqrs-strat > span:last-child::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #3ddc84;
+  flex: none;
+  margin-right: 6px;
+}
+.mqrs-err {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid #ff8a7a40;
+  background: #3a1f22;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mqrs-err-i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #ff5b4a;
+  position: relative;
+}
+.mqrs-err-i::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+}
+.mqrs-err > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mqrs-err b {
+  color: #ff9d8f;
+  font-size: 13px;
+}
+.mqrs-err p {
+  margin: 0;
+  color: #e6c3be !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.mqrs-in {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #ffffff14;
+  background: #1c1f2a;
+  color: #fff;
+  font:
+    500 14px Manrope,
+    sans-serif;
+  outline: none;
+}
+.mqrs-in:focus {
+  border-color: #3a6cf0;
+  box-shadow: 0 0 0 3px #3a6cf033;
+}
+.mqrs-in::placeholder {
+  color: #6b7180;
+}
+.mqrs-red {
+  background: #e5533f;
+  color: #fff;
+}
+.mqrs-red:hover {
+  filter: brightness(1.08);
+}
+.mqrs-foot {
+  justify-content: flex-end;
+}
+.mqrs-warn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid #f3d58a33;
+  background: #2b2a22;
+  color: #f3d58a;
+  font-size: 13px;
+}
+.mqrs-warn ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #e9dcb3;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mqrs-txt {
+  margin: 0;
+  font-size: 12px !important;
+  line-height: 1.55;
+  color: #aab0bd;
+}
+
+/* 06 · тільт-пауза */
+.mqrs-tilt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px 16px;
+  padding: 20px;
+  border-radius: 28px;
+  border: 1px solid #ffffff14;
+  background: linear-gradient(180deg, #1f2532, #191e2a);
+  color: #fff;
+  font-family: Manrope, system-ui, sans-serif;
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+.mqrs-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+.mqrs-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.mqrs-ring circle {
+  fill: none;
+  stroke-width: 5;
+}
+.mqrs-ring .bg {
+  stroke: #ffffff1a;
+}
+.mqrs-ring .fg {
+  stroke: #3ddc84;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease;
+}
+.mqrs-ring b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.mqrs-tilt-t {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mqrs-tilt-t > b {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.mqrs-tilt-t .mqrs-mut {
+  font-size: 12px;
+}
+.mqrs-dots {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.mqrs-dots i {
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+  background: #ff8a7a;
+  color: #111318;
+}
+.mqrs-dots i.is-next {
+  background: transparent;
+  border: 1px dashed #ffffff2e;
+  color: #8f95a3;
+}
+.mqrs-tilt-p {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #aab0bd;
+}
+.mqrs-tilt-b {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.mqrs-tilt-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #1f2532;
+  border: 1px solid #ffffff14;
+  color: #c7cbd5;
+  font:
+    500 13px/1.45 Manrope,
+    system-ui,
+    sans-serif;
+}
+.mqrs-tilt-line b {
+  color: #fff;
+}
+.mqrs-tilt-line.is-override {
+  background: #2b2a22;
+  border-color: #f3d58a33;
+  color: #e9dcb3;
+}
+.mqrs-tilt-line.is-override b {
+  color: #f3d58a;
+}
+.mqrs-tilt-line button {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #ffffff2b;
+  background: transparent;
+  color: #fff;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .mqrs-foot {
+    flex-direction: column-reverse;
+  }
+  .mqrs-tilt {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 22px 18px;
+  }
+  .mqrs-ring {
+    width: 84px;
+    height: 84px;
+  }
+  .mqrs-ring b {
+    font-size: 20px;
+  }
+  .mqrs-tilt-t {
+    align-items: center;
+  }
+  .mqrs-dots {
+    grid-auto-columns: 32px;
+    justify-content: center;
+  }
+  .mqrs-dots i {
+    height: 32px;
+    border-radius: 50%;
+  }
+  .mqrs-tilt-b {
+    width: 100%;
+  }
+  .mqrs-tilt-b .mqfb-btn {
+    flex: 1;
+    height: 46px;
+  }
+  .mqrs-tilt-line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* тост: дія червоним посиланням */
+.mq-toast .mq-toast-link.is-red {
+  color: #ff8a7a;
+}

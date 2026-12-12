@@ -9,11 +9,27 @@ import type { BetRecord } from "@/hooks/useBettingForm";
 import type { CS2Strategy } from "@/types/strategy";
 import { readPrefs } from "@/components/profile/v4/profileV4Model";
 
-interface TiltBlockResult {
+export interface TiltBlockResult {
   blocked: boolean;
   reason: string;
   minutesLeft: number;
+  /** When the pause ends (ms). */
+  until: number;
+  /** Pause length in minutes. */
+  total: number;
+  /** Losses in a row that started it. */
+  losses: number;
+  strategyName: string;
 }
+const NONE: TiltBlockResult = {
+  blocked: false,
+  reason: "",
+  minutesLeft: 0,
+  until: 0,
+  total: 0,
+  losses: 0,
+  strategyName: "",
+};
 
 interface StrategyLimits {
   enabled?: boolean;
@@ -55,6 +71,8 @@ export function useTiltBlock(
           until: number;
           reason: string;
           strategyName?: string;
+          losses?: number;
+          minutes?: number;
         };
         if (Date.now() < block.until) {
           if (
@@ -64,10 +82,23 @@ export function useTiltBlock(
           ) {
             localStorage.removeItem(blockKey);
           } else {
+            const minutesLeft = Math.ceil((block.until - Date.now()) / 60000);
             return {
               blocked: true,
               reason: block.reason,
-              minutesLeft: Math.ceil((block.until - Date.now()) / 60000),
+              minutesLeft,
+              until: block.until,
+              total:
+                block.minutes ??
+                Math.max(minutesLeft, limits?.blockDurationMinutes ?? 60),
+              losses:
+                block.losses ??
+                Number(
+                  /(\d+)/.exec(block.reason)?.[1] ||
+                    limits?.blockAfterLosses ||
+                    3,
+                ),
+              strategyName: block.strategyName || "",
             };
           }
         } else {
@@ -80,8 +111,7 @@ export function useTiltBlock(
 
     const blockAfter = limits?.enabled ? (limits.blockAfterLosses ?? 3) : null;
 
-    if (!blockAfter || blockAfter < 1)
-      return { blocked: false, reason: "", minutesLeft: 0 };
+    if (!blockAfter || blockAfter < 1) return NONE;
 
     const allBets =
       apiBetsRef.current.length > 0
@@ -118,6 +148,8 @@ export function useTiltBlock(
           until,
           reason,
           strategyName: primaryStrategy?.name || "",
+          losses: consecutiveLosses,
+          minutes: blockMinutes,
         }),
       );
       UserDataService.createTiltBlock({
@@ -125,10 +157,18 @@ export function useTiltBlock(
         reason,
         strategyName: primaryStrategy?.name || "",
       }).catch(() => {});
-      return { blocked: true, reason, minutesLeft: blockMinutes };
+      return {
+        blocked: true,
+        reason,
+        minutesLeft: blockMinutes,
+        until,
+        total: blockMinutes,
+        losses: consecutiveLosses,
+        strategyName: primaryStrategy?.name || "",
+      };
     }
 
-    return { blocked: false, reason: "", minutesLeft: 0 };
+    return NONE;
   }, [currentUser, primaryStrategy, tiltTick]);
 
   useEffect(() => {

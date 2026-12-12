@@ -9,7 +9,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useStrategies } from "@/hooks/useStrategies";
 import type { ActionMode, CS2Strategy } from "@/types/strategy";
-import { recordsWithout, LOW_DATA, rulesOf } from "../strategyView";
+import {
+  checkRecord,
+  recordInput,
+  recordsWithout,
+  LOW_DATA,
+  rulesOf,
+} from "../strategyView";
 import { toast } from "sonner";
 import { openFeedback } from "@/components/shell/FeedbackDialog";
 import { StrategyWizard } from "./StrategyWizard";
@@ -38,6 +44,7 @@ import {
   type StratVm,
 } from "./stratModel";
 import {
+  BindRecordsDialog,
   StrategyDetailSheet,
   StrategyRemoveDialog,
 } from "./StrategiesV4Dialogs";
@@ -115,6 +122,7 @@ export default function StrategiesV4() {
   const [editing, setEditing] = useState<CS2Strategy | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [removeOf, setRemoveOf] = useState<CS2Strategy | null>(null);
+  const [bindOpen, setBindOpen] = useState(false);
 
   const vms = useMemo(
     () => h.strategies.map((s) => stratVm(s, h.bets, h.isPrimary(s))),
@@ -212,6 +220,52 @@ export default function StrategiesV4() {
           setRemoveOf(s);
         }}
         onPrimary={(s) => h.togglePrimary(s)}
+      />
+      <BindRecordsDialog
+        open={bindOpen}
+        records={without}
+        strategies={active.map((v) => v.s)}
+        suggest={(b) => {
+          const fit = active.find(
+            (v) => !checkRecord(rulesOf(v.s), recordInput(b)).length,
+          );
+          return (fit || primary || active[0])?.s.name || "";
+        }}
+        onClose={() => setBindOpen(false)}
+        onBind={(pairs) => {
+          setBindOpen(false);
+          h.bindRecords(pairs);
+          const left = without.length - pairs.length;
+          const tail = left
+            ? ` Ще ${left} ${recW(left)} без стратегії.`
+            : " Записів без стратегії більше немає.";
+          const first = pairs[0];
+          const target = active.find((v) => v.s.name === first.strategy);
+          const view = target
+            ? {
+                label: "Переглянути",
+                onClick: () => {
+                  setTab("active");
+                  setSelKey(target.key);
+                  setOpen(target.key);
+                },
+              }
+            : undefined;
+          if (pairs.length === 1)
+            toast.success("Запис прив’язано", {
+              description: `«${first.bet.team1 || matchShort(first.bet)} — ${pickOf(first.bet) || "прогноз"}» тепер у «${first.strategy}».${tail}`,
+              action: view,
+              classNames: { actionButton: "mq-toast-link" },
+              duration: 4000,
+            });
+          else
+            toast.success(`${pairs.length} ${recW(pairs.length)} прив’язано`, {
+              description: `Вони тепер у статистиці стратегій.${tail}`,
+              action: view,
+              classNames: { actionButton: "mq-toast-link" },
+              duration: 4000,
+            });
+        }}
       />
       <StrategyRemoveDialog
         s={removeOf}
@@ -1009,13 +1063,13 @@ export default function StrategiesV4() {
         <b>Записи без стратегії</b>
         <span>
           {without.length} {recW(without.length)} без стратегії — вони не
-          рахуються в жодній. Прив’яжіть їх у журналі.
+          рахуються в жодній. Прив’яжіть їх до стратегій.
         </span>
       </span>
       <button
         type="button"
         className="mq4p-btn is-green"
-        onClick={() => navigate("/app/my-bets")}
+        onClick={() => setBindOpen(true)}
       >
         Прив’язати
       </button>

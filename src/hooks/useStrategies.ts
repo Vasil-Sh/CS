@@ -223,9 +223,44 @@ export function useStrategies() {
     );
   };
 
+  /** Bind records without a strategy: local journal at once, server when it can. */
+  const bindRecords = (pairs: { bet: Bet; strategy: string }[]) => {
+    const byId = new Map(pairs.map((p) => [String(p.bet.id), p.strategy]));
+    const next = bets.map((b) =>
+      byId.has(String(b.id)) ? { ...b, strategy: byId.get(String(b.id))! } : b,
+    );
+    setBets(next);
+    const local =
+      UserDataService.getUserData<Bet[]>(currentUser, "mybets_data", []) || [];
+    UserDataService.setUserDataSync(
+      currentUser,
+      "mybets_data",
+      local.map((b) =>
+        byId.has(String(b.id))
+          ? { ...b, strategy: byId.get(String(b.id))! }
+          : b,
+      ),
+    );
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const remote = pairs.filter((p) => uuid.test(String(p.bet.id)));
+    Promise.all(
+      remote.map((p) =>
+        UserDataService.updateBet(String(p.bet.id), { strategy: p.strategy }),
+      ),
+    ).catch(() => {
+      toast.error(
+        "Не вдалося зберегти на сервері — прив’язка лишилась на цьому пристрої.",
+      );
+    });
+    bumpStrategy();
+    return next;
+  };
+
   return {
     strategies,
     bets,
+    bindRecords,
     loading,
     error,
     isPrimary,
