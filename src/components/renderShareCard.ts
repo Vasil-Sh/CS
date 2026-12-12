@@ -56,8 +56,12 @@ export async function renderShareCard(
     const url = URL.createObjectURL(blob);
     try {
       const image = new Image();
-      image.src = url;
-      await image.decode();
+      // Safari rejects decode() for SVG blobs; onload works everywhere.
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("SVG image failed to load"));
+        image.src = url;
+      });
       const canvas = document.createElement("canvas");
       canvas.width = Math.ceil(view.width * 2);
       canvas.height = Math.ceil(view.height * 2);
