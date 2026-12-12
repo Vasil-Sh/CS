@@ -434,11 +434,31 @@
 }
 @keyframes mqfbUp {
   from {
-    transform: translateY(100%);
+    translate: 0 100%;
   }
 }
 @keyframes mqfbDown {
   to {
-    transform: translateY(100%);
+    translate: 0 100%;
+  }
+}
+@keyframes mqfbIn {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+@keyframes mqfbOut {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@media (min-width: 641px) {
+  .mqfb[data-state="open"] {
+    animation: mqfbIn 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both !important;
+  }
+  .mqfb[data-state="closed"] {
+    animation: mqfbOut 0.2s ease-in both !important;
   }
 }

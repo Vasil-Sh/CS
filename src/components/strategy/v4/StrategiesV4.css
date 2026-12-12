@@ -1,5 +1,5 @@
 /* ═══════ Стратегії v4 (StDark / StEmpty / StMobile / StMobileEmpty / StMobileDetail / StDelete) ═══════ */
-.mq4s {
+.mq4st {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -33,13 +33,13 @@
   align-items: baseline;
   gap: 12px;
 }
-.mq4s .is-g {
+.mq4st .is-g {
   color: #3ddc84;
 }
-.mq4s .is-r {
+.mq4st .is-r {
   color: #ff8a7a;
 }
-.mq4s .is-a {
+.mq4st .is-a {
   color: #f3d58a;
 }
 .mq4s-hcap {
@@ -1470,7 +1470,7 @@ span.mq4s-mode {
   font-weight: 700;
 }
 .mq4s-tpl.is-zero {
-  border-style: dashed;
+  border: 1.5px dashed #c5c9d2 !important;
   background: transparent;
   box-shadow: none;
 }
@@ -1517,7 +1517,7 @@ span.mq4s-mode {
 }
 
 /* ═══════ Phone ═══════ */
-.mq4m.mq4s {
+.mq4m.mq4st {
   gap: 12px;
 }
 .mq4s-mtop {
@@ -2117,8 +2117,8 @@ span.mq4s-mode {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mq4s *,
-  .mq4s *::before {
+  .mq4st *,
+  .mq4st *::before {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -2298,11 +2298,8 @@ span.mq4s-mode {
   background: #3a6cf0;
   border-color: #3a6cf0;
 }
-.mq4w-risk button.is-on .mq4s-risk-b i {
+.mq4w-risk button.is-on .mq4s-risk-b i:not(.is-on) {
   background: #ffffff59;
-}
-.mq4w-risk button.is-on .mq4s-risk-b i.is-on {
-  background: #111318;
 }
 .mq4w .mq4t-hint {
   padding-left: 16px;
@@ -2693,12 +2690,6 @@ span.mq4s-mode {
   .mq4w-rule-h > .mq4w-sw {
     order: 2;
     margin-top: 2px;
-  }
-  .mq4w-rule.is-on.is-block {
-    border-color: #ff6b5e66;
-  }
-  .mq4w-rule.is-on.is-warn {
-    border-color: #f3d58a66;
   }
   .mq4w-mode {
     display: grid;
