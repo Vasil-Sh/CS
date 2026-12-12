@@ -250,6 +250,27 @@ export function useBettingForm({
         ? "Експрес"
         : "Ординар";
     const defaults = getDefaultFormData(undefined, initialCategory);
+    // «+ Додати запис» on the Goals screen opens the form with the goal picked
+    try {
+      const gid = sessionStorage.getItem("mq_prefill_goal") || "";
+      sessionStorage.removeItem("mq_prefill_goal");
+      if (gid) {
+        defaults.goalId = gid;
+        const g = UserDataService.getUserData<Goal[]>(
+          currentUser,
+          "goals",
+          [],
+        ).find((x) => x.id === gid);
+        const step =
+          g?.type === "ladder" ? g.steps?.[g.currentStep ?? 0] : null;
+        const stake =
+          step?.startAmount ?? (g?.type === "ladder" ? g.startAmount : 0);
+        if (stake && stake > 0)
+          defaults.stake = String(Math.round(stake * 100) / 100);
+      }
+    } catch {
+      /* private mode: the goal is picked by hand */
+    }
     if (prefillData?.game) {
       defaults.game = prefillData.game;
       if (prefillData.format) {

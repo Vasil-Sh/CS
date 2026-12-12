@@ -49,6 +49,9 @@ export interface Goal {
   target?: unknown;
   current?: unknown;
   isCompleted?: boolean;
+  /** «На паузі»: limits and pace are not counted, the money is not set aside. */
+  paused?: boolean;
+  pausedAt?: string;
 }
 
 export interface LadderStep {
@@ -402,6 +405,8 @@ export function useGoals() {
               ...(local
                 ? {
                     isPrimary: local.isPrimary,
+                    paused: local.paused,
+                    pausedAt: local.pausedAt,
                     steps: local.steps,
                     currentBank: local.currentBank,
                     ladderMode: local.ladderMode,
@@ -433,7 +438,7 @@ export function useGoals() {
     const snapshot = goals
       .map(
         (g) =>
-          `${g.id}:${g.currentAmount ?? g.currentROI ?? g.currentWinRate ?? g.currentStep ?? 0}:${g.status}:${g.isPrimary ? 1 : 0}`,
+          `${g.id}:${g.currentAmount ?? g.currentROI ?? g.currentWinRate ?? g.currentStep ?? 0}:${g.status}:${g.isPrimary ? 1 : 0}:${g.paused ? 1 : 0}`,
       )
       .join(",");
     if (
@@ -606,6 +611,25 @@ export function useGoals() {
     bumpStrategy();
     toast.success(
       isPrimary ? "Головну ціль скасовано" : "Головна ціль змінена",
+    );
+  };
+
+  /** Changes one goal (pause, name…) and saves the list. */
+  const updateGoal = (goalId: string, patch: Partial<Goal>) => {
+    setGoals((list) => {
+      const next = list.map((g) => (g.id === goalId ? { ...g, ...patch } : g));
+      UserDataService.setUserDataSync(currentUser, "goals", next);
+      return next;
+    });
+  };
+  const togglePause = (goalId: string) => {
+    const g = goals.find((x) => x.id === goalId);
+    if (!g) return;
+    updateGoal(
+      goalId,
+      g.paused
+        ? { paused: false, pausedAt: undefined }
+        : { paused: true, pausedAt: new Date().toISOString() },
     );
   };
 
@@ -793,6 +817,8 @@ export function useGoals() {
     createGoal,
     deleteGoal,
     setPrimaryGoal,
+    updateGoal,
+    togglePause,
     confirmDeleteGoal,
     openDetailsDialog,
     openCompletedGoalResult,
