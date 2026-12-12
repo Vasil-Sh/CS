@@ -75,6 +75,8 @@ export interface CS2Strategy {
    * ("block" stops the record). Older strategies only ever warn.
    */
   rulesVersion?: number;
+  /** «В архів»: hidden from the record form, stats kept for comparison. */
+  archived?: boolean;
   /** Backend DB id (populated after create/sync) */
   _backendId?: string;
 }
