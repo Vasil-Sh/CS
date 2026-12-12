@@ -359,7 +359,7 @@ export default function JournalV4(p: JournalV4Props) {
     </span>
   );
 
-  const formStrip = sum.form.length > 0 && (
+  const formStrip = (
     <div className="mq4j-form">
       <span className="mq4j-row">
         <span className="mq4j-lab">
@@ -374,6 +374,12 @@ export default function JournalV4(p: JournalV4Props) {
           </span>
         )}
       </span>
+      {sum.form.length === 0 && (
+        <span className="mq4j-fempty">
+          Тут з’являться останні 9 розрахованих записів — позначте результат
+          першого.
+        </span>
+      )}
       <span className="mq4j-fbars">
         {sum.form.map(({ b, profit }) => (
           <button
@@ -630,7 +636,7 @@ export default function JournalV4(p: JournalV4Props) {
   const profitCell = (b: Bet) => {
     const pr = profitOf(b);
     if (b.result === "Pending")
-      return <span className="mq4j-gold">очікує</span>;
+      return <span className="mq4j-chip is-gold is-sm">очікує</span>;
     return (
       <b className={pr != null && pr < 0 ? "is-r" : pr ? "is-g" : ""}>
         {pr == null ? "—" : money(pr, curOf(b), true)}
@@ -885,6 +891,20 @@ export default function JournalV4(p: JournalV4Props) {
   const search = (
     <span className={`mq4j-sbox${focus && phone ? " is-focus" : ""}`}>
       <label className="mq4t-search mq4j-search">
+        <svg
+          className="mq4j-sico"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
         <span className="mq4t-sr">Пошук записів</span>
         <input
           type="search"
@@ -1294,6 +1314,18 @@ export default function JournalV4(p: JournalV4Props) {
                   className="mq4j-mcompact"
                   onClick={() => setCompact(true)}
                 >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />
+                  </svg>
                   Стислий
                 </button>
               )}

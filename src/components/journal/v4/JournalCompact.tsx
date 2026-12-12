@@ -236,7 +236,28 @@ export function JournalCompactDialog({
           </DialogDescription>
           <div className="mq4j-c-ctl">
             <span className="mq4j-c-f">
-              <span className="mq4j-lab">Період</span>
+              <span className="mq4j-row">
+                <span className="mq4j-lab">Період</span>
+                {phone && (
+                  <span
+                    className="mq4j-c-mcur"
+                    role="radiogroup"
+                    aria-label="Валюта"
+                  >
+                    {(["UAH", "USD"] as Cur[]).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        role="radio"
+                        aria-checked={cur === c}
+                        onClick={() => setCur(c)}
+                      >
+                        {c === "UAH" ? "₴" : "$"}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </span>
               <span
                 className="mq4j-c-seg"
                 role="radiogroup"
@@ -255,32 +276,28 @@ export function JournalCompactDialog({
                 ))}
               </span>
             </span>
-            <span className="mq4j-c-f is-cur">
-              <span className="mq4j-lab">Валюта</span>
-              <span
-                className="mq4j-c-seg"
-                role="radiogroup"
-                aria-label="Валюта"
-              >
-                {(["UAH", "USD"] as Cur[]).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="radio"
-                    aria-checked={cur === c}
-                    onClick={() => setCur(c)}
-                  >
-                    {phone
-                      ? c === "UAH"
-                        ? "₴"
-                        : "$"
-                      : c === "UAH"
-                        ? "₴ UAH"
-                        : "$ USD"}
-                  </button>
-                ))}
+            {!phone && (
+              <span className="mq4j-c-f is-cur">
+                <span className="mq4j-lab">Валюта</span>
+                <span
+                  className="mq4j-c-seg"
+                  role="radiogroup"
+                  aria-label="Валюта"
+                >
+                  {(["UAH", "USD"] as Cur[]).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={cur === c}
+                      onClick={() => setCur(c)}
+                    >
+                      {c === "UAH" ? "₴ UAH" : "$ USD"}
+                    </button>
+                  ))}
+                </span>
               </span>
-            </span>
+            )}
           </div>
           {period === "month" && months.length > 0 && (
             <label className="mq4j-c-month">

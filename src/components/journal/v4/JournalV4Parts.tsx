@@ -594,7 +594,7 @@ export function JournalDetailSheet(
                 </span>
               </span>
               <span
-                className={`mq4j-s-res${b.result === "Loss" ? " is-r" : b.result === "Pending" ? " is-p" : ""}`}
+                className={`mq4j-s-res${b.result === "Loss" ? " is-loss" : b.result === "Pending" ? " is-pend" : " is-win"}`}
               >
                 <span>
                   <span>
