@@ -1120,6 +1120,8 @@ export default function GoalsV4() {
           }}
           onEdit={(g) => setRulesOf(g)}
           onRecords={() => navigate("/app/my-bets")}
+          onPause={(g) => pause(g)}
+          onDelete={(g) => h.confirmDeleteGoal(g.id)}
         />
         {dialogs}
       </>

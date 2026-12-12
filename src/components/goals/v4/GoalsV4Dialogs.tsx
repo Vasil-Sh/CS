@@ -319,15 +319,19 @@ export function LadderDetails({
   );
 }
 
-/** Plan vs fact for amount / ROI / win rate. */
+/** Plan vs fact for amount / ROI / win rate (GlDetailsSum / GlMobileDetailsSum). */
 export function SimpleDetails({
   c,
   bets,
   devs,
+  phone,
+  part = "all",
 }: {
   c: CardVm;
   bets: Bet[];
   devs: number;
+  phone?: boolean;
+  part?: "all" | "chart" | "stats";
 }) {
   const g = c.goal;
   const L = linkedOf(g, bets);
@@ -339,7 +343,7 @@ export function SimpleDetails({
       : g.type === "roi"
         ? g.targetROI
         : g.targetWinRate) || 0;
-  // cumulative value of the goal's metric, record by record
+  // the goal's metric after each settled record
   const pts = useMemo(() => {
     const st = L.all
       .filter((b) => b.result === "Win" || b.result === "Loss")
@@ -349,11 +353,10 @@ export function SimpleDetails({
       w = 0;
     return st.map((b, i) => {
       const amt = Number(b.amount) || 0;
-      const pr =
+      p +=
         b.result === "Win"
           ? Number(b.profit) || (Number(b.odds) - 1) * amt
           : -amt;
-      p += pr;
       s += amt;
       if (b.result === "Win") w++;
       return {
@@ -368,76 +371,102 @@ export function SimpleDetails({
       };
     });
   }, [L.all, isAmt, g.type]);
-  const start = Date.parse(g.createdAt || "") || pts[0]?.t || Date.now();
-  const end = g.deadline
-    ? Date.parse(g.deadline)
-    : Date.now() + 30 * 86_400_000;
+  const DAY = 86_400_000;
   const now = Date.now();
+  const start = Date.parse(g.createdAt || "") || pts[0]?.t || now - DAY;
   const fact = pts.length ? pts[pts.length - 1].v : 0;
+  const rest = Math.max(target - fact, 0);
+  // forecast: the money goal at the current pace
+  const perDay =
+    isAmt && fact > 0 ? fact / Math.max(1, (now - start) / DAY) : 0;
+  const eta = perDay > 0 && rest > 0 ? now + (rest / perDay) * DAY : null;
+  const deadline = g.deadline ? Date.parse(g.deadline) : null;
+  const end = Math.max(
+    deadline ?? now + 30 * DAY,
+    eta ? Math.min(eta, (deadline ?? now) + 60 * DAY) : 0,
+    now + DAY,
+  );
   const planNow =
-    isAmt && g.deadline
-      ? target * Math.min(1, (now - start) / Math.max(1, end - start))
+    isAmt && deadline
+      ? target * Math.min(1, (now - start) / Math.max(1, deadline - start))
       : null;
   const diff = planNow != null ? fact - planNow : null;
   const fmt = (n: number) => (isAmt ? money(n, cur) : pct(n));
-  // SVG
+  const short = (n: number) =>
+    isAmt
+      ? Math.abs(n) >= 1000
+        ? `${Math.round(n / 1000)}к`
+        : `${Math.round(n)}`
+      : `${Math.round(n)}%`;
+  // chart
   const W = 640,
-    H = 220,
-    pad = 8;
+    H = phone ? 200 : 230,
+    padL = phone ? 6 : 40,
+    padR = 8,
+    padT = 26,
+    padB = 8;
   const lo = Math.min(0, ...pts.map((x) => x.v));
-  const hi = Math.max(target, ...pts.map((x) => x.v), 1);
+  const hi = Math.max(target, ...pts.map((x) => x.v), 1) * 1.04;
   const X = (t: number) =>
-    pad + ((t - start) / Math.max(1, end - start)) * (W - pad * 2);
+    padL + ((t - start) / Math.max(1, end - start)) * (W - padL - padR);
   const Y = (v: number) =>
-    H - pad - ((v - lo) / (hi - lo || 1)) * (H - pad * 2);
-  const line = [{ t: start, v: isAmt ? 0 : (pts[0]?.v ?? 0) }, ...pts]
+    H - padB - ((v - lo) / (hi - lo || 1)) * (H - padT - padB);
+  const line = [
+    { t: start, v: isAmt ? 0 : (pts[0]?.v ?? 0) },
+    ...pts,
+    ...(pts.length ? [{ t: now, v: fact }] : []),
+  ];
+  const path = line
     .map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)} ${Y(p.v).toFixed(1)}`)
     .join(" ");
-  const left = daysBetween(new Date().toISOString(), g.deadline);
-  const rest = Math.max(target - fact, 0);
-  return (
-    <>
-      <div className="mq4g-pf">
-        <span className="mq4g-cap">План і факт</span>
-        <b className="mq4g-pf-t">
-          {isAmt && g.deadline
-            ? "Факт проти рівномірного плану"
-            : "Як рухається показник"}
-        </b>
-        <div className="mq4g-pf-n">
-          <span>
-            <span className="mq4g-cap">Факт</span>
-            <b className={c.valRed ? "is-r" : ""}>{fmt(fact)}</b>
+  const area = `${path} L${X(line[line.length - 1].t).toFixed(1)} ${Y(lo).toFixed(1)} L${X(start).toFixed(1)} ${Y(lo).toFixed(1)} Z`;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((k) => lo + (target - lo) * k);
+  const left = deadline ? Math.max(0, Math.ceil((deadline - now) / DAY)) : 0;
+  const pctX = (t: number) => `${((X(t) / W) * 100).toFixed(1)}%`;
+  const pctY = (v: number) => `${((Y(v) / H) * 100).toFixed(1)}%`;
+
+  const chart = (
+    <div className="mq4g-pf">
+      {!phone && <span className="mq4g-cap">План і факт</span>}
+      <b className="mq4g-pf-t">
+        {isAmt && deadline
+          ? "Факт проти рівномірного плану"
+          : "Як рухається показник"}
+      </b>
+      <div className={`mq4g-pf-n${phone ? " is-box" : ""}`}>
+        <span>
+          <span className="mq4g-cap">Факт</span>
+          <b className={c.valRed ? "is-r" : ""}>{fmt(fact)}</b>
+        </span>
+        <span>
+          <span className="mq4g-cap">
+            {planNow != null
+              ? phone
+                ? "План сьогодні"
+                : "План на сьогодні"
+              : "Ціль"}
           </span>
-          {planNow != null ? (
-            <span>
-              <span className="mq4g-cap">План на сьогодні</span>
-              <b className="is-dim">{fmt(planNow)}</b>
-            </span>
-          ) : (
-            <span>
-              <span className="mq4g-cap">Ціль</span>
-              <b className="is-dim">{fmt(target)}</b>
-            </span>
-          )}
+          <b className="is-dim">{fmt(planNow ?? target)}</b>
+        </span>
+        <span>
+          <span className="mq4g-cap">
+            {diff != null ? "Різниця" : "Розраховано"}
+          </span>
           {diff != null ? (
-            <span>
-              <span className="mq4g-cap">Різниця</span>
-              <b className={diff >= 0 ? "is-g" : "is-r"}>
-                {diff >= 0 ? "+" : ""}
-                {fmt(diff)} · {diff >= 0 ? "попереду" : "позаду"}
-              </b>
-            </span>
+            <b className={diff >= 0 ? "is-g" : "is-r"}>
+              {diff >= 0 ? "+" : "−"}
+              {fmt(Math.abs(diff))}
+              {!phone && ` · ${diff >= 0 ? "попереду" : "позаду"}`}
+            </b>
           ) : (
-            <span>
-              <span className="mq4g-cap">Розраховано</span>
-              <b>
-                {L.settled}
-                {g.type !== "amount" ? ` з ${MIN_SAMPLE}` : ""}
-              </b>
-            </span>
+            <b>
+              {L.settled}
+              {g.type !== "amount" ? ` з ${MIN_SAMPLE}` : ""}
+            </b>
           )}
-        </div>
+        </span>
+      </div>
+      <div className="mq4g-pf-box">
         <svg
           className="mq4g-pf-svg"
           viewBox={`0 0 ${W} ${H}`}
@@ -445,96 +474,164 @@ export function SimpleDetails({
           role="img"
           aria-label={`Факт ${fmt(fact)}, ціль ${fmt(target)}`}
         >
-          {[0.25, 0.5, 0.75].map((k) => (
+          <defs>
+            <linearGradient id="mq4g-area" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#3ddc84" stopOpacity=".35" />
+              <stop offset="1" stopColor="#3ddc84" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {ticks.map((v, i) => (
             <line
-              key={k}
-              x1={pad}
-              x2={W - pad}
-              y1={Y(lo + (hi - lo) * k)}
-              y2={Y(lo + (hi - lo) * k)}
-              stroke="#ffffff10"
+              key={i}
+              x1={padL}
+              x2={W - padR}
+              y1={Y(v)}
+              y2={Y(v)}
+              stroke={i === ticks.length - 1 ? "#ffffff40" : "#ffffff10"}
             />
           ))}
-          <line
-            x1={pad}
-            x2={W - pad}
-            y1={Y(target)}
-            y2={Y(target)}
-            stroke="#ffffff40"
-          />
-          {isAmt && g.deadline && (
+          {isAmt && deadline && (
             <line
               x1={X(start)}
               y1={Y(0)}
-              x2={X(end)}
+              x2={X(deadline)}
               y2={Y(target)}
-              stroke="#ffffff55"
+              stroke="#ffffff59"
               strokeDasharray="6 6"
+              vectorEffect="non-scaling-stroke"
             />
+          )}
+          {pts.length > 0 && (
+            <path d={area} fill="url(#mq4g-area)" className="mq4g-pf-area" />
           )}
           {pts.length > 0 && (
             <path
               className="mq4g-pf-line"
-              d={line}
+              d={path}
               fill="none"
               stroke="#3ddc84"
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
             />
           )}
+          {eta && (
+            <line
+              x1={X(now)}
+              y1={Y(fact)}
+              x2={X(Math.min(eta, end))}
+              y2={Y(eta <= end ? target : fact + perDay * ((end - now) / DAY))}
+              stroke="#3ddc84"
+              strokeDasharray="2 5"
+              strokeLinecap="round"
+              strokeWidth="2"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          <line
+            x1={X(now)}
+            x2={X(now)}
+            y1={padT - 10}
+            y2={H - padB}
+            stroke="#ffffff26"
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
-        <span className="mq4g-pf-ax">
-          <span>{dayMonth(new Date(start).toISOString())} — старт</span>
-          <span className="mq4g-pf-leg">
-            <i className="is-f" />
-            факт
-            {isAmt && g.deadline && (
-              <>
-                <i className="is-p" />
-                рівномірний план
-              </>
-            )}
+        {!phone &&
+          ticks.map((v, i) => (
+            <span key={i} className="mq4g-pf-y" style={{ top: pctY(v) }}>
+              {short(v)}
+            </span>
+          ))}
+        {pts.length > 0 && (
+          <span
+            className="mq4g-pf-dot"
+            style={{ left: pctX(now), top: pctY(fact) }}
+          />
+        )}
+        {diff != null && pts.length > 0 && (
+          <span
+            className={`mq4g-pf-pill${diff < 0 ? " is-r" : ""}`}
+            style={{ left: pctX(now), top: pctY(fact) }}
+          >
+            {diff >= 0 ? "+" : "−"}
+            {fmt(Math.abs(diff))}
           </span>
-          <span>
-            {g.deadline ? `${dayMonth(g.deadline)} — дедлайн` : "ціль"}
-          </span>
-        </span>
-        {!pts.length && (
-          <span className="mq4g-cap">
-            Поки немає розрахованих записів — графік з’явиться з першим.
+        )}
+        {eta && eta <= end && (
+          <span
+            className="mq4g-pf-eta"
+            style={{ left: pctX(eta), top: pctY(target) }}
+          >
+            прогноз ~{dayMonth(new Date(eta).toISOString())}
           </span>
         )}
       </div>
-      <div className="mq4g-stats4">
+      <span className="mq4g-pf-ax">
+        <span>{dayMonth(new Date(start).toISOString())} — старт</span>
+        <span>сьогодні</span>
+        <span>{deadline ? dayMonth(g.deadline) : "ціль"}</span>
+      </span>
+      <span className="mq4g-pf-leg">
         <span>
-          <span className="mq4g-cap">Залишилось</span>
-          <b>{isAmt ? money(rest, cur) : `+${Math.round(rest)} в.п.`}</b>
+          <i className="is-f" />
+          факт
         </span>
-        <span>
-          <span className="mq4g-cap">Дедлайн</span>
-          <b>
-            {g.deadline
-              ? `${dayMonth(g.deadline)} · ${left} ${dayW(left)}`
-              : "без терміну"}
-          </b>
-        </span>
-        <span>
-          <span className="mq4g-cap">
-            {isAmt ? "Потрібно на день" : "Темп"}
+        {isAmt && deadline && (
+          <span>
+            <i className="is-p" />
+            рівномірний план
           </span>
-          <b>
-            {isAmt && g.deadline
-              ? `≈${money(rest / Math.max(1, left), cur)}`
-              : c.pace.text.split(" · ")[0]}
-          </b>
+        )}
+        {eta && (
+          <span>
+            <i className="is-e" />
+            прогноз
+          </span>
+        )}
+      </span>
+      {!pts.length && (
+        <span className="mq4g-cap">
+          Поки немає розрахованих записів — графік з’явиться з першим.
         </span>
-        <span>
-          <span className="mq4g-cap">Записів</span>
-          <b className={devs ? "is-r" : "is-g"}>
-            {L.all.length} · {devs ? `${devs} ${devWord(devs)}` : "✓ правила"}
-          </b>
-        </span>
-      </div>
+      )}
+    </div>
+  );
+  const stats = (
+    <div className={`mq4g-stats4${phone ? " is-box" : ""}`}>
+      <span>
+        <span className="mq4g-cap">Залишилось</span>
+        <b>{isAmt ? money(rest, cur) : `+${Math.round(rest)} в.п.`}</b>
+      </span>
+      <span>
+        <span className="mq4g-cap">Дедлайн</span>
+        <b>
+          {deadline
+            ? `${dayMonth(g.deadline)} · ${left} ${dayW(left)}`
+            : "без терміну"}
+        </b>
+      </span>
+      <span>
+        <span className="mq4g-cap">{isAmt ? "Потрібно на день" : "Темп"}</span>
+        <b>
+          {isAmt && deadline
+            ? `≈${money(rest / Math.max(1, left), cur)}`
+            : c.pace.text.split(" · ")[0]}
+        </b>
+      </span>
+      <span>
+        <span className="mq4g-cap">Записів</span>
+        <b className={devs ? "is-r" : "is-g"}>
+          {L.all.length} · {devs ? `${devs} ${devWord(devs)}` : "✓ правила"}
+        </b>
+      </span>
+    </div>
+  );
+  if (part === "chart") return chart;
+  if (part === "stats") return stats;
+  return (
+    <>
+      {chart}
+      {stats}
     </>
   );
 }
@@ -1027,6 +1124,8 @@ export function GoalDetailsPage({
   onFinish,
   onEdit,
   onRecords,
+  onPause,
+  onDelete,
   foot,
 }: {
   goal: Goal;
@@ -1037,6 +1136,8 @@ export function GoalDetailsPage({
   onFinish: (g: Goal) => void;
   onEdit: (g: Goal) => void;
   onRecords: () => void;
+  onPause: (g: Goal) => void;
+  onDelete: (g: Goal) => void;
   foot: string;
 }) {
   const [more, setMore] = useState(false);
@@ -1102,11 +1203,50 @@ export function GoalDetailsPage({
           </section>
         </>
       ) : (
-        <section className="mq4t-card mq4g-pcard">
-          <SimpleDetails c={c} bets={bets} devs={devs} />
-        </section>
+        <>
+          <section className="mq4t-card mq4g-pcard is-pf">
+            <SimpleDetails c={c} bets={bets} devs={devs} phone part="chart" />
+          </section>
+          <section className="mq4t-card mq4g-pcard is-pf">
+            <SimpleDetails c={c} bets={bets} devs={devs} phone part="stats" />
+          </section>
+        </>
       )}
-      {!isDone(goal) && (
+      {!isDone(goal) && !l && (
+        <>
+          <button
+            type="button"
+            className="mq4p-btn is-green mq4g-pfull"
+            onClick={onRecords}
+          >
+            Записи цілі
+          </button>
+          <div className="mq4g-pbtns is-3">
+            <button
+              type="button"
+              className="mq4g-obtn"
+              onClick={() => onEdit(goal)}
+            >
+              Редагувати
+            </button>
+            <button
+              type="button"
+              className="mq4g-obtn"
+              onClick={() => onPause(goal)}
+            >
+              {goal.paused ? "Продовжити" : "❚❚ Пауза"}
+            </button>
+            <button
+              type="button"
+              className="mq4g-obtn is-red"
+              onClick={() => onDelete(goal)}
+            >
+              Видалити
+            </button>
+          </div>
+        </>
+      )}
+      {!isDone(goal) && l && (
         <div className="mq4g-pbtns">
           <button
             type="button"
@@ -1124,26 +1264,15 @@ export function GoalDetailsPage({
           </button>
         </div>
       )}
-      {!isDone(goal) &&
-        (l ? (
-          !goal.paused && (
-            <button
-              type="button"
-              className="mq4p-btn is-green mq4g-pfull"
-              onClick={() => onAdd(goal)}
-            >
-              Додати запис кроку {Math.min(l.done + 1, l.total)}
-            </button>
-          )
-        ) : (
-          <button
-            type="button"
-            className="mq4p-btn is-green mq4g-pfull"
-            onClick={onRecords}
-          >
-            Записи цілі
-          </button>
-        ))}
+      {!isDone(goal) && l && !goal.paused && (
+        <button
+          type="button"
+          className="mq4p-btn is-green mq4g-pfull"
+          onClick={() => onAdd(goal)}
+        >
+          Додати запис кроку {Math.min(l.done + 1, l.total)}
+        </button>
+      )}
       <p className="mq4t-foot">{foot}</p>
     </div>
   );
