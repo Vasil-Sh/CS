@@ -18,6 +18,11 @@ const dec = (n: number, d = 2) =>
   });
 export const num = (n: number) => int.format(Math.round(n)).replace(/\s/g, " ");
 export const uah = (n: number) => `${n < 0 ? "−" : ""}${num(Math.abs(n))} ₴`;
+export type Cur = "₴" | "$";
+export const curOf = (g: { currency?: string }): Cur =>
+  g.currency === "USD" ? "$" : "₴";
+export const money = (n: number, c: Cur = "₴") =>
+  `${n < 0 ? "−" : ""}${num(Math.abs(n))} ${c}`;
 export const odds = (n: number) => dec(n, 2);
 export const pct = (n: number) =>
   `${n < 0 ? "−" : ""}${Math.abs(n) >= 10 || Number.isInteger(n) ? Math.round(Math.abs(n)) : dec(Math.abs(n), 1)}%`;
@@ -151,6 +156,7 @@ export interface Milestone {
   target: boolean;
 }
 export interface LadderVm {
+  cur: Cur;
   start: number;
   target: number;
   bank: number;
@@ -244,6 +250,7 @@ export function ladderVm(goal: Goal, allBets: Bet[]): LadderVm {
   const p = ownWr ?? Math.min(0.97, MARGIN / est);
   const left = Math.max(total - done, 0);
   return {
+    cur: curOf(goal),
     start,
     target,
     bank,
@@ -311,6 +318,7 @@ const ringColor = (p: number, behind: boolean) =>
 
 export function cardVm(goal: Goal, bets: Bet[], devs: number): CardVm {
   const L = linkedOf(goal, bets);
+  const M = (n: number) => money(n, curOf(goal));
   const kind = TYPE_LABEL[goal.type];
   const left = daysLeft(goal.deadline);
   const term = goal.deadline ? `до ${dayMonth(goal.deadline)}` : "без терміну";
@@ -318,7 +326,7 @@ export function cardVm(goal: Goal, bets: Bet[], devs: number): CardVm {
   const paused = goal.paused
     ? {
         icon: "❚❚",
-        text: `На паузі з ${dayMonth(goal.pausedAt) || "—"} · ліміти й темп не рахуються`,
+        text: `На паузі з ${dayMonth(goal.pausedAt) || "—"}${goal.pauseUntil ? ` до ${dayMonth(goal.pauseUntil)}` : ""} · ліміти й темп не рахуються`,
         tone: "plain" as Tone,
       }
     : null;
@@ -329,9 +337,9 @@ export function cardVm(goal: Goal, bets: Bet[], devs: number): CardVm {
     return {
       ...base,
       ladder: l,
-      val: uah(l.bank),
+      val: M(l.bank),
       valRed: false,
-      of: `із ${uah(l.target)}`,
+      of: `із ${M(l.target)}`,
       sub:
         l.done === 0 && !L.all.length
           ? `Крок 1 з ${l.total} · ще не почата`
@@ -398,9 +406,9 @@ export function cardVm(goal: Goal, bets: Bet[], devs: number): CardVm {
       };
     return {
       ...base,
-      val: uah(cur),
+      val: M(cur),
       valRed: cur < 0,
-      of: `із ${uah(target)}`,
+      of: `із ${M(target)}`,
       sub: goal.deadline ? `До ${dayMonth(goal.deadline)}` : "Без терміну",
       ring: {
         p,
@@ -409,7 +417,7 @@ export function cardVm(goal: Goal, bets: Bet[], devs: number): CardVm {
         aria: `Виконано ${Math.round(p * 100)}%`,
       },
       pace: paused || pace,
-      next: rest > 0 ? `Далі: до цілі ${uah(rest)}` : null,
+      next: rest > 0 ? `Далі: до цілі ${M(rest)}` : null,
     };
   }
 

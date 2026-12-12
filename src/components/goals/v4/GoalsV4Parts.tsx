@@ -2,9 +2,10 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { GoalType } from "@/hooks/useGoals";
 import {
+  money,
   num,
   odds,
-  uah,
+  type Cur,
   type LadderBar,
   type LadderVm,
   type Milestone,
@@ -27,6 +28,7 @@ const P: Record<string, ReactNode> = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   down: <path d="m6 9 6 6 6-6" />,
   more: (
     <>
@@ -110,8 +112,11 @@ const HATCH =
 
 export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
   const [sel, setSel] = useState<number | null>(null);
+  const uah = (n: number) => money(n, l.cur);
   const N = l.bars.length;
   const dense = N > 16;
+  /** Too many steps for every number: show each k-th one. */
+  const every = N > 30 ? 5 : 1;
   const tip = (b: LadderBar) =>
     `${b.state === "plan" ? "≈" : ""}${uah(b.to)}${b.mark && b.mark !== "★" ? ` · ${b.mark}` : ""}`;
   const info = sel != null ? l.bars[sel - 1] : null;
@@ -147,9 +152,17 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
               onClick={() => setSel(on ? null : b.n)}
             >
               <span className="mq4g-bar-top" />
-              {!dense && <span className="mq4g-bar-n">{b.n}</span>}
+              {(b.n % every === 0 || b.n === 1 || b.state === "cur") && (
+                <span className={`mq4g-bar-n${dense ? " is-sm" : ""}`}>
+                  {b.n}
+                </span>
+              )}
               {on && b.state !== "cur" && (
-                <span className={`mq4g-bar-tip is-${b.state}`}>{tip(b)}</span>
+                <span
+                  className={`mq4g-bar-tip is-${b.state}${i < 2 ? " is-l" : i > N - 3 ? " is-r" : ""}`}
+                >
+                  {tip(b)}
+                </span>
               )}
               {!on && b.mark && b.mark !== "★" && b.state !== "cur" && (
                 <span className={`mq4g-bar-ms is-${b.state}`}>{b.mark}</span>
@@ -157,7 +170,11 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
               {b.state === "cur" && (
                 <>
                   <span className="mq4g-me" />
-                  <span className="mq4g-here">ви тут</span>
+                  <span
+                    className={`mq4g-here${i < 2 ? " is-l" : i > N - 3 ? " is-r" : ""}`}
+                  >
+                    ви тут
+                  </span>
                 </>
               )}
             </button>
@@ -186,7 +203,15 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
   );
 }
 
-export function MilestoneTile({ m, phone }: { m: Milestone; phone?: boolean }) {
+export function MilestoneTile({
+  m,
+  phone,
+  cur = "₴",
+}: {
+  m: Milestone;
+  phone?: boolean;
+  cur?: Cur;
+}) {
   return (
     <span
       className={`mq4g-ms${m.next ? " is-next" : ""}${m.reached ? " is-done" : ""}${phone ? " is-phone" : ""}`}
@@ -195,7 +220,7 @@ export function MilestoneTile({ m, phone }: { m: Milestone; phone?: boolean }) {
         {m.target ? "★ Ціль" : `${m.reached ? "✓" : "◇"} Рубіж ${m.label}`}
         {m.next && !m.target && (phone ? <em>наступний</em> : " · наступний")}
       </span>
-      <b>{uah(m.value)}</b>
+      <b>{money(m.value, cur)}</b>
       <span className="mq4g-cap">
         {m.reached ? "пройдено · " : ""}після кроку {m.step}
       </span>

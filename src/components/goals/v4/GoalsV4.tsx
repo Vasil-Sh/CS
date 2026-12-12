@@ -13,11 +13,11 @@ import { useGoals, type Goal, type GoalType } from "@/hooks/useGoals";
 import type { Bet } from "@/types/betting";
 import { readRiskStatuses } from "@/components/risk/v4/riskModel";
 import {
-  DeleteGoalDialog,
+  GoalDeleteDialog,
+  GoalDetailsDialog,
+  GoalPauseDialog,
   GoalResultDialog,
-  LadderStairsDialog,
-} from "../GoalDialogs";
-import { goalBetStats, goalVm } from "../goalView";
+} from "./GoalsV4Dialogs";
 import {
   SORTS,
   TYPES,
@@ -28,14 +28,15 @@ import {
   devWord,
   discipline,
   isDone,
+  money,
   mult,
+  num,
   odds,
   of100,
   recWord,
   sortCards,
   stepWord,
   todayCount,
-  uah,
   type CardVm,
   type Discipline,
   type LadderVm,
@@ -70,6 +71,19 @@ function useIsPhone() {
   return p;
 }
 
+const lm = (l: LadderVm, n: number) => money(n, l.cur);
+/** ▶ as a drawn icon: the text arrow turns into an emoji on iPhone. */
+const Play = () => (
+  <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
+  </svg>
+);
+const PauseI = () => (
+  <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" />
+  </svg>
+);
+
 const FOOT =
   "Цілі й кроки — ваш особистий план і не гарантують результату. MatchIQ — інструмент обліку, не букмекер: не приймає ставки. 21+ · Відповідальна гра: ліміти в Профілі.";
 
@@ -86,6 +100,7 @@ export default function GoalsV4() {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [stairs, setStairs] = useState<Goal | null>(null);
+  const [pauseOf, setPauseOf] = useState<Goal | null>(null);
   const [result, setResult] = useState<Goal | null>(null);
   const [create, setCreate] = useState<{ type: GoalType | null } | null>(null);
 
@@ -146,6 +161,8 @@ export default function GoalsV4() {
           : "smooth",
       });
   };
+  /** Pause opens the sheet; a paused goal resumes at once. */
+  const pause = (g: Goal) => (g.paused ? h.togglePause(g.id) : setPauseOf(g));
   const blockName = readRiskStatuses().find((s) => s.level === "block")?.name;
   const empty = h.goals.length === 0;
   const deleteObj = h.goals.find((g) => g.id === h.goalToDelete) || null;
@@ -170,14 +187,14 @@ export default function GoalsV4() {
             ☆ Зробити основною
           </DropdownMenuItem>
         )}
-        {!isDone(g) && g.type === "ladder" && (
+        {!isDone(g) && (
           <DropdownMenuItem onSelect={() => setStairs(g)}>
-            План кроків
+            {g.type === "ladder" ? "Деталі й план кроків" : "Деталі"}
           </DropdownMenuItem>
         )}
         {!isDone(g) && (
-          <DropdownMenuItem onSelect={() => h.togglePause(g.id)}>
-            {g.paused ? "▶ Продовжити" : "❚❚ Поставити на паузу"}
+          <DropdownMenuItem onSelect={() => pause(g)}>
+            {g.paused ? "Продовжити" : "Поставити на паузу"}
           </DropdownMenuItem>
         )}
         {isDone(g) && (
@@ -205,34 +222,54 @@ export default function GoalsV4() {
         onClose={() => setCreate(null)}
         onCreate={h.createGoalFrom}
       />
-      <LadderStairsDialog
-        goal={stairs}
+      <GoalDetailsDialog
+        goal={stairs ? h.goals.find((g) => g.id === stairs.id) || null : null}
+        bets={bets}
+        devs={stairs ? disc.perGoal.get(stairs.id) || 0 : 0}
+        phone={phone}
         onClose={() => setStairs(null)}
-        onAddRecord={() => {
-          const g = stairs;
+        onAdd={(g) => {
           setStairs(null);
-          if (g) addRecord(g);
+          addRecord(g);
+        }}
+        onPause={(g) => {
+          setStairs(null);
+          pause(g);
+        }}
+        onFinish={(g) => {
+          setStairs(null);
+          h.finishGoal(g.id);
+          setResult({ ...g });
+        }}
+        onRecords={() => navigate("/app/my-bets")}
+      />
+      <GoalPauseDialog
+        goal={pauseOf}
+        onClose={() => setPauseOf(null)}
+        onPause={(g, until, why) => {
+          h.pauseGoal(g.id, until, why);
+          setPauseOf(null);
         }}
       />
       <GoalResultDialog
-        goal={result}
-        bets={bets as never}
+        goal={result ? h.goals.find((g) => g.id === result.id) || null : null}
+        bets={bets}
+        devs={result ? disc.perGoal.get(result.id) || 0 : 0}
         onClose={() => setResult(null)}
-        onCreate={() => {
+        onNext={(g) => {
           setResult(null);
-          openCreate();
+          openCreate(g.type);
         }}
       />
-      <DeleteGoalDialog
-        goal={deleteObj}
-        vm={
-          deleteObj
-            ? goalVm(deleteObj, goalBetStats(deleteObj, bets as never))
-            : null
-        }
-        open={h.showDeleteDialog}
-        onOpenChange={h.setShowDeleteDialog}
-        onDelete={h.deleteGoal}
+      <GoalDeleteDialog
+        goal={h.showDeleteDialog ? deleteObj : null}
+        bets={bets}
+        onClose={() => h.setShowDeleteDialog(false)}
+        onDelete={() => h.deleteGoal()}
+        onFinish={(g) => {
+          h.setShowDeleteDialog(false);
+          h.finishGoal(g.id);
+        }}
       />
     </>
   );
@@ -251,9 +288,16 @@ export default function GoalsV4() {
       {g.paused && <span className="mq4g-gk is-pause">❚❚ На паузі</span>}
     </span>
   );
+  /** «10 → 1 000 ₴» after a ladder's own name (unless the name says it). */
+  const range = (g: Goal, l?: LadderVm) =>
+    l && !/→|->/.test(g.name) ? (
+      <span className="mq4g-range">
+        {num(l.start)} → {lm(l, l.target)}
+      </span>
+    ) : null;
   const capOf = (g: Goal, l?: LadderVm) =>
     [
-      l ? `${uah(l.start)} виділено з банку` : null,
+      l ? `${lm(l, l.start)} виділено з банку` : null,
       g.createdAt ? dayMonth(g.createdAt) : null,
       g.deadline ? `до ${dayMonth(g.deadline)}` : "без терміну",
     ]
@@ -282,14 +326,14 @@ export default function GoalsV4() {
           kv("Коефіцієнт", `${odds(l.min)} – ${odds(l.max)}`),
           kv(
             "Після виграшу",
-            `${uah(l.afterMin).replace(" ₴", "")} – ${uah(l.afterMax)}${l.nextMs && l.nextMs.step === l.done + 1 && !l.nextMs.target ? ` · рубіж ${l.nextMs.label}` : ""}`,
+            `${num(l.afterMin)} – ${lm(l, l.afterMax)}${l.nextMs && l.nextMs.step === l.done + 1 && !l.nextMs.target ? ` · рубіж ${l.nextMs.label}` : ""}`,
             "is-up",
           ),
           kv(
             "Після програшу",
             l.strict
-              ? `лесенка завершиться · −${uah(l.start)}`
-              : `знову зі старту · ${uah(l.start)}`,
+              ? `лесенка завершиться · −${lm(l, l.start)}`
+              : `знову зі старту · ${lm(l, l.start)}`,
             "is-down",
           ),
         ]
@@ -316,12 +360,10 @@ export default function GoalsV4() {
           </span>
           {!inPhone && <span className="mq4g-next-g">{g.name}</span>}
         </span>
-        <span className="mq4g-next-big">
-          {g.paused ? (
-            "❚❚"
-          ) : l ? (
+        <span className={`mq4g-next-big${g.paused ? " is-dim" : ""}`}>
+          {l ? (
             <>
-              {uah(l.stake).replace(" ₴", "")} <small>₴</small>
+              {num(l.stake)} <small>{l.cur}</small>
             </>
           ) : (
             c.next?.replace(/^Далі: до цілі /, "") || c.val
@@ -329,7 +371,7 @@ export default function GoalsV4() {
         </span>
         <span className="mq4g-next-sub">
           {g.paused
-            ? `З ${dayMonth(g.pausedAt) || "—"}: ліміти й темп не рахуються`
+            ? `На паузі з ${dayMonth(g.pausedAt) || "—"}${g.pauseUntil ? ` до ${dayMonth(g.pauseUntil)}` : ""}: ліміти й темп не рахуються`
             : l
               ? "весь банк лесенки на одну ставку"
               : c.pace.text}
@@ -370,10 +412,10 @@ export default function GoalsV4() {
           {g.paused ? (
             <button
               type="button"
-              className="mq4p-btn is-green"
-              onClick={() => h.togglePause(g.id)}
+              className="mq4p-btn is-green mq4g-ib"
+              onClick={() => pause(g)}
             >
-              ▶ Продовжити ціль
+              <Play /> Продовжити ціль
             </button>
           ) : (
             <button
@@ -399,9 +441,9 @@ export default function GoalsV4() {
               className="mq4g-wbtn is-round"
               aria-label="Поставити на паузу"
               title="Пауза"
-              onClick={() => h.togglePause(g.id)}
+              onClick={() => pause(g)}
             >
-              ❚❚
+              <PauseI />
             </button>
           )}
         </span>
@@ -426,12 +468,12 @@ export default function GoalsV4() {
       <>
         <LadderChart l={l} phone={ph} />
         <span className="mq4g-axis">
-          <span>Старт {uah(l.start)}</span>
+          <span>Старт {lm(l, l.start)}</span>
           <span>
             {!ph && `Виконано ${l.done} ${stepWord(l.done)} · `}
-            залишилось {uah(l.left)}
+            залишилось {lm(l, l.left)}
           </span>
-          <span>Ціль {uah(l.target)}</span>
+          <span>Ціль {lm(l, l.target)}</span>
         </span>
         <div className={ph ? "mq4g-mss is-scroll" : "mq4g-mss"}>
           {tiles.slice(0, ph ? 8 : 4).map((m) => (
@@ -443,12 +485,12 @@ export default function GoalsV4() {
             <span>
               <b>{of100(l.chance)}</b>
               <span>
-                з 100{ph ? ` лесенок доходять до ${uah(l.target)}` : ""}
+                з 100{ph ? ` лесенок доходять до ${lm(l, l.target)}` : ""}
               </span>
             </span>
             {!ph && (
               <span className="mq4g-cap">
-                лесенок доходять до {uah(l.target)}
+                лесенок доходять до {lm(l, l.target)}
               </span>
             )}
           </span>
@@ -489,7 +531,10 @@ export default function GoalsV4() {
         <div className="mq4g-focus-top">
           <span className="mq4g-focus-t">
             {chips(g)}
-            <h2 id="mq4g-fh">{g.name}</h2>
+            <h2 id="mq4g-fh">
+              {g.name}
+              {range(g, l)}
+            </h2>
             <span className="mq4g-cap">{capOf(g, l)}</span>
           </span>
           <span className="mq4g-focus-big">
@@ -526,17 +571,17 @@ export default function GoalsV4() {
           className="mq4g-resume"
           onClick={(e) => {
             e.stopPropagation();
-            h.togglePause(g.id);
+            pause(g);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               e.stopPropagation();
-              h.togglePause(g.id);
+              pause(g);
             }
           }}
         >
-          ▶ Продовжити
+          <Play /> Продовжити
         </span>
       );
     else if (c.devs)
@@ -547,7 +592,9 @@ export default function GoalsV4() {
       );
     else if (on && c.ladder)
       right = (
-        <span className="mq4g-mut">наступна ставка {uah(c.ladder.stake)}</span>
+        <span className="mq4g-mut">
+          наступна ставка {lm(c.ladder, c.ladder.stake)}
+        </span>
       );
     else if (c.recs) right = <b className="is-g">✓ Правила</b>;
     return (
@@ -672,11 +719,7 @@ export default function GoalsV4() {
                   onClick={(e) => {
                     e.stopPropagation();
                     if (isDone(g)) setResult(g);
-                    else if (g.type === "ladder") setStairs(g);
-                    else {
-                      setFocusId(g.id);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }
+                    else setStairs(g);
                   }}
                 >
                   {isDone(g) ? "Підсумок" : "Деталі"}
@@ -686,10 +729,18 @@ export default function GoalsV4() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      h.togglePause(g.id);
+                      pause(g);
                     }}
                   >
-                    {g.paused ? "▶ Продовжити" : "❚❚ Пауза"}
+                    {g.paused ? (
+                      <>
+                        <Play /> Продовжити
+                      </>
+                    ) : (
+                      <>
+                        <PauseI /> Пауза
+                      </>
+                    )}
                   </button>
                 ) : (
                   <button
@@ -1039,13 +1090,12 @@ export default function GoalsV4() {
                   <button
                     type="button"
                     className="mq4g-mname"
-                    onClick={() =>
-                      focus.type === "ladder"
-                        ? setStairs(focus)
-                        : setOpen(focus.id)
-                    }
+                    onClick={() => setStairs(focus)}
                   >
-                    <b>{focus.name}</b>
+                    <b>
+                      {focus.name}
+                      {range(focus, fc.ladder)}
+                    </b>
                     <span aria-hidden="true">›</span>
                   </button>
                   <span className="mq4g-cap">{capOf(focus, fc.ladder)}</span>
@@ -1063,29 +1113,27 @@ export default function GoalsV4() {
                 {fc.ladder ? ladderBody(fc.ladder, true) : simpleBody(fc)}
                 {nextPanel(focus, true)}
                 <div className="mq4g-mbtns">
-                  {fc.ladder ? (
-                    <button
-                      type="button"
-                      className="mq4g-obtn"
-                      onClick={() => setStairs(focus)}
-                    >
-                      План кроків
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="mq4g-obtn"
-                      onClick={() => h.confirmDeleteGoal(focus.id)}
-                    >
-                      Видалити
-                    </button>
-                  )}
                   <button
                     type="button"
                     className="mq4g-obtn"
-                    onClick={() => h.togglePause(focus.id)}
+                    onClick={() => setStairs(focus)}
                   >
-                    {focus.paused ? "▶ Продовжити" : "❚❚ Пауза"}
+                    {fc.ladder ? "План кроків" : "Деталі"}
+                  </button>
+                  <button
+                    type="button"
+                    className="mq4g-obtn"
+                    onClick={() => pause(focus)}
+                  >
+                    {focus.paused ? (
+                      <>
+                        <Play /> Продовжити
+                      </>
+                    ) : (
+                      <>
+                        <PauseI /> Пауза
+                      </>
+                    )}
                   </button>
                 </div>
               </section>
