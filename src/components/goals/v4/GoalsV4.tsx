@@ -15,8 +15,10 @@ import { readRiskStatuses } from "@/components/risk/v4/riskModel";
 import {
   GoalDeleteDialog,
   GoalDetailsDialog,
+  GoalDetailsPage,
   GoalPauseDialog,
   GoalResultDialog,
+  GoalRulesDialog,
 } from "./GoalsV4Dialogs";
 import {
   SORTS,
@@ -101,6 +103,7 @@ export default function GoalsV4() {
   const [open, setOpen] = useState<string | null>(null);
   const [stairs, setStairs] = useState<Goal | null>(null);
   const [pauseOf, setPauseOf] = useState<Goal | null>(null);
+  const [rulesOf, setRulesOf] = useState<Goal | null>(null);
   const [result, setResult] = useState<Goal | null>(null);
   const [create, setCreate] = useState<{ type: GoalType | null } | null>(null);
 
@@ -111,6 +114,16 @@ export default function GoalsV4() {
     [me, h.goals],
   );
   const disc = useMemo(() => discipline(h.goals, bets), [h.goals, bets]);
+  /** Days in a row (up to today) without deviations, once there were bets. */
+  const streak = useMemo(() => {
+    if (!disc.activeDays) return 0;
+    let n = 0;
+    for (let i = disc.days.length - 1; i >= 0; i--) {
+      if (disc.days[i].state === "bad") break;
+      n++;
+    }
+    return n;
+  }, [disc]);
   const cards = useMemo(() => {
     const m = new Map<string, CardVm>();
     for (const g of h.goals)
@@ -223,7 +236,11 @@ export default function GoalsV4() {
         onCreate={h.createGoalFrom}
       />
       <GoalDetailsDialog
-        goal={stairs ? h.goals.find((g) => g.id === stairs.id) || null : null}
+        goal={
+          !phone && stairs
+            ? h.goals.find((g) => g.id === stairs.id) || null
+            : null
+        }
         bets={bets}
         devs={stairs ? disc.perGoal.get(stairs.id) || 0 : 0}
         phone={phone}
@@ -242,9 +259,19 @@ export default function GoalsV4() {
           setResult({ ...g });
         }}
         onRecords={() => navigate("/app/my-bets")}
+        onEdit={(g) => setRulesOf(g)}
+      />
+      <GoalRulesDialog
+        goal={rulesOf}
+        onClose={() => setRulesOf(null)}
+        onSave={(g, patch) => {
+          h.updateGoal(g.id, patch);
+          setRulesOf(null);
+        }}
       />
       <GoalPauseDialog
         goal={pauseOf}
+        streak={streak}
         onClose={() => setPauseOf(null)}
         onPause={(g, until, why) => {
           h.pauseGoal(g.id, until, why);
@@ -264,6 +291,7 @@ export default function GoalsV4() {
       <GoalDeleteDialog
         goal={h.showDeleteDialog ? deleteObj : null}
         bets={bets}
+        phone={phone}
         onClose={() => h.setShowDeleteDialog(false)}
         onDelete={() => h.deleteGoal()}
         onFinish={(g) => {
@@ -802,6 +830,28 @@ export default function GoalsV4() {
     </div>
   );
 
+  const emptyList = (
+    <div className="mq4g-elist">
+      <span className="mq4g-elist-i" aria-hidden="true">
+        {tab === "done" ? "✓" : "+"}
+      </span>
+      <b>
+        {tab === "done" ? "Завершених цілей ще немає" : "Активних цілей немає"}
+      </b>
+      <span>
+        {tab === "done"
+          ? "Коли ціль буде досягнута або ви її завершите, вона з’явиться тут — з підсумком: прибуток, вінрейт і дисципліна."
+          : "Створіть нову ціль або продовжіть одну з завершених."}
+      </span>
+      <button
+        type="button"
+        className="mq4g-wbtn"
+        onClick={() => (tab === "done" ? setTab("active") : openCreate())}
+      >
+        {tab === "done" ? "До активних цілей" : "+ Нова ціль"}
+      </button>
+    </div>
+  );
   const typeCards = (
     <div className="mq4g-types">
       {TYPES.map((t) => (
@@ -1048,6 +1098,32 @@ export default function GoalsV4() {
   };
 
   /* ── Phone ── */
+  const pageGoal =
+    phone && stairs ? h.goals.find((g) => g.id === stairs.id) || null : null;
+  if (pageGoal)
+    return (
+      <>
+        <GoalDetailsPage
+          goal={pageGoal}
+          bets={bets}
+          devs={disc.perGoal.get(pageGoal.id) || 0}
+          foot={FOOT}
+          onBack={() => setStairs(null)}
+          onAdd={(g) => {
+            setStairs(null);
+            addRecord(g);
+          }}
+          onFinish={(g) => {
+            setStairs(null);
+            h.finishGoal(g.id);
+            setResult({ ...g });
+          }}
+          onEdit={(g) => setRulesOf(g)}
+          onRecords={() => navigate("/app/my-bets")}
+        />
+        {dialogs}
+      </>
+    );
   if (phone) {
     const fc = focus ? cards.get(focus.id)! : null;
     return (
@@ -1203,13 +1279,7 @@ export default function GoalsV4() {
               </span>
               {shown.map(card)}
               {noResults}
-              {!ql && !shown.length && (
-                <span className="mq4g-none">
-                  {tab === "active"
-                    ? "Активних цілей немає"
-                    : "Завершених цілей ще немає"}
-                </span>
-              )}
+              {!ql && !shown.length && emptyList}
               {tab === "active" && (
                 <button
                   type="button"
@@ -1352,7 +1422,7 @@ export default function GoalsV4() {
               </button>
             )}
             {tab === "done" && !shown.length && (
-              <span className="mq4g-none">Завершених цілей ще немає</span>
+              <div className="mq4g-span">{emptyList}</div>
             )}
           </div>
         )}
