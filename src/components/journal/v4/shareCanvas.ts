@@ -224,7 +224,7 @@ function avatar(
   fill(ctx, ring || "#fff");
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  fill(ctx, dark ? "#1c212d" : "#eef0f4");
+  fill(ctx, img ? "#fff" : dark ? "#1c212d" : "#eef0f4");
   if (img) {
     ctx.save();
     ctx.beginPath();
@@ -241,6 +241,35 @@ function avatar(
       c: dark ? "#fff" : "#111318",
       align: "center",
     });
+}
+
+/** Both logos; the team the record is on is drawn on top with the
+ *  result-coloured ring and dot. */
+function pair(
+  ctx: CanvasRenderingContext2D,
+  p: Prepared,
+  x1: number,
+  x2: number,
+  cy: number,
+  r: number,
+  ring: string,
+  dot: boolean,
+) {
+  const pick = pickOf(p.b).toLowerCase();
+  const second = !!p.t2 && pick.includes(p.t2.toLowerCase());
+  const a = { img: p.img1, name: p.t1, x: x1, dark: false };
+  const c = { img: p.img2, name: p.t2, x: x2, dark: true };
+  const [under, top] = second ? [a, c] : [c, a];
+  avatar(ctx, under.img, under.name, under.x, cy, r, under.dark);
+  avatar(ctx, top.img, top.name, top.x, cy, r, top.dark, ring);
+  if (dot) {
+    ctx.beginPath();
+    ctx.arc(top.x + r * 0.72, cy - r * 0.72, 5.5, 0, Math.PI * 2);
+    fill(ctx, "#fff");
+    ctx.beginPath();
+    ctx.arc(top.x + r * 0.72, cy - r * 0.72, 4, 0, Math.PI * 2);
+    fill(ctx, ring);
+  }
 }
 
 interface Prepared {
@@ -321,11 +350,7 @@ function drawHorizontal(
       align: "center",
     });
   } else {
-    avatar(ctx, p.img1, p.t1, 40, 84, 18, false, st.dot);
-    avatar(ctx, p.img2, p.t2, 64, 84, 18, true);
-    ctx.beginPath();
-    ctx.arc(52, 68, 6, 0, Math.PI * 2);
-    fill(ctx, st.dot);
+    pair(ctx, p, 40, 64, 84, 18, st.dot, true);
   }
   const title = p.ex
     ? `Експрес · ${eventsN(b)} ${eventsW(eventsN(b))}`
@@ -428,8 +453,7 @@ function drawSquare(
       align: "center",
     });
   } else {
-    avatar(ctx, p.img1, p.t1, 42, 92, 18, false);
-    avatar(ctx, p.img2, p.t2, 66, 92, 18, true);
+    pair(ctx, p, 42, 66, 92, 18, st.dot, true);
   }
   const title = p.ex
     ? `Експрес · ${eventsN(b)} ${eventsW(eventsN(b))}`
@@ -524,8 +548,7 @@ function drawRow(ctx: CanvasRenderingContext2D, p: Prepared, amounts: boolean) {
       max: W - 50 - rw - x,
     });
   } else {
-    avatar(ctx, p.img1, p.t1, x + 14, 38, 13, false, st.dot);
-    avatar(ctx, p.img2, p.t2, x + 38, 38, 12, false);
+    pair(ctx, p, x + 14, x + 38, 38, 13, st.dot, false);
     x += 62;
     const max = W - 50 - rw - x;
     const w1 = text(ctx, p.t1, x, 44, {

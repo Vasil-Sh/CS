@@ -980,17 +980,9 @@ function JournalV4Body(p: JournalV4Props) {
       )}
     </span>
   );
-  const quick: [string, () => void][] = [
-    ["Експреси", () => setF({ ...NO_FILTERS, cat: "express" })],
-    [
-      `Ставки > 500 ${cur === "USD" ? "$" : "₴"}`,
-      () => setF({ ...NO_FILTERS, big: true }),
-    ],
-    ["Цей тиждень", () => setF({ ...NO_FILTERS, period: "7" })],
-  ];
-  const suggest = phone && focus && !q && (
+  const suggest = phone && focus && !q && recent.length > 0 && (
     <div className="mq4j-suggest">
-      {recent.length > 0 && (
+      {
         <>
           <span className="mq4j-row">
             <span className="mq4j-mut">Нещодавні</span>
@@ -1019,26 +1011,7 @@ function JournalV4Body(p: JournalV4Props) {
             ))}
           </span>
         </>
-      )}
-      <span className="mq4j-mut">
-        Шукайте за командою, турніром, ринком або сумою
-      </span>
-      <span className="mq4j-chips">
-        {quick.map(([l, go]) => (
-          <button
-            key={l}
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              go();
-              setFocus(false);
-              (document.activeElement as HTMLElement | null)?.blur();
-            }}
-          >
-            {l}
-          </button>
-        ))}
-      </span>
+      }
     </div>
   );
 
