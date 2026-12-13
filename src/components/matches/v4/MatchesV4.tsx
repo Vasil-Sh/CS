@@ -494,9 +494,20 @@ export default function MatchesV4({
   const laneEnd = [liveEnd, liveEnd];
   const placed = notable.map((x) => {
     const p = pos(tsOf(x));
-    const left = Math.min(100 - cw, Math.max(0, p - cw / 3));
-    const lane = [0, 1].find((l) => left >= laneEnd[l] + 1);
-    if (lane == null) return { x, p, left, lane: -1 };
+    const want = Math.min(100 - cw, Math.max(0, p - cw / 3));
+    // a card may slide right past what stands before it, as long as it still
+    // sits over its own dot
+    let lane = -1;
+    let left = want;
+    for (const l of [0, 1]) {
+      const at = Math.max(want, laneEnd[l] + 1);
+      if (at <= p - 1 && at + cw <= 100) {
+        lane = l;
+        left = at;
+        break;
+      }
+    }
+    if (lane < 0) return { x, p, left: want, lane: -1 };
     laneEnd[lane] = left + cw;
     return { x, p, left, lane };
   });

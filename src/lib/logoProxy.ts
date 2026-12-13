@@ -46,3 +46,25 @@ export function proxyLogoUrl(
     .replace(/=+$/, "");
   return absoluteApiUrl(`/api/v1/${prefix}-matches/logo/external/${encoded}`);
 }
+
+/** The original address behind a proxied «…/logo/external/{base64url}» path. */
+export function logoOrigin(url: string): string {
+  const m = url.match(/\/logo\/external\/([A-Za-z0-9_-]+)/);
+  if (!m) return url;
+  try {
+    const b = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    return atob(b + "=".repeat((4 - (b.length % 4)) % 4));
+  } catch {
+    return url;
+  }
+}
+
+/** Source placeholders («?» squares, «filler» logos) are no logo at all. */
+export function isFillerLogo(url: string | null | undefined): boolean {
+  if (!url) return true;
+  if (url.startsWith("data:")) return false;
+  const o = logoOrigin(url).toLowerCase();
+  return /filler|placeholder|no[-_]?logo|noimage|default[-_]?logo|unknown|question|\/logo_?\.png|team[-_]?logo[-_]?default/.test(
+    o,
+  );
+}

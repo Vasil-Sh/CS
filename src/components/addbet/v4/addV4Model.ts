@@ -82,6 +82,10 @@ export function pickText(betType: string, selection: string, format = "BO3") {
   if (tot) return `Тотал карт: ${tot[1] === "Over" ? "більше" : "менше"} 2.5`;
   const mw = t.match(/^Map(\d)_MapWinner$/);
   if (mw) return `Карта ${mw[1]}: ${selection} — перемога`;
+  const fb = t.match(/^Map(\d)_First Blood$/);
+  if (fb) return `Карта ${fb[1]}: ${selection} — перша кров`;
+  const ro = t.match(/^Map(\d)_Roshan$/);
+  if (ro) return `Карта ${ro[1]}: ${selection} — перший Рошан`;
   const nt = t.match(/^Map(\d)_MapW_NoOT$/);
   if (nt) return `Карта ${nt[1]}: ${selection} — перемога без ОТ`;
   const mhc = t.match(/^Map(\d)_HC_T([12])([+-]\d\.5)$/);

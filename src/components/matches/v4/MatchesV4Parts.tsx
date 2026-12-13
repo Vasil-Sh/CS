@@ -5,6 +5,7 @@ import type { Bet } from "@/types/betting";
 import type { CS2Strategy } from "@/types/strategy";
 import { sourceForecast } from "@/components/matches/matchScheduleModel";
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
+import { isFillerLogo } from "@/lib/logoProxy";
 import {
   countdown,
   dayShort,
@@ -30,9 +31,9 @@ export function Logo({
 }) {
   useLogoVersion();
   // the match's own logo first, then the admin/store one
-  const list = [src, knownLogo(name, game)].filter(
-    (u, i, a): u is string => !!u && a.indexOf(u) === i,
-  );
+  const list = [src, knownLogo(name, game)]
+    .filter((u) => !isFillerLogo(u))
+    .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
   const sig = list.join("|");
   const [bad, setBad] = useState(0);
   useEffect(() => setBad(0), [sig]);
@@ -60,7 +61,7 @@ export const TourLogos = createContext<Map<string, string>>(new Map());
 export function tourLogoMap(list: Match[]) {
   const map = new Map<string, string>();
   for (const x of list)
-    if (x.tournamentLogo && x.context) {
+    if (x.tournamentLogo && x.context && !isFillerLogo(x.tournamentLogo)) {
       const k = tourKey(x.game, x.context);
       if (!map.has(k)) map.set(k, x.tournamentLogo);
     }
@@ -76,7 +77,8 @@ export function TourLogo({
   tour?: string;
 }) {
   const shared = useContext(TourLogos);
-  const url = src || (game && tour ? shared.get(tourKey(game, tour)) : null);
+  const own = src && !isFillerLogo(src) ? src : null;
+  const url = own || (game && tour ? shared.get(tourKey(game, tour)) : null);
   const [bad, setBad] = useState(false);
   useEffect(() => setBad(false), [url]);
   if (!url || bad) return null;
