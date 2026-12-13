@@ -148,6 +148,7 @@ const DARK_V4 = [
   "/app/goals",
   "/app/strategy",
   "/app/analytics",
+  "/app/matches",
 ];
 
 const ICON: Record<
