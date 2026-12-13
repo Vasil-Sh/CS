@@ -52,6 +52,7 @@ import {
 import { BankCard, ProfitTab, SummaryCard } from "./AnalyticsProfit";
 import { OddsTab } from "./AnalyticsOdds";
 import { PeriodPickDialog, PeriodsTab } from "./AnalyticsPeriods";
+import { EmptyBoardPhone, EmptyHeroPhone } from "./AnalyticsEmptyPhone";
 import "@/components/profile/v4/ProfileV4.css";
 import "@/components/telegram/v4/TelegramV4.css";
 import "./AnalyticsV4.css";
@@ -677,33 +678,70 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
     return (
       <div className="mq4p mq4m mq4t mq4a">
         <header className="mq4a-mtop">
-          <h1>Аналітика</h1>
-          <p>Лише розраховані записи · {periodShort(f)}</p>
+          <span>
+            <h1>Аналітика</h1>
+            <p>
+              {empty
+                ? "Поки немає даних"
+                : `Лише розраховані записи · ${periodShort(f)}`}
+            </p>
+          </span>
+          {empty && (
+            <button
+              type="button"
+              className="mq4a-mfilt"
+              aria-label="Фільтри"
+              onClick={() => setSheet(true)}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M7 12h10M10 18h4" />
+              </svg>
+            </button>
+          )}
         </header>
-        <div className="mq4a-mpills">
-          <button
-            type="button"
-            className="mq4a-mpill"
-            onClick={() => setSheet(true)}
-          >
-            Період · <b>{periodShort(f)}</b> <Caret />
-          </button>
-          <button
-            type="button"
-            className="mq4a-mpill"
-            onClick={() => setSheet(true)}
-          >
-            Гра · <b>{GAME_LABEL[f.game]}</b> <Caret />
-          </button>
-          {curSeg}
-        </div>
+        {!empty && (
+          <div className="mq4a-mpills">
+            <button
+              type="button"
+              className="mq4a-mpill"
+              onClick={() => setSheet(true)}
+            >
+              Період · <b>{periodShort(f)}</b> <Caret />
+            </button>
+            <button
+              type="button"
+              className="mq4a-mpill"
+              onClick={() => setSheet(true)}
+            >
+              Гра · <b>{GAME_LABEL[f.game]}</b> <Caret />
+            </button>
+            {curSeg}
+          </div>
+        )}
         {tabsEl("mq4a-mtabs")}
         {state || (
           <>
             {empty ? (
               <>
-                {emptyHero}
+                <EmptyHeroPhone
+                  tab={tab}
+                  onAdd={() => nav("/app/my-bets?tab=add")}
+                />
                 {howCard}
+                <EmptyBoardPhone
+                  tab={tab}
+                  pair={pair}
+                  onPick={() => setPickOpen(true)}
+                />
               </>
             ) : filteredEmpty ? (
               filteredState
@@ -740,7 +778,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
               </section>
             ) : null}
             {fewBanner}
-            {!filteredEmpty && (!empty || tab !== "profit") && tabBody}
+            {!filteredEmpty && !empty && tabBody}
           </>
         )}
         <p className="mq4t-foot">{FOOT}</p>
