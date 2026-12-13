@@ -32,11 +32,11 @@ const asMatch = (h: HistoryMatch): Match =>
   ({
     id: h.id,
     date: h.date,
-    team1: h.team1,
-    team2: h.team2,
-    game: /dota/i.test(h.game) ? "Dota2" : "CS2",
+    team1: String(h.team1 ?? ""),
+    team2: String(h.team2 ?? ""),
+    game: /dota/i.test(String(h.game ?? "")) ? "Dota2" : "CS2",
     matchType: (h.matchType || "Bo3") as Match["matchType"],
-    context: h.tournament || "",
+    context: String(h.tournament ?? ""),
     logoTeam1: h.logoTeam1,
     logoTeam2: h.logoTeam2,
     score1: h.score1,
@@ -83,7 +83,8 @@ export function MatchesResults({
       .filter(({ h }) => now - new Date(h.date).getTime() <= maxAge)
       .filter(
         ({ h }) =>
-          game === "all" || (game === "dota2") === /dota/i.test(h.game),
+          game === "all" ||
+          (game === "dota2") === /dota/i.test(String(h.game ?? "")),
       )
       .map((x) => ({ ...x, rec: recordsFor(x.m, bets) }))
       .filter((x) => !mine || x.rec.length > 0)
@@ -188,8 +189,8 @@ export function MatchesResults({
           </span>
         ) : (
           rows.map(({ h, m, rec }) => {
-            const w1 = h.score1 > h.score2;
-            const w2 = h.score2 > h.score1;
+            const w1 = Number(h.score1) > Number(h.score2);
+            const w2 = Number(h.score2) > Number(h.score1);
             const done = rec.filter((b) => b.result !== "Pending");
             const sum = done.reduce((s, b) => s + (Number(b.profit) || 0), 0);
             return (
@@ -197,34 +198,30 @@ export function MatchesResults({
                 <span className="mq4a-row">
                   <b>{when(h.date)}</b>
                   <span className="mq4a-mut">
-                    {/dota/i.test(h.game) ? "Dota 2" : "CS2"} · {h.tournament}
+                    {m.game === "Dota2" ? "Dota 2" : "CS2"} · {m.context}
                   </span>
                 </span>
                 <span className="mq4mt-res-s">
                   <span className={w1 ? "is-w" : ""}>
-                    {!phone && (
-                      <Logo
-                        src={h.logoTeam1}
-                        name={h.team1}
-                        game={m.game}
-                        size={22}
-                      />
-                    )}
-                    {h.team1}
+                    <Logo
+                      src={h.logoTeam1}
+                      name={m.team1}
+                      game={m.game}
+                      size={phone ? 20 : 22}
+                    />
+                    {m.team1}
                   </span>
                   <b>
                     {h.score1} : {h.score2}
                   </b>
                   <span className={`is-r2${w2 ? " is-w" : ""}`}>
-                    {h.team2}
-                    {!phone && (
-                      <Logo
-                        src={h.logoTeam2}
-                        name={h.team2}
-                        game={m.game}
-                        size={22}
-                      />
-                    )}
+                    {m.team2}
+                    <Logo
+                      src={h.logoTeam2}
+                      name={m.team2}
+                      game={m.game}
+                      size={phone ? 20 : 22}
+                    />
                   </span>
                 </span>
                 {rec.length > 0 ? (

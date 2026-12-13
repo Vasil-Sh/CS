@@ -244,7 +244,9 @@ export function writePins(user: string, ids: string[]) {
 
 /* ── записи журналу й прогнози Telegram для матчу ── */
 const sidesOf = (d: { match?: unknown; team1?: unknown; team2?: unknown }) => {
-  const t = [d.team1, d.team2].filter(Boolean).map(String);
+  const t = [d.team1, d.team2]
+    .filter((x) => x != null && x !== "")
+    .map((x) => String(x));
   return t.length === 2
     ? t
     : String(d.match || "")
@@ -252,9 +254,14 @@ const sidesOf = (d: { match?: unknown; team1?: unknown; team2?: unknown }) => {
         .map((x) => x.trim())
         .filter(Boolean);
 };
+const safeMatch = (a: unknown, b: unknown) => {
+  const x = typeof a === "string" ? a : a == null ? "" : String(a);
+  const y = typeof b === "string" ? b : b == null ? "" : String(b);
+  return !!x && !!y && teamNamesMatch(x, y);
+};
 const sameMatch = (names: string[], m: Match) =>
-  names.some((n) => teamNamesMatch(n, m.team1)) &&
-  names.some((n) => teamNamesMatch(n, m.team2));
+  names.some((n) => safeMatch(n, m.team1)) &&
+  names.some((n) => safeMatch(n, m.team2));
 export function recordsFor(m: Match, bets: Bet[]) {
   return bets.filter((b) => sameMatch(sidesOf(b), m));
 }

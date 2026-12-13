@@ -52,6 +52,22 @@ export function Logo({
   );
 }
 
+/** Tournament logo; nothing when it is missing or broken. */
+export function TourLogo({ src }: { src?: string | null }) {
+  const [bad, setBad] = useState(false);
+  useEffect(() => setBad(false), [src]);
+  if (!src || bad) return null;
+  return (
+    <img
+      className="mq4mt-tl-logo"
+      src={src}
+      alt=""
+      aria-hidden="true"
+      onError={() => setBad(true)}
+    />
+  );
+}
+
 export const Arrow = ({ d }: { d: number }) =>
   d === 0 ? null : (
     <i className={`mq4mt-ar ${d > 0 ? "is-up" : "is-dn"}`} aria-hidden="true">
@@ -190,15 +206,16 @@ export function MatchRow({
         {phone && info.next && !live && (
           <span className="mq4mt-next">ДАЛІ</span>
         )}
+        <span className={`mq4mt-gb${m.game === "Dota2" ? " is-d" : ""}`}>
+          {m.game === "Dota2" ? "Dota 2" : "CS2"}
+        </span>
         <span className="mq4mt-fmt">{m.matchType.toUpperCase()}</span>
       </span>
       {!phone && <span className="mq4mt-r-dv" />}
       <span className="mq4mt-r-m">
         <span className="mq4mt-r-c">
           {info.pinned && <span className="mq4mt-star">★</span>}
-          <span className={`mq4mt-gb${m.game === "Dota2" ? " is-d" : ""}`}>
-            {m.game === "Dota2" ? "Dota 2" : "CS2"}
-          </span>
+          <TourLogo src={m.tournamentLogo} />
           <span className="mq4mt-tour">{m.context || "Турнір"}</span>
         </span>
         {team(1)}
@@ -453,28 +470,36 @@ export function MatchDetail({
           <b className="mq4mt-d-title">
             {m.team1} — {m.team2}
           </b>
-          <span className="mq4mt-d-links">
-            <button type="button" onClick={onPin}>
-              {pinned ? "★ Відкріпити" : "☆ Закріпити"}
-            </button>
-            <button type="button" onClick={onAi}>
-              AI-аналіз
-            </button>
-            {m.url && (
-              <a href={m.url} target="_blank" rel="noreferrer">
-                Джерело ↗
-              </a>
-            )}
-          </span>
         </span>
-        <button
-          type="button"
-          className="mq4p-round"
-          aria-label="Закрити"
-          onClick={onClose}
-        >
-          ✕
-        </button>
+        <span className="mq4mt-d-hb">
+          <button
+            type="button"
+            className={`mq4p-round mq4mt-d-ib${pinned ? " is-on" : ""}`}
+            aria-label={pinned ? "Відкріпити" : "Закріпити"}
+            aria-pressed={pinned}
+            title={pinned ? "Відкріпити" : "Закріпити"}
+            onClick={onPin}
+          >
+            {pinned ? "★" : "☆"}
+          </button>
+          <button
+            type="button"
+            className="mq4p-round mq4mt-d-ib is-ai"
+            aria-label="AI-аналіз"
+            title="AI-аналіз"
+            onClick={onAi}
+          >
+            AI
+          </button>
+          <button
+            type="button"
+            className="mq4p-round"
+            aria-label="Закрити"
+            onClick={onClose}
+          >
+            ✕
+          </button>
+        </span>
       </span>
       <div className="mq4mt-d-tms">
         {sideCard(1)}
@@ -592,7 +617,18 @@ export function MatchDetail({
         </>
       )}
       <span className="mq4a-mut mq4mt-d-foot">
-        Коефіцієнти й голоси — з відкритих джерел. MatchIQ не приймає ставки.
+        Коефіцієнти й голоси — з відкритих джерел
+        {m.url ? (
+          <>
+            {" "}
+            (
+            <a href={m.url} target="_blank" rel="noreferrer">
+              матч ↗
+            </a>
+            )
+          </>
+        ) : null}
+        . MatchIQ не приймає ставки.
       </span>
       <span className="mq4mt-d-bar">
         <button
