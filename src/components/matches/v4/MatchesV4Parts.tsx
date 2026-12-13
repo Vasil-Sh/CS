@@ -1,11 +1,11 @@
 // «Матчі» v4 — рядок, логотип, деталі матчу (MtDark / MtMobile / MtMobileDetail).
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import type { Match } from "@/hooks/useMatches";
 import type { Bet } from "@/types/betting";
 import type { CS2Strategy } from "@/types/strategy";
 import { sourceForecast } from "@/components/matches/matchScheduleModel";
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
-import { isFillerLogo } from "@/lib/logoProxy";
+import { deadLogos, isFillerLogo } from "@/lib/logoProxy";
 import {
   countdown,
   dayShort,
@@ -34,10 +34,9 @@ export function Logo({
   const list = [src, knownLogo(name, game)]
     .filter((u) => !isFillerLogo(u))
     .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
-  const sig = list.join("|");
-  const [bad, setBad] = useState(0);
-  useEffect(() => setBad(0), [sig]);
-  const cur = list[bad];
+  // a failed address goes to deadLogos; the next one is tried at once
+  const [, redraw] = useState(0);
+  const cur = list[0];
   return (
     <span
       className="mq4mt-lg"
@@ -45,7 +44,15 @@ export function Logo({
       aria-hidden="true"
     >
       {cur ? (
-        <img src={cur} alt="" onError={() => setBad((n) => n + 1)} />
+        <img
+          key={cur}
+          src={cur}
+          alt=""
+          onError={() => {
+            deadLogos.add(cur);
+            redraw((n) => n + 1);
+          }}
+        />
       ) : (
         initials(name)
       )}
@@ -77,19 +84,23 @@ export function TourLogo({
   tour?: string;
 }) {
   const shared = useContext(TourLogos);
-  const own = src && !isFillerLogo(src) ? src : null;
-  const url = own || (game && tour ? shared.get(tourKey(game, tour)) : null);
-  const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [url]);
-  if (!url || bad) return null;
-  src = url;
+  const [, redraw] = useState(0);
+  const ok = (u?: string | null) =>
+    !!u && !isFillerLogo(u) && !deadLogos.has(u);
+  const fromTour = game && tour ? shared.get(tourKey(game, tour)) : null;
+  const url = ok(src) ? src : ok(fromTour) ? fromTour : null;
+  if (!url) return null;
   return (
     <img
+      key={url}
       className="mq4mt-tl-logo"
-      src={src}
+      src={url}
       alt=""
       aria-hidden="true"
-      onError={() => setBad(true)}
+      onError={() => {
+        deadLogos.add(url);
+        redraw((n) => n + 1);
+      }}
     />
   );
 }

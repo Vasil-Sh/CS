@@ -1,7 +1,7 @@
 // «Додати запис» v4: small presentational pieces.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
-import { isFillerLogo, proxyLogoUrl } from "@/lib/logoProxy";
+import { deadLogos, isFillerLogo, proxyLogoUrl } from "@/lib/logoProxy";
 import { initials, TONE_COLOR, type Check } from "./addV4Model";
 
 /** Team logo: the match's own, then the admin one, then initials. */
@@ -27,10 +27,9 @@ export function Logo({
   const list = [own, knownLogo(name, game)]
     .filter((u) => !isFillerLogo(u))
     .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
-  const sig = list.join("|");
-  const [bad, setBad] = useState(0);
-  useEffect(() => setBad(0), [sig]);
-  const cur = list[bad];
+  // a failed address goes to deadLogos; the next one is tried at once
+  const [, redraw] = useState(0);
+  const cur = list[0];
   return (
     <span
       className={`mq4ad-lg${dark ? " is-dark" : ""}`}
@@ -38,7 +37,15 @@ export function Logo({
       aria-hidden="true"
     >
       {cur ? (
-        <img src={cur} alt="" onError={() => setBad((n) => n + 1)} />
+        <img
+          key={cur}
+          src={cur}
+          alt=""
+          onError={() => {
+            deadLogos.add(cur);
+            redraw((n) => n + 1);
+          }}
+        />
       ) : (
         initials(name)
       )}
