@@ -2164,3 +2164,197 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ══ Матчі: правки 2 ══ */
+.mq4mt-tl-live,
+.mq4mt-tl-c {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.mq4mt-tl-c em.is-pin {
+  background: #f3d58a;
+  color: #2a1d00;
+}
+.mq4mt-tl-c.is-pin {
+  border-color: #f3d58a66;
+}
+/* ліва колонка: час, гра, формат */
+.mq4mt-r-t {
+  gap: 4px;
+}
+.mq4mt-r-t .mq4mt-gb {
+  height: 18px;
+  padding: 0 6px;
+}
+.mq4mt-tl-logo {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+/* рядок команди: усе по центру лінії */
+.mq4mt-tm {
+  height: 24px;
+  align-items: center;
+}
+.mq4mt-tm > * {
+  align-self: center;
+}
+.mq4mt-sc {
+  height: 22px;
+  line-height: 22px;
+}
+.mq4mt-mdot {
+  margin-top: 1px;
+}
+/* коефіцієнти — сірі плашки зі стрілками */
+.mq4mt-odds.is-ph .mq4mt-od {
+  border: 0;
+  background: #f1f2f5;
+  border-radius: 10px;
+  padding: 7px 6px;
+  font-size: 13px;
+}
+.mq4mt-odds:not(.is-ph):not(.is-none) {
+  border: 0;
+  background: #f4f5f8;
+}
+.mq4mt-r.is-sel .mq4mt-odds:not(.is-ph),
+.mq4mt-r.is-sel .mq4mt-odds.is-ph .mq4mt-od {
+  background: #ffffff14;
+}
+/* «Далі»: хрестик */
+.mq4mt-nextc-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mq4mt-nextc-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #ffffff26;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.7;
+}
+.mq4m .mq4mt-nextc-x {
+  border-color: #e3e6eb;
+  color: #4a4f5c;
+}
+/* порожній результат пошуку */
+.mq4mt-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 18px;
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+}
+.mq4mt-empty .mq4a-mut {
+  color: #7d8391;
+  max-width: 300px;
+}
+.mq4mt-empty b {
+  font-size: 15px;
+}
+.mq4mt-empty-i {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef0f4;
+  color: #4a4f5c;
+}
+.mq4mt-empty-b {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.mq4mt-chipbtn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #e3e6eb;
+  background: #fff;
+  color: #171a21;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.mq4mt-chipbtn.is-dark {
+  background: #171a21;
+  border-color: #171a21;
+  color: #fff;
+}
+/* турніри: перші 5 і «Усі» */
+.mq4mt-more-t {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: #8fb3ff;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.mq4mt-fpan .mq4mt-more-t {
+  color: #2f5ed8;
+}
+.mq4mt-more-t i {
+  font-style: normal;
+  transition: transform 0.2s;
+}
+.mq4mt-more-t i.is-up {
+  transform: rotate(180deg);
+}
+/* деталі: закріпити / AI біля хрестика */
+.mq4mt-d-hb {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.mq4mt-d-ib {
+  font:
+    800 12px Manrope,
+    sans-serif !important;
+  color: #c7cbd5 !important;
+}
+.mq4mt-d-ib.is-on {
+  color: #f3d58a !important;
+  border-color: #f3d58a66 !important;
+}
+.mq4mt-d-ib.is-ai {
+  color: #8fb3ff !important;
+}
+.mq4mt-d-foot a {
+  color: #8fb3ff;
+}
+.mq4mt-d-h > span.mq4mt-d-hb {
+  flex-direction: row;
+}
+.mq4m .mq4mt-days {
+  margin: 0 -16px;
+  padding: 0 16px;
+  width: calc(100% + 32px);
+  max-width: none;
+  box-sizing: border-box;
+  scroll-padding: 0 16px;
+}

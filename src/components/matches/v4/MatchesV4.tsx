@@ -102,6 +102,21 @@ export default function MatchesV4({
   const [more, setMore] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
   const [view, setView] = useState<"list" | "results">("list");
+  const [skipNext, setSkipNext] = useState<string[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("mt_skip_next") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("mt_skip_next", JSON.stringify(skipNext));
+    } catch {
+      /* private mode */
+    }
+  }, [skipNext]);
+  const [allTours, setAllTours] = useState(false);
   const logoV = useLogosFor(
     m.matches.flatMap((x) => [
       { name: x.team1, game: x.game },
@@ -160,11 +175,7 @@ export default function MatchesV4({
 
   /* ── filtering ── */
   const tours = useMemo(
-    () =>
-      [...new Set(m.matches.map((x) => x.context).filter(Boolean))].slice(
-        0,
-        12,
-      ),
+    () => [...new Set(m.matches.map((x) => x.context).filter(Boolean))],
     [m.matches],
   );
   const filtered = useMemo(() => {
@@ -209,11 +220,12 @@ export default function MatchesV4({
         (x) =>
           x.matchStatus !== "live" &&
           x.matchStatus !== "finished" &&
-          tsOf(x) > now,
+          tsOf(x) > now &&
+          !skipNext.includes(x.id),
       )
       .sort((a, b) => tsOf(a) - tsOf(b));
     return up[0]?.id || null;
-  }, [m.matches, now]);
+  }, [m.matches, now, skipNext]);
   const nextMatch = m.matches.find((x) => x.id === nextId) || null;
   const exList = m.matches.filter((x) => m.selectedMatchIds.has(x.id));
   const pickOf = (x: Match): 1 | 2 =>
@@ -317,11 +329,70 @@ export default function MatchesV4({
       {g.day.length ? (
         <div className="mq4mt-grp">{shownDay.map(row)}</div>
       ) : (
-        <span className="mq4mt-none">
-          {q || filterCount(f) || tab === "mine"
-            ? "Немає матчів за цими умовами."
-            : "На цей день матчів немає."}
-        </span>
+        <div className="mq4mt-empty" role="status">
+          <span className="mq4mt-empty-i" aria-hidden="true">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+            >
+              {q || filterCount(f) || tab === "mine" ? (
+                <>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </>
+              ) : (
+                <>
+                  <rect x="4" y="5" width="16" height="15" rx="3" />
+                  <path d="M8 3v4M16 3v4M4 10h16" />
+                </>
+              )}
+            </svg>
+          </span>
+          <b>
+            {q
+              ? `«${q}» — нічого не знайдено`
+              : filterCount(f) || tab === "mine"
+                ? "Немає матчів за цими умовами"
+                : "На цей день матчів немає"}
+          </b>
+          <span className="mq4a-mut">
+            {q
+              ? "Перевірте назву команди чи турніру або пошукайте в інші дні."
+              : filterCount(f) || tab === "mine"
+                ? "Змініть фільтри або перегляньте всі матчі."
+                : "Оберіть інший день угорі."}
+          </span>
+          {(q || filterCount(f) > 0 || tab === "mine") && (
+            <span className="mq4mt-empty-b">
+              {q && (
+                <button
+                  type="button"
+                  className="mq4mt-chipbtn"
+                  onClick={() => setQ("")}
+                >
+                  Очистити пошук
+                </button>
+              )}
+              {(filterCount(f) > 0 || tab === "mine") && (
+                <button
+                  type="button"
+                  className="mq4mt-chipbtn is-dark"
+                  onClick={() => {
+                    setF(NO_FILTERS);
+                    setTab("all");
+                  }}
+                >
+                  Показати всі матчі
+                </button>
+              )}
+            </span>
+          )}
+        </div>
       )}
       {g.live.length === 0 && ad(ads.top)}
       {g.day.length > 8 && !more && (
@@ -406,8 +477,19 @@ export default function MatchesV4({
   const liveNow = evening.ev.filter((x) => x.matchStatus === "live");
   const notable = evening.ev
     .filter((x) => x.matchStatus !== "live")
-    .filter((x) => isMine(x) || x.id === nextId)
-    .slice(0, 4);
+    .filter((x) => isMine(x) || x.id === nextId || pins.includes(x.id))
+    .slice(0, 8);
+  // cards go into two lanes (low, high) and never overlap; no room → dot only
+  const cw = phone ? 25 : 19;
+  const laneEnd = [liveNow.length ? cw + 1 : -100, -100];
+  const placed = notable.map((x) => {
+    const p = pos(tsOf(x));
+    const left = Math.min(100 - cw, Math.max(0, p - cw / 3));
+    const lane = [0, 1].find((l) => left >= laneEnd[l] + 1);
+    if (lane == null) return { x, p, left, lane: -1 };
+    laneEnd[lane] = left + cw;
+    return { x, p, left, lane };
+  });
   const tone = (x: Match) =>
     marksOf(x).some((k) => k?.level === "block")
       ? "is-r"
@@ -420,7 +502,37 @@ export default function MatchesV4({
     <div className="mq4mt-nextc">
       <span className="mq4a-row">
         <span className="mq4a-mut">Далі</span>
-        <b className="mq4mt-clock">{clock(tsOf(nextMatch), now)}</b>
+        <span className="mq4mt-nextc-r">
+          <b className="mq4mt-clock">{clock(tsOf(nextMatch), now)}</b>
+          <button
+            type="button"
+            className="mq4mt-nextc-x"
+            aria-label="Сховати цей матч із «Далі»"
+            title="Не показувати в «Далі»"
+            onClick={() => {
+              const id = nextMatch.id;
+              setSkipNext([...skipNext, id]);
+              toast("Матч сховано з «Далі»", {
+                duration: 4000,
+                action: {
+                  label: "Повернути",
+                  onClick: () => setSkipNext((p) => p.filter((x) => x !== id)),
+                },
+                classNames: { actionButton: "mq-toast-link" },
+              });
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6 6 18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </span>
       </span>
       <span className="mq4mt-nextc-t">
         <Logo
@@ -508,6 +620,7 @@ export default function MatchesV4({
               <button
                 type="button"
                 className="mq4mt-tl-live"
+                style={{ width: `${cw}%` }}
                 onClick={() => setSel(liveNow[0].id)}
               >
                 <b>
@@ -523,8 +636,7 @@ export default function MatchesV4({
                 ))}
               </button>
             )}
-            {notable.map((x, i) => {
-              const p = pos(tsOf(x));
+            {placed.map(({ x, p, left, lane }) => {
               const mk = marksOf(x).filter(Boolean) as Mark[];
               return (
                 <span key={x.id}>
@@ -532,42 +644,50 @@ export default function MatchesV4({
                     className={`mq4mt-tl-dot ${tone(x)}`}
                     style={{ left: `${p}%` }}
                   />
-                  <span
-                    className={`mq4mt-tl-stem ${tone(x)}${i % 2 ? " is-hi" : ""}`}
-                    style={{ left: `${p}%` }}
-                  />
-                  <button
-                    type="button"
-                    className={`mq4mt-tl-c${i % 2 ? " is-hi" : ""}${x.id === nextId ? " is-next" : ""}`}
-                    style={{ left: `${Math.min(84, Math.max(2, p - 8))}%` }}
-                    onClick={() => setSel(x.id)}
-                  >
-                    <span className="mq4a-row">
-                      <b>
-                        {x.id === nextId && <em>ДАЛІ</em>} {hhmm(tsOf(x))}
-                      </b>
-                      <span className="mq4a-mut">
-                        {countdown(tsOf(x), now)}
+                  {lane >= 0 && (
+                    <span
+                      className={`mq4mt-tl-stem ${tone(x)}${lane ? " is-hi" : ""}`}
+                      style={{ left: `${p}%` }}
+                    />
+                  )}
+                  {lane >= 0 && (
+                    <button
+                      type="button"
+                      className={`mq4mt-tl-c${lane ? " is-hi" : ""}${x.id === nextId ? " is-next" : ""}${pins.includes(x.id) ? " is-pin" : ""}`}
+                      style={{ left: `${left}%`, width: `${cw}%` }}
+                      onClick={() => setSel(x.id)}
+                    >
+                      <span className="mq4a-row">
+                        <b>
+                          {x.id === nextId && <em>ДАЛІ</em>}
+                          {pins.includes(x.id) && (
+                            <em className="is-pin">★</em>
+                          )}{" "}
+                          {hhmm(tsOf(x))}
+                        </b>
+                        <span className="mq4a-mut">
+                          {countdown(tsOf(x), now)}
+                        </span>
                       </span>
-                    </span>
-                    <span className="mq4mt-tl-tm">
-                      {shortName(x.team1)} — {shortName(x.team2)}
-                    </span>
-                    <span className="mq4mt-tl-bd">
-                      {recOf(x).length > 0 && <i className="is-y">Є запис</i>}
-                      {mk.slice(0, 1).map((k) => (
-                        <i
-                          key={k.team}
-                          className={k.level === "block" ? "is-r" : "is-y"}
-                        >
-                          {shortName(k.team)} — {k.status.toLowerCase()}
-                        </i>
-                      ))}
-                      {tgOf(x).length > 0 && (
-                        <i className="is-b">TG · {tgOf(x).length}</i>
-                      )}
-                    </span>
-                  </button>
+                      <span className="mq4mt-tl-tm">
+                        {shortName(x.team1)} — {shortName(x.team2)}
+                      </span>
+                      <span className="mq4mt-tl-bd">
+                        {recOf(x).length > 0 && <i className="is-y">Є запис</i>}
+                        {mk.slice(0, 1).map((k) => (
+                          <i
+                            key={k.team}
+                            className={k.level === "block" ? "is-r" : "is-y"}
+                          >
+                            {shortName(k.team)} — {k.status.toLowerCase()}
+                          </i>
+                        ))}
+                        {tgOf(x).length > 0 && (
+                          <i className="is-b">TG · {tgOf(x).length}</i>
+                        )}
+                      </span>
+                    </button>
+                  )}
                 </span>
               );
             })}
@@ -663,9 +783,28 @@ export default function MatchesV4({
             )}
           </span>
           {chips<string>(
-            tours.map((x) => [x, x]),
+            (allTours
+              ? tours
+              : [
+                  ...f.tours,
+                  ...tours.filter((x) => !f.tours.includes(x)),
+                ].slice(0, 5)
+            ).map((x) => [x, x]),
             (k) => f.tours.includes(k),
             toggleTour,
+          )}
+          {tours.length > 5 && (
+            <button
+              type="button"
+              className="mq4mt-more-t"
+              aria-expanded={allTours}
+              onClick={() => setAllTours(!allTours)}
+            >
+              {allTours ? "Згорнути" : `Усі турніри · ${tours.length}`}
+              <i className={allTours ? "is-up" : ""} aria-hidden="true">
+                ▾
+              </i>
+            </button>
           )}
         </>
       )}
