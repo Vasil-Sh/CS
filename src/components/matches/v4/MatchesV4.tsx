@@ -507,9 +507,20 @@ export default function MatchesV4({
         break;
       }
     }
-    if (lane < 0) return { x, p, left: want, lane: -1 };
+    // «Далі» and pinned matches always get a card: if there is no room over
+    // the dot (a live card stands there), it goes right after it
+    if (lane < 0 && (x.id === nextId || pins.includes(x.id)))
+      for (const l of [0, 1]) {
+        const at = Math.max(want, laneEnd[l] + 1);
+        if (at + cw <= 100) {
+          lane = l;
+          left = at;
+          break;
+        }
+      }
+    if (lane < 0) return { x, p, left: want, lane: -1, off: false };
     laneEnd[lane] = left + cw;
-    return { x, p, left, lane };
+    return { x, p, left, lane, off: left > p };
   });
   const tone = (x: Match) =>
     marksOf(x).some((k) => k?.level === "block")
@@ -657,7 +668,7 @@ export default function MatchesV4({
                 ))}
               </button>
             )}
-            {placed.map(({ x, p, left, lane }) => {
+            {placed.map(({ x, p, left, lane, off }) => {
               const mk = marksOf(x).filter(Boolean) as Mark[];
               return (
                 <span key={x.id}>
@@ -665,7 +676,7 @@ export default function MatchesV4({
                     className={`mq4mt-tl-dot ${tone(x)}`}
                     style={{ left: `${p}%` }}
                   />
-                  {lane >= 0 && (
+                  {lane >= 0 && !off && (
                     <span
                       className={`mq4mt-tl-stem ${tone(x)}${lane ? " is-hi" : ""}`}
                       style={{ left: `${p}%` }}

@@ -68,3 +68,7 @@ export function isFillerLogo(url: string | null | undefined): boolean {
     o,
   );
 }
+
+/** Addresses that already failed to load in this tab: never try them again
+ * (a retried broken image shows the browser's «?» square on iPhone). */
+export const deadLogos = new Set<string>();
