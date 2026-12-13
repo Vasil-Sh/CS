@@ -59,8 +59,15 @@ export default function MyBets() {
   const bankrollVersion = useAppStore((s) => s.bankrollVersion);
 
   // ── State ──
-  const [recentBets, setRecentBets] = useState<Bet[]>([]);
-  const [betsLoaded, setBetsLoaded] = useState(false);
+  // the journal opens at once from the local copy; the server list replaces it
+  const [cachedBets] = useState<Bet[]>(() => {
+    const list = currentUser
+      ? UserDataService.getUserData<Bet[]>(currentUser, "mybets_data", [])
+      : [];
+    return Array.isArray(list) ? list : [];
+  });
+  const [recentBets, setRecentBets] = useState<Bet[]>(cachedBets);
+  const [betsLoaded, setBetsLoaded] = useState(cachedBets.length > 0);
   const [loadError, setLoadError] = useState("");
   const [loadedAt, setLoadedAt] = useState(Date.now());
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -218,14 +225,19 @@ export default function MyBets() {
   useEffect(() => {
     let mounted = true;
     const init = async () => {
-      const [usersRes, betsRes] = await Promise.allSettled([
-        fetchUsersData(),
-        loadRecentBetsData(),
-      ]);
-      if (!mounted) return;
-      if (usersRes.status === "fulfilled") setUsers(usersRes.value);
-      if (betsRes.status === "fulfilled") setRecentBets(betsRes.value);
-      setBetsLoaded(true);
+      // the bets don't wait for the users list
+      const users = fetchUsersData().then(
+        (u) => mounted && setUsers(u),
+        () => {},
+      );
+      try {
+        const bets = await loadRecentBetsData();
+        if (mounted) setRecentBets(bets);
+      } catch {
+        /* the cached copy stays */
+      }
+      if (mounted) setBetsLoaded(true);
+      await users;
     };
     init();
     return () => {
@@ -589,7 +601,7 @@ export default function MyBets() {
           error={loadError}
           loadedAt={loadedAt}
           onRetry={() => {
-            setBetsLoaded(false);
+            if (!recentBets.length) setBetsLoaded(false);
             loadRecentBetsData().then((b) => {
               setRecentBets(b);
               setBetsLoaded(true);

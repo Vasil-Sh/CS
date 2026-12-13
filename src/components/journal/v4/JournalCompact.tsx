@@ -9,7 +9,7 @@ import {
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { Bet } from "@/types/betting";
 import { parseExpressEvents } from "@/lib/parser/expressParser";
-import { Logos } from "./JournalV4Parts";
+import { Logos, TeamLogo } from "./JournalV4Parts";
 import {
   curOf,
   eventsN,
@@ -29,6 +29,10 @@ import {
 } from "./journalV4Model";
 
 type Period = "all" | "day" | "week" | "month";
+/** One currency, or both side by side (they are never added together). */
+type CurSel = Cur | "ALL";
+const CURS: CurSel[] = ["UAH", "USD", "ALL"];
+const sym = (c: Cur) => (c === "USD" ? "$" : "₴");
 const PERIODS: [Period, string][] = [
   ["all", "Усі"],
   ["day", "День"],
@@ -65,11 +69,17 @@ const GEN = [
 ];
 const dd = (d: Date) => String(d.getDate()).padStart(2, "0");
 
-/** «фора +1.5», «win», «1 map», «експрес» — the short market word. */
+/** «П1», «фора +1.5», «1 map», «експрес» — the short market word. */
 function kind(b: Bet): string {
   if (isExpress(b)) return "експрес";
   const m = (marketOf(b) || "").toLowerCase();
-  if (/переможець матчу|match winner/.test(m)) return "win";
+  if (/переможець матчу|match winner/.test(m) || /^winner$/.test(m)) {
+    const [t1, t2] = teamsOf(b);
+    const p = pickOf(b).toLowerCase();
+    if (t2 && p.includes(t2.toLowerCase())) return "П2";
+    if (t1 && p.includes(t1.toLowerCase())) return "П1";
+    return "перемога";
+  }
   if (/карт|map/.test(m)) {
     const n = /(\d)/.exec(m + " " + pickOf(b))?.[1];
     return n ? `${n} map` : "map";
@@ -102,7 +112,7 @@ export function JournalCompactDialog({
   onClose: () => void;
 }) {
   const [period, setPeriod] = useState<Period>("week");
-  const [cur, setCur] = useState<Cur>(cur0);
+  const [cur, setCur] = useState<CurSel>(cur0);
   const [month, setMonth] = useState("");
   const [copied, setCopied] = useState(false);
   const [openEx, setOpenEx] = useState<string | null>(null);
@@ -116,7 +126,7 @@ export function JournalCompactDialog({
   const done = useMemo(
     () =>
       bets
-        .filter((b) => settled(b) && curOf(b) === cur)
+        .filter((b) => settled(b) && (cur === "ALL" || curOf(b) === cur))
         .sort((a, b) => tsOf(a) - tsOf(b)),
     [bets, cur],
   );
@@ -177,17 +187,33 @@ export function JournalCompactDialog({
   const [from, to, label] = range();
   const rows = done.filter((b) => tsOf(b) >= from && tsOf(b) < to);
   const wins = rows.filter((b) => b.result === "Win").length;
-  const net = rows.reduce((s, b) => s + (profitOf(b) ?? 0), 0);
+  const nets = (["UAH", "USD"] as Cur[])
+    .map((c) => [
+      c,
+      rows
+        .filter((b) => curOf(b) === c)
+        .reduce((s, b) => s + (profitOf(b) ?? 0), 0),
+      rows.some((b) => curOf(b) === c),
+    ])
+    .filter(([c, , has]) => (cur === "ALL" ? has : c === cur)) as [
+    Cur,
+    number,
+    boolean,
+  ][];
+  const net = nets.reduce((s, [, n]) => s + n, 0); // sign only when mixed
+  const netText = nets.length
+    ? nets.map(([c, n]) => money(n, c, true)).join(" · ")
+    : "—";
   const wr = rows.length ? Math.round((wins / rows.length) * 100) : null;
 
   const text = () => {
-    const head = `MatchIQ · ${label}: ${money(net, cur, true)} · ${wins}/${rows.length - wins}${wr != null ? ` · ${wr}%` : ""}`;
+    const head = `MatchIQ · ${label}: ${netText} · ${wins}/${rows.length - wins}${wr != null ? ` · ${wr}%` : ""}`;
     const lines = rows.map((b) => {
       const [me, vs] = sides(b);
       const who = isExpress(b)
         ? `${eventsN(b)} ${eventsW(eventsN(b))}`
         : `${me}${vs ? ` vs ${vs}` : ""}`;
-      return `${b.result === "Win" ? "✅" : "❌"} КФ: ×${odds2(Number(b.odds))} ${kind(b)} ${who} ${money(profitOf(b) ?? 0, cur, true)}`;
+      return `${b.result === "Win" ? "✅" : "❌"} КФ: ×${odds2(Number(b.odds))} ${kind(b)} ${who} ${money(profitOf(b) ?? 0, curOf(b), true)}`;
     });
     return [head, "", ...lines].join("\n");
   };
@@ -244,15 +270,17 @@ export function JournalCompactDialog({
                     role="radiogroup"
                     aria-label="Валюта"
                   >
-                    {(["UAH", "USD"] as Cur[]).map((c) => (
+                    {CURS.map((c) => (
                       <button
                         key={c}
                         type="button"
                         role="radio"
                         aria-checked={cur === c}
+                        aria-label={c === "ALL" ? "Обидві валюти" : undefined}
+                        className={c === "ALL" ? "is-both" : undefined}
                         onClick={() => setCur(c)}
                       >
-                        {c === "UAH" ? "₴" : "$"}
+                        {c === "ALL" ? "₴+$" : sym(c)}
                       </button>
                     ))}
                   </span>
@@ -284,7 +312,7 @@ export function JournalCompactDialog({
                   role="radiogroup"
                   aria-label="Валюта"
                 >
-                  {(["UAH", "USD"] as Cur[]).map((c) => (
+                  {CURS.map((c) => (
                     <button
                       key={c}
                       type="button"
@@ -292,7 +320,7 @@ export function JournalCompactDialog({
                       aria-checked={cur === c}
                       onClick={() => setCur(c)}
                     >
-                      {c === "UAH" ? "₴ UAH" : "$ USD"}
+                      {c === "UAH" ? "₴ UAH" : c === "USD" ? "$ USD" : "₴ + $"}
                     </button>
                   ))}
                 </span>
@@ -313,8 +341,26 @@ export function JournalCompactDialog({
           )}
           <div className="mq4j-c-tiles">
             <span>
-              <b className={net < 0 ? "is-r" : net > 0 ? "is-g" : ""}>
-                {rows.length ? money(net, cur, true) : "—"}
+              <b
+                className={`${nets.length > 1 ? "is-two " : ""}${
+                  nets.length > 1
+                    ? ""
+                    : net < 0
+                      ? "is-r"
+                      : net > 0
+                        ? "is-g"
+                        : ""
+                }`}
+              >
+                {rows.length
+                  ? nets.length > 1
+                    ? nets.map(([c, n]) => (
+                        <span key={c} className={n < 0 ? "is-r" : "is-g"}>
+                          {money(n, c, true)}
+                        </span>
+                      ))
+                    : netText
+                  : "—"}
               </b>
               <span>{phone ? "Результат" : "Чистий результат"}</span>
             </span>
@@ -357,7 +403,7 @@ export function JournalCompactDialog({
                         />
                         <b className="mq4j-c-k">КФ: ×{odds2(Number(b.odds))}</b>
                         <span className="mq4j-c-m">{kind(b)}</span>
-                        <Logos b={b} />
+                        {ex ? <Logos b={b} /> : <TeamLogo b={b} name={me} />}
                         <b className="mq4j-c-t">
                           {ex ? `${eventsN(b)} ${eventsW(eventsN(b))}` : me}
                         </b>
@@ -365,7 +411,7 @@ export function JournalCompactDialog({
                           <span className="mq4j-mut">vs {vs}</span>
                         )}
                         <b className={`mq4j-c-p ${pr < 0 ? "is-r" : "is-g"}`}>
-                          {money(pr, cur, true)}
+                          {money(pr, curOf(b), true)}
                         </b>
                         {ex && (
                           <button
@@ -409,7 +455,9 @@ export function JournalCompactDialog({
           <span className="mq4j-mut mq4j-c-note">
             {phone
               ? "Лише розраховані записи. ₴ і $ — окремо."
-              : "Лише розраховані записи за період. ₴ і $ рахуються окремо — оберіть валюту."}
+              : cur === "ALL"
+                ? "Лише розраховані записи за період. ₴ і $ рахуються окремо — кожна сума у своїй валюті."
+                : "Лише розраховані записи за період. ₴ і $ рахуються окремо — оберіть валюту."}
           </span>
         </div>
         <div className="mq4t-dlg-foot">
@@ -417,7 +465,7 @@ export function JournalCompactDialog({
             <span className="mq4j-mut" role="status">
               {copied
                 ? "Список скопійовано"
-                : `${rows.length} ${recW(rows.length)} · ${cur === "USD" ? "$" : "₴"}`}
+                : `${rows.length} ${recW(rows.length)} · ${cur === "ALL" ? "₴ + $" : sym(cur)}`}
             </span>
           )}
           <DialogClose className="mq4p-btn is-outline">Закрити</DialogClose>

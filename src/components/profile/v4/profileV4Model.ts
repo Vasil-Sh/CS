@@ -284,6 +284,21 @@ export function bankAt(startBank: number, bets: Bet[], moves: BankMovement[]) {
       .reduce((s, m) => s + signedMovement(m), 0);
 }
 
+/** Local «YYYY-MM-DD» of an ISO time, or "". */
+const localDay = (iso?: string) => {
+  const t = new Date(iso || "").getTime();
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** The day a loss counts on: when the record was made, if that came before
+ *  the match (a record for tomorrow's match lost today counts today). */
+const lossDay = (b: Bet) => {
+  const made = localDay(b.createdAt);
+  const day = betDay(b);
+  return made && (!day || made < day) ? made : day;
+};
+
 /** Losses of settled records today and since Monday. Wins don't refill. */
 export function losses(bets: Bet[], today: string) {
   const d = new Date(`${today}T12:00:00`);
@@ -296,8 +311,8 @@ export function losses(bets: Bet[], today: string) {
         (b) =>
           isUah(b) &&
           b.result === "Loss" &&
-          betDay(b) >= from &&
-          betDay(b) <= today,
+          lossDay(b) >= from &&
+          lossDay(b) <= today,
       )
       .reduce((s, b) => s + Math.abs(Number(b.profit) || stakeOf(b)), 0);
   return { today: lost(today), week: lost(monday) };

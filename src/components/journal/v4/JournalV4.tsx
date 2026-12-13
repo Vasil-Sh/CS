@@ -54,6 +54,7 @@ import { JournalShareDialog } from "./JournalShare";
 import "@/components/profile/v4/ProfileV4.css";
 import "@/components/telegram/v4/TelegramV4.css";
 import "./JournalV4.css";
+import { LogoVersion, useTeamLogos } from "./teamLogos";
 
 const PHONE = "(max-width: 640px)";
 function useIsPhone() {
@@ -265,6 +266,15 @@ export interface JournalV4Props {
 }
 
 export default function JournalV4(p: JournalV4Props) {
+  const logos = useTeamLogos(p.bets);
+  return (
+    <LogoVersion.Provider value={logos}>
+      <JournalV4Body {...p} />
+    </LogoVersion.Provider>
+  );
+}
+
+function JournalV4Body(p: JournalV4Props) {
   const phone = useIsPhone();
   const [tab, setTab] = useState<Tab>("all");
   const [q, setQ] = useState("");
@@ -517,16 +527,30 @@ export default function JournalV4(p: JournalV4Props) {
     <section className="mq4t-card mq4j-pend" aria-label="Очікують результату">
       <span className="mq4j-row">
         <span className="mq4j-h">Очікують результату</span>
-        {pending.length > 0 && (
+        {pending.length > 0 ? (
           <span className="mq4j-chip is-gold">
             {pendingCur.length || pending.length} · {money(inPlay, cur)}
             {phone ? "" : " у грі"}
           </span>
+        ) : (
+          <span className="mq4j-chip is-gold is-zero">0</span>
         )}
       </span>
       {pending.length === 0 ? (
-        <span className="mq4j-none">
-          Усі результати позначено. Нові записи з’являться тут до кінця матчу.
+        <span className="mq4j-none is-done" role="status">
+          <span className="mq4j-none-i" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path
+                d="m5 12.5 4.5 4.5L19 7.5"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <b>Усі результати позначено</b>
+          <span>Нові записи з’являться тут, поки матч не завершиться.</span>
         </span>
       ) : (
         <div className="mq4j-plist">
@@ -930,7 +954,15 @@ export default function JournalV4(p: JournalV4Props) {
             aria-label="Очистити пошук"
             onClick={() => setQ("")}
           >
-            ✕
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6 6 18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         )}
       </label>
@@ -1474,22 +1506,22 @@ function EmptyJournal({
         <b>Так виглядатиме журнал</b>
         <i>приклад</i>
       </span>
-      <span className="mq4j-eart-r is-dark">
+      <span className="mq4j-eart-r is-dark mq4j-ex-r mq4j-ex-pend">
         <span className="mq4j-dot" />
         <span>
           <b>Ставка на матч А</b>
           <span>200 ₴ × 1,90 · сьогодні</span>
         </span>
-        {phone ? (
-          <strong className="is-g">+180 ₴</strong>
-        ) : (
-          <>
-            <em className="is-g">Виграш</em>
+        <span className="mq4j-ex-cell">
+          <span className="mq4j-ex-btns">
+            <em className="is-g mq4j-ex-win">Виграш</em>
             <em className="is-r">Програш</em>
-          </>
-        )}
+          </span>
+          <strong className="is-g mq4j-ex-res">+180 ₴</strong>
+          <span className="mq4j-ex-tap" />
+        </span>
       </span>
-      <span className="mq4j-eart-r">
+      <span className="mq4j-eart-r mq4j-ex-r is-2">
         <span className="mq4j-dot" />
         <span>
           <b>Ставка на матч Б</b>
@@ -1497,7 +1529,7 @@ function EmptyJournal({
         </span>
         <strong className="is-g">+160 ₴</strong>
       </span>
-      <span className="mq4j-eart-r">
+      <span className="mq4j-eart-r mq4j-ex-r is-3">
         <span className="mq4j-dot" />
         <span>
           <b>Ставка на матч В</b>
@@ -1505,14 +1537,20 @@ function EmptyJournal({
         </span>
         <strong className="is-r">−150 ₴</strong>
       </span>
-      <span className="mq4j-eart-t">
+      <span className="mq4j-eart-t mq4j-ex-r is-4">
         <span>
           <span>Чистий результат</span>
-          <b className="is-g">{phone ? "+190 ₴" : "+10 ₴"}</b>
+          <b className="is-g mq4j-ex-sw">
+            <span className="mq4j-ex-a">+10 ₴</span>
+            <span className="mq4j-ex-b">+190 ₴</span>
+          </b>
         </span>
         <span>
           <span>Вінрейт</span>
-          <b>{phone ? "2 з 3 · 67%" : "1 з 2 · 50%"}</b>
+          <b className="mq4j-ex-sw">
+            <span className="mq4j-ex-a">1 з 2 · 50%</span>
+            <span className="mq4j-ex-b">2 з 3 · 67%</span>
+          </b>
         </span>
       </span>
     </div>
@@ -1564,7 +1602,19 @@ function EmptyJournal({
               className="mq4p-btn is-green mq4j-full"
               onClick={onAdd}
             >
-              <span aria-hidden="true">+</span> Додати запис
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Додати запис
             </button>
             <Link className="mq4j-link is-c" to="/app/profile?tab=backup">
               або відновити з бекапу
