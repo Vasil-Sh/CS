@@ -463,6 +463,9 @@ export function ConfidencePick({
 
 /* ── «Усі ринки» ── */
 type Tab = "main" | number;
+const sameName = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
 export function MarketsDialog({
   open,
   phone,
@@ -754,13 +757,118 @@ export function MarketsDialog({
       ))}
     </span>
   );
+  /* phone: groups of two-column buttons, like the design */
+  type Opt = { v: string; l: string; s: string; o?: number | null };
+  const phoneGroups = (): { t: string; opts: Opt[] }[] => {
+    const lb = (x: string) => x.replace("-", "−");
+    if (tab === "main") {
+      const g: { t: string; opts: Opt[] }[] = [
+        {
+          t: game === "Dota2" ? "Переможець" : "Переможець матчу",
+          opts: [
+            { v: "Match Winner", l: s1, s: team1, o: odds1 },
+            { v: "Match Winner", l: s2, s: team2, o: odds2 },
+          ],
+        },
+      ];
+      if (format !== "BO1")
+        g.push({
+          t: "Фора карт",
+          opts: [
+            { v: "Handicap -1.5", l: `${s1} ${lb("-1.5")}`, s: team1 },
+            { v: "Handicap +1.5", l: `${s2} +1.5`, s: team2 },
+            { v: "Handicap +1.5", l: `${s1} +1.5`, s: team1 },
+            { v: "Handicap -1.5", l: `${s2} ${lb("-1.5")}`, s: team2 },
+          ],
+        });
+      if (format !== "BO1" && game !== "Dota2")
+        g.push({
+          t: "Тотал карт",
+          opts: [
+            { v: "Total Maps Under 2.5", l: "Менше 2.5", s: sel || team1 },
+            { v: "Total Maps Over 2.5", l: "Більше 2.5", s: sel || team1 },
+          ],
+        });
+      if (game === "Dota2")
+        g.push({
+          t: "Події",
+          opts: [
+            { v: "First Blood", l: `${s1} · перша кров`, s: team1 },
+            { v: "First Blood", l: `${s2} · перша кров`, s: team2 },
+            { v: "Roshan", l: `${s1} · Рошан`, s: team1 },
+            { v: "Roshan", l: `${s2} · Рошан`, s: team2 },
+          ],
+        });
+      return g;
+    }
+    const p = `Map${tab}_`;
+    return [
+      {
+        t: `Переможець карти ${tab}`,
+        opts: [
+          { v: `${p}MapWinner`, l: s1, s: team1 },
+          { v: `${p}MapWinner`, l: s2, s: team2 },
+        ],
+      },
+      {
+        t: "Без овертайму",
+        opts: [
+          { v: `${p}MapW_NoOT`, l: s1, s: team1 },
+          { v: `${p}MapW_NoOT`, l: s2, s: team2 },
+        ],
+      },
+      {
+        t: "Фора раундів",
+        opts: [
+          { v: `${p}HC_T1-3.5`, l: `${s1} ${lb("-3.5")}`, s: team1 },
+          { v: `${p}HC_T2+3.5`, l: `${s2} +3.5`, s: team2 },
+          { v: `${p}HC_T1+3.5`, l: `${s1} +3.5`, s: team1 },
+          { v: `${p}HC_T2-3.5`, l: `${s2} ${lb("-3.5")}`, s: team2 },
+        ],
+      },
+      {
+        t: "Тотал раундів 21.5",
+        opts: [
+          { v: `${p}TOT_U21.5`, l: "Менше", s: sel || team1 },
+          { v: `${p}TOT_O21.5`, l: "Більше", s: sel || team1 },
+        ],
+      },
+    ];
+  };
+  const phoneBody = (
+    <>
+      {phoneGroups().map((g) => (
+        <section key={g.t} className="mq4ad-mg">
+          <b>{g.t}</b>
+          <span className="mq4ad-mg-o">
+            {g.opts.map((o) => (
+              <button
+                key={o.v + o.s + o.l}
+                type="button"
+                aria-pressed={bt === o.v && sameName(sel, o.s)}
+                onClick={() => {
+                  setBt(o.v);
+                  setSel(o.s);
+                }}
+              >
+                <span>{o.l}</span>
+                <span>{o.o ? o2(o.o) : ""}</span>
+              </button>
+            ))}
+          </span>
+        </section>
+      ))}
+    </>
+  );
   const txt = bt ? pickText(bt, sel, format) : "";
   const foot = (
     <>
-      <span className="mq4ad-mpick">
-        <span>Прогноз</span>
-        <b>{txt || "Оберіть ринок"}</b>
-      </span>
+      {!phone && (
+        <span className="mq4ad-mpick">
+          <span>Прогноз</span>
+          <b>{txt || "Оберіть ринок"}</b>
+        </span>
+      )}
       <button type="button" className="mq4p-btn is-outline" onClick={onClose}>
         Скасувати
       </button>
@@ -794,7 +902,13 @@ export function MarketsDialog({
             Оберіть ринок для прогнозу
           </DialogDescription>
           {tabs}
-          {tab === "main" ? main : mapTab(tab)}
+          {phone ? phoneBody : tab === "main" ? main : mapTab(tab)}
+          {phone && (
+            <span className="mq4ad-mg-p">
+              <span>Прогноз</span>
+              <b>{txt || "Оберіть ринок"}</b>
+            </span>
+          )}
         </div>
         <div className={`mq4t-dlg-foot mq4ad-mfoot${phone ? " is-ph" : ""}`}>
           {foot}

@@ -274,12 +274,18 @@ export default function AddV4(p: AddV4Props) {
   };
   const market = marketOf(d.betType);
   const pickTeam = (team: string) => {
-    const bt = d.betType || "Match Winner";
+    const bt0 = d.betType || "Match Winner";
+    // a handicap belongs to its team: the other team gets the mirrored line
+    const hc = bt0.match(/^Handicap ([+-])(\d\.5)$/);
+    const other = d.selection && !sameTeam(d.selection, team);
+    const bt =
+      hc && other ? `Handicap ${hc[1] === "-" ? "+" : "-"}${hc[2]}` : bt0;
     const o = bt === "Match Winner" ? oddsFor(team) : 0;
     set({
       selection: team,
       betType: bt,
-      ...(o ? { odds: oddsStr(o) } : {}),
+      // odds typed for the other team don't fit this one
+      ...(o ? { odds: oddsStr(o) } : other ? { odds: "" } : {}),
       ...(!d.stake && lastAmt ? { stake: String(lastAmt) } : {}),
     });
   };
@@ -1132,8 +1138,8 @@ export default function AddV4(p: AddV4Props) {
             </span>
             <i>vs</i>
             <span>
-              <b>{d.team2}</b>
               <Logo name={d.team2} game={d.game} size={26} />
+              <b>{d.team2}</b>
             </span>
           </span>
           <span className="mq4ad-nm-when">
@@ -1146,12 +1152,15 @@ export default function AddV4(p: AddV4Props) {
                   onChange={(e) => set({ date: e.target.value })}
                   aria-label="Дата"
                 />
-                <input
-                  type="time"
-                  value={mtime}
-                  onChange={(e) => setMtime(e.target.value)}
-                  aria-label="Час"
-                />
+                <span className="mq4ad-time">
+                  <input
+                    type="time"
+                    value={mtime}
+                    onChange={(e) => setMtime(e.target.value)}
+                    aria-label="Час"
+                  />
+                  {!mtime && <em aria-hidden="true">--:--</em>}
+                </span>
               </>
             ) : (
               <b>
@@ -1241,11 +1250,14 @@ export default function AddV4(p: AddV4Props) {
             </label>
             <label>
               <span>Час · необов’язково</span>
-              <input
-                type="time"
-                value={mtime}
-                onChange={(e) => setMtime(e.target.value)}
-              />
+              <span className="mq4ad-time">
+                <input
+                  type="time"
+                  value={mtime}
+                  onChange={(e) => setMtime(e.target.value)}
+                />
+                {!mtime && <em aria-hidden="true">Напр. 19:00</em>}
+              </span>
             </label>
           </span>
           {d.team1 && d.team2 && sameTeam(d.team1, d.team2) && (
@@ -1661,6 +1673,66 @@ export default function AddV4(p: AddV4Props) {
       Більше за поточний банк — {moneyR(bank, C)}
     </span>
   );
+  /* «Оцінка»: ваша впевненість × коефіцієнт → шанс, EV і сума за Келлі */
+  const myP = confLvl ? parseNum(d.confidence) : 0;
+  const kellyR = Math.round(kelly);
+  const evBox = !express && (
+    <div className={`mq4ad-est${confLvl ? "" : " is-hint"}`}>
+      {confLvl ? (
+        <>
+          <span className="mq4ad-est-r">
+            <span>
+              <span>Шанс, що зайде</span>
+              <b>≈ {Math.round(myP)}%</b>
+            </span>
+            <span>
+              <span>Ринок</span>
+              <b>{breakeven ? `${Math.round(breakeven)}%` : "—"}</b>
+            </span>
+            <span className={ev != null ? (ev >= 0 ? "is-g" : "is-r") : ""}>
+              <span>EV</span>
+              <b>
+                {ev != null
+                  ? `${ev >= 0 ? "+" : "−"}${Math.abs(Math.round(ev * 100))}%`
+                  : "—"}
+              </b>
+            </span>
+          </span>
+          {odds > 1 &&
+            (kellyR > 0 ? (
+              <span className="mq4ad-est-k">
+                <span>
+                  Келлі ½ за вашою оцінкою: <b>{moneyR(kellyR, C)}</b>
+                </span>
+                {stake !== kellyR && (
+                  <button
+                    type="button"
+                    onClick={() => set({ stake: String(kellyR) })}
+                  >
+                    Поставити {moneyR(kellyR, C)}
+                  </button>
+                )}
+              </span>
+            ) : (
+              <span className="mq4ad-est-k is-r">
+                За вашою оцінкою ставка невигідна — EV від’ємний, Келлі радить
+                не ставити.
+              </span>
+            ))}
+        </>
+      ) : (
+        <>
+          <span>
+            Вкажіть впевненість — порахуємо шанс, що ставка зайде, EV і суму за
+            Келлі.
+          </span>
+          <button type="button" onClick={() => setPop("conf")}>
+            Вказати
+          </button>
+        </>
+      )}
+    </div>
+  );
   const resTiles = (
     <span className="mq4ad-res">
       <span>
@@ -1754,7 +1826,13 @@ export default function AddV4(p: AddV4Props) {
               // a goal with a stake of its own (ladder step, last stake on it)
               // fills the sum
               const st = id ? h.getLastStakeForGoal(id) : "";
-              set({ goalId: id, ...(st ? { stake: st } : {}) });
+              const g = goals.find((x) => x.id === id);
+              set({
+                goalId: id,
+                ...(st ? { stake: st } : {}),
+                // a dollar goal counts in dollars: the record follows it
+                ...(g?.currency ? { currency: g.currency } : {}),
+              });
               setPop(null);
             }}
           />
@@ -2765,6 +2843,7 @@ export default function AddV4(p: AddV4Props) {
       {overBankNote}
       {stakeChips}
       {resTiles}
+      {evBox}
     </section>
   );
   const secExtra = (
@@ -3076,6 +3155,7 @@ export default function AddV4(p: AddV4Props) {
                   </span>
                 </span>
               </span>
+              {evBox}
               <span className="mq4ad-psep" />
               {checks.length > 0 && (
                 <details className={`mq4ad-pchk is-${tone}`}>
