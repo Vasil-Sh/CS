@@ -4558,3 +4558,6 @@ button.mq4ad-bank:hover {
   padding: 0 14px;
   white-space: nowrap;
 }
+.mq4ad-lg {
+  position: relative;
+}

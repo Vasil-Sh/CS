@@ -1,11 +1,12 @@
 // «Матчі» v4 — рядок, логотип, деталі матчу (MtDark / MtMobile / MtMobileDetail).
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import type { Match } from "@/hooks/useMatches";
 import type { Bet } from "@/types/betting";
 import type { CS2Strategy } from "@/types/strategy";
 import { sourceForecast } from "@/components/matches/matchScheduleModel";
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
-import { deadLogos, isFillerLogo } from "@/lib/logoProxy";
+import { isFillerLogo } from "@/lib/logoProxy";
+import { LogoImg } from "@/components/ui/logo-img";
 import {
   countdown,
   dayShort,
@@ -30,32 +31,13 @@ export function Logo({
   size?: number;
 }) {
   useLogoVersion();
-  // the match's own logo first, then the admin/store one
-  const list = [src, knownLogo(name, game)]
-    .filter((u) => !isFillerLogo(u))
-    .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
-  // a failed address goes to deadLogos; the next one is tried at once
-  const [, redraw] = useState(0);
-  const cur = list[0];
   return (
     <span
       className="mq4mt-lg"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
       aria-hidden="true"
     >
-      {cur ? (
-        <img
-          key={cur}
-          src={cur}
-          alt=""
-          onError={() => {
-            deadLogos.add(cur);
-            redraw((n) => n + 1);
-          }}
-        />
-      ) : (
-        initials(name)
-      )}
+      <LogoImg urls={[src, knownLogo(name, game)]} fallback={initials(name)} />
     </span>
   );
 }
@@ -84,24 +66,9 @@ export function TourLogo({
   tour?: string;
 }) {
   const shared = useContext(TourLogos);
-  const [, redraw] = useState(0);
-  const ok = (u?: string | null) =>
-    !!u && !isFillerLogo(u) && !deadLogos.has(u);
   const fromTour = game && tour ? shared.get(tourKey(game, tour)) : null;
-  const url = ok(src) ? src : ok(fromTour) ? fromTour : null;
-  if (!url) return null;
   return (
-    <img
-      key={url}
-      className="mq4mt-tl-logo"
-      src={url}
-      alt=""
-      aria-hidden="true"
-      onError={() => {
-        deadLogos.add(url);
-        redraw((n) => n + 1);
-      }}
-    />
+    <LogoImg urls={[src, fromTour]} fallback={null} className="mq4mt-tl-logo" />
   );
 }
 

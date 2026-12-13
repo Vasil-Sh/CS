@@ -1,7 +1,7 @@
 // «Додати запис» v4: small presentational pieces.
-import { useState } from "react";
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
-import { deadLogos, isFillerLogo, proxyLogoUrl } from "@/lib/logoProxy";
+import { absoluteApiUrl, proxyLogoUrl } from "@/lib/logoProxy";
+import { LogoImg } from "@/components/ui/logo-img";
 import { initials, TONE_COLOR, type Check } from "./addV4Model";
 
 /** Team logo: the match's own, then the admin one, then initials. */
@@ -21,34 +21,16 @@ export function Logo({
   useLogoVersion();
   const own = src
     ? src.startsWith("/") || src.startsWith("data:")
-      ? src
+      ? absoluteApiUrl(src)
       : proxyLogoUrl(src, game || "CS2") || src
     : null;
-  const list = [own, knownLogo(name, game)]
-    .filter((u) => !isFillerLogo(u))
-    .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
-  // a failed address goes to deadLogos; the next one is tried at once
-  const [, redraw] = useState(0);
-  const cur = list[0];
   return (
     <span
       className={`mq4ad-lg${dark ? " is-dark" : ""}`}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
       aria-hidden="true"
     >
-      {cur ? (
-        <img
-          key={cur}
-          src={cur}
-          alt=""
-          onError={() => {
-            deadLogos.add(cur);
-            redraw((n) => n + 1);
-          }}
-        />
-      ) : (
-        initials(name)
-      )}
+      <LogoImg urls={[own, knownLogo(name, game)]} fallback={initials(name)} />
     </span>
   );
 }
