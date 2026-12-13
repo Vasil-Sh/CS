@@ -4,6 +4,7 @@ import type { Match } from "@/hooks/useMatches";
 import type { Bet } from "@/types/betting";
 import type { CS2Strategy } from "@/types/strategy";
 import { sourceForecast } from "@/components/matches/matchScheduleModel";
+import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
 import {
   countdown,
   dayShort,
@@ -19,22 +20,31 @@ import {
 export function Logo({
   src,
   name,
+  game,
   size = 24,
 }: {
   src?: string | null;
   name: string;
+  game?: string | null;
   size?: number;
 }) {
-  const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [src]);
+  useLogoVersion();
+  // the match's own logo first, then the admin/store one
+  const list = [src, knownLogo(name, game)].filter(
+    (u, i, a): u is string => !!u && a.indexOf(u) === i,
+  );
+  const sig = list.join("|");
+  const [bad, setBad] = useState(0);
+  useEffect(() => setBad(0), [sig]);
+  const cur = list[bad];
   return (
     <span
       className="mq4mt-lg"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
       aria-hidden="true"
     >
-      {src && !bad ? (
-        <img src={src} alt="" onError={() => setBad(true)} />
+      {cur ? (
+        <img src={cur} alt="" onError={() => setBad((n) => n + 1)} />
       ) : (
         initials(name)
       )}
@@ -120,16 +130,25 @@ export function MatchRow({
         <Logo
           src={i === 1 ? m.logoTeam1 : m.logoTeam2}
           name={name}
-          size={phone ? 20 : 24}
+          game={m.game}
+          size={phone ? 22 : 24}
         />
         <b className="mq4mt-tm-n">{name}</b>
         {!phone && pos ? <span className="mq4mt-rk">#{pos}</span> : null}
-        {mk && <MarkChip mk={mk} />}
+        {mk &&
+          (phone ? (
+            <i
+              className="mq4mt-mdot"
+              style={{ background: mk.color }}
+              title={mk.status}
+              aria-label={mk.status}
+            />
+          ) : (
+            <MarkChip mk={mk} />
+          ))}
         {live && (
-          <b
-            className={`mq4mt-sc${lead ? " is-g" : score != null && !lead ? " is-r" : ""}`}
-          >
-            {sc(score)}
+          <b className={`mq4mt-sc${lead ? " is-lead" : ""}`}>
+            {sc(score) || "0"}
           </b>
         )}
       </span>
@@ -230,14 +249,20 @@ export function MatchRow({
             {info.inExpress ? "✓" : ""}
           </button>
         )}
-        <button
-          type="button"
-          className="mq4mt-add"
-          aria-label={`Записати: ${m.team1} — ${m.team2}`}
-          onClick={onAdd}
-        >
-          +
-        </button>
+        {m.matchStatus !== "finished" ? (
+          <button
+            type="button"
+            className="mq4mt-add"
+            aria-label={`Записати: ${m.team1} — ${m.team2}`}
+            onClick={onAdd}
+          >
+            +
+          </button>
+        ) : (
+          <b className="mq4mt-fin">
+            {m.score1 ?? "–"}:{m.score2 ?? "–"}
+          </b>
+        )}
       </span>
     </div>
   );
@@ -364,6 +389,7 @@ export function MatchDetail({
       .split("")
       .map((c) => (/[WВ]/i.test(c) ? "В" : "П"));
   const live = m.matchStatus === "live";
+  const warn = checks.filter((c) => c.tone !== "ok").length;
   const head = (
     <span className="mq4mt-d-top">
       <span className="mq4a-mut">
@@ -378,7 +404,12 @@ export function MatchDetail({
     const f = form(i === 1 ? m.formLast1 : m.formLast2);
     return (
       <span className="mq4mt-d-tm">
-        <Logo src={i === 1 ? m.logoTeam1 : m.logoTeam2} name={name} size={46} />
+        <Logo
+          src={i === 1 ? m.logoTeam1 : m.logoTeam2}
+          name={name}
+          game={m.game}
+          size={46}
+        />
         <b>{name}</b>
         {pos ? <span className="mq4a-mut">HLTV #{pos}</span> : null}
         {f.length > 0 && (
@@ -422,6 +453,19 @@ export function MatchDetail({
           <b className="mq4mt-d-title">
             {m.team1} — {m.team2}
           </b>
+          <span className="mq4mt-d-links">
+            <button type="button" onClick={onPin}>
+              {pinned ? "★ Відкріпити" : "☆ Закріпити"}
+            </button>
+            <button type="button" onClick={onAi}>
+              AI-аналіз
+            </button>
+            {m.url && (
+              <a href={m.url} target="_blank" rel="noreferrer">
+                Джерело ↗
+              </a>
+            )}
+          </span>
         </span>
         <button
           type="button"
@@ -506,7 +550,9 @@ export function MatchDetail({
           <span className="mq4mt-d-list">
             {tg.slice(0, 4).map((p, i) => (
               <span key={i} className="mq4mt-d-li">
-                <Logo name={p.group} size={28} />
+                <span className="mq4mt-tgav" aria-hidden="true">
+                  {initials(p.group)}
+                </span>
                 <span>
                   <b>{p.pick || "Прогноз"}</b>
                   <span className="mq4a-mut">{p.group}</span>
@@ -545,10 +591,10 @@ export function MatchDetail({
           </span>
         </>
       )}
-      <span className="mq4mt-d-acts">
-        <button type="button" className="mq4p-btn is-green" onClick={onAdd}>
-          Додати запис
-        </button>
+      <span className="mq4a-mut mq4mt-d-foot">
+        Коефіцієнти й голоси — з відкритих джерел. MatchIQ не приймає ставки.
+      </span>
+      <span className="mq4mt-d-bar">
         <button
           type="button"
           className="mq4p-btn is-outline"
@@ -556,27 +602,13 @@ export function MatchDetail({
         >
           {inExpress ? "Прибрати з експресу" : "До експресу"}
         </button>
-      </span>
-      <span className="mq4mt-d-acts is-3">
-        <button type="button" className="mq4p-btn is-outline" onClick={onPin}>
-          {pinned ? "Відкріпити" : "Закріпити"}
+        <button
+          type="button"
+          className={`mq4p-btn ${warn ? "is-gold" : "is-green"}`}
+          onClick={onAdd}
+        >
+          {warn ? `Записати з позначкою · ${warn}` : "Додати запис"}
         </button>
-        <button type="button" className="mq4p-btn is-outline" onClick={onAi}>
-          AI-аналіз
-        </button>
-        {m.url && (
-          <a
-            className="mq4p-btn is-outline"
-            href={m.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Джерело ↗
-          </a>
-        )}
-      </span>
-      <span className="mq4a-mut mq4mt-d-foot">
-        Коефіцієнти й голоси — з відкритих джерел. MatchIQ не приймає ставки.
       </span>
     </div>
   );

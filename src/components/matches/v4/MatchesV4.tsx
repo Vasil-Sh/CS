@@ -39,6 +39,8 @@ import {
   type Mark,
 } from "./matchesV4Model";
 import { Logo, MatchDetail, MatchRow, checksFor } from "./MatchesV4Parts";
+import { MatchesResults } from "./MatchesResults";
+import { LogoVersion, useLogosFor } from "@/components/journal/v4/teamLogos";
 import "@/components/profile/v4/ProfileV4.css";
 import "@/components/telegram/v4/TelegramV4.css";
 import "@/components/analytics/v4/AnalyticsV4.css";
@@ -78,14 +80,12 @@ export default function MatchesV4({
   bets,
   username,
   ads,
-  onResults,
   onNote,
 }: {
   m: Model;
   bets: Bet[];
   username: string;
   ads: { top: ScheduleAdCampaign | null; bottom: ScheduleAdCampaign | null };
-  onResults: () => void;
   onNote: (match: Match, team?: string) => void;
 }) {
   const phone = useIsPhone();
@@ -101,6 +101,13 @@ export default function MatchesV4({
   const [exOpen, setExOpen] = useState(false);
   const [more, setMore] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
+  const [view, setView] = useState<"list" | "results">("list");
+  const logoV = useLogosFor(
+    m.matches.flatMap((x) => [
+      { name: x.team1, game: x.game },
+      { name: x.team2, game: x.game },
+    ]),
+  );
   const [tg, setTg] = useState<{ betData?: Record<string, unknown> }[]>([]);
   useEffect(() => {
     UserDataService.fetchTelegramBets?.()
@@ -416,10 +423,20 @@ export default function MatchesV4({
         <b className="mq4mt-clock">{clock(tsOf(nextMatch), now)}</b>
       </span>
       <span className="mq4mt-nextc-t">
-        <Logo src={nextMatch.logoTeam1} name={nextMatch.team1} size={26} />
+        <Logo
+          src={nextMatch.logoTeam1}
+          name={nextMatch.team1}
+          game={nextMatch.game}
+          size={26}
+        />
         <b>{shortName(nextMatch.team1)}</b>
         <span className="mq4a-mut">—</span>
-        <Logo src={nextMatch.logoTeam2} name={nextMatch.team2} size={26} />
+        <Logo
+          src={nextMatch.logoTeam2}
+          name={nextMatch.team2}
+          game={nextMatch.game}
+          size={26}
+        />
         <b>{shortName(nextMatch.team2)}</b>
       </span>
       <span className="mq4a-mut">
@@ -464,7 +481,7 @@ export default function MatchesV4({
               : "ваші команди, прогнози груп і записи — на одній шкалі часу"}
           </span>
         </span>
-        {!phone && (
+        {
           <span className="mq4mt-eve-leg">
             <span>
               <i className="is-b" /> прогноз Telegram
@@ -476,7 +493,7 @@ export default function MatchesV4({
               <i className="is-r" /> «не ставити»
             </span>
           </span>
-        )}
+        }
       </span>
       <div className="mq4mt-eve-row">
         <div className="mq4mt-tl-w">
@@ -764,8 +781,18 @@ export default function MatchesV4({
           {exList.map((x) => (
             <span key={x.id} className="mq4mt-exr">
               <span className="mq4mt-pair">
-                <Logo src={x.logoTeam1} name={x.team1} size={26} />
-                <Logo src={x.logoTeam2} name={x.team2} size={26} />
+                <Logo
+                  src={x.logoTeam1}
+                  name={x.team1}
+                  game={x.game}
+                  size={26}
+                />
+                <Logo
+                  src={x.logoTeam2}
+                  name={x.team2}
+                  game={x.game}
+                  size={26}
+                />
               </span>
               <span>
                 <b>
@@ -957,6 +984,24 @@ export default function MatchesV4({
         onChange={(e) => setQ(e.target.value)}
         aria-label="Пошук матчів"
       />
+      {q && (
+        <button
+          type="button"
+          className="mq4mt-sclear"
+          aria-label="Очистити пошук"
+          onClick={() => setQ("")}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M6 6l12 12M18 6 6 18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      )}
     </label>
   );
   const nF = filterCount(f);
@@ -977,171 +1022,234 @@ export default function MatchesV4({
     </span>
   );
 
+  const resultsView = (
+    <MatchesResults
+      bets={bets}
+      phone={phone}
+      onBack={() => setView("list")}
+      onAdd={(x) => m.handleAddToBets(x)}
+    />
+  );
+
   /* ── Phone ── */
+  if (phone && view === "results")
+    return (
+      <LogoVersion.Provider value={logoV}>
+        <div className="mq4p mq4m mq4t mq4mt">
+          {resultsView}
+          <p className="mq4t-foot">{FOOT}</p>
+        </div>
+      </LogoVersion.Provider>
+    );
+  if (view === "results")
+    return (
+      <LogoVersion.Provider value={logoV}>
+        <div className="mq4p mq4t mq4mt">
+          {resultsView}
+          <p className="mq4t-foot">{FOOT}</p>
+        </div>
+      </LogoVersion.Provider>
+    );
   if (phone)
     return (
-      <div className="mq4p mq4m mq4t mq4mt">
-        <header className="mq4mt-mtop">
-          <span>
-            <h1>Матчі</h1>
-            <p>CS2 і Dota 2 · {dayLabel(today).toLowerCase()}</p>
+      <LogoVersion.Provider value={logoV}>
+        <div className="mq4p mq4m mq4t mq4mt">
+          <header className="mq4mt-mtop">
+            <span>
+              <h1>Матчі</h1>
+              <p>CS2 і Dota 2 · {dayLabel(today).toLowerCase()}</p>
+            </span>
+            <button
+              type="button"
+              className="mq4mt-res"
+              onClick={() => setView("results")}
+            >
+              Результати
+            </button>
+          </header>
+          {eveningCard}
+          {tabs("mq4mt-mtabs")}
+          {days}
+          <span className="mq4mt-mtools">
+            {search}
+            <button
+              type="button"
+              className="mq4mt-fbtn"
+              onClick={() => setFOpen(true)}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M7 12h10M10 18h4" />
+              </svg>
+              Фільтри{nF > 0 && <i>{nF}</i>}
+            </button>
           </span>
-          <button type="button" className="mq4mt-res" onClick={onResults}>
-            Результати
-          </button>
-        </header>
-        {eveningCard}
-        {tabs("mq4mt-mtabs")}
-        {days}
-        <span className="mq4mt-mtools">
-          {search}
-          <button
-            type="button"
-            className="mq4mt-fbtn"
-            onClick={() => setFOpen(true)}
-          >
-            Фільтри{nF > 0 && <i>{nF}</i>}
-          </button>
-        </span>
-        <section className="mq4mt-board is-ph">
-          {updated}
-          {body}
-        </section>
-        <p className="mq4t-foot">{FOOT}</p>
-        {exBar}
-        {exSheet}
-        <Dialog open={fOpen} onOpenChange={(o) => !o && setFOpen(false)}>
-          <SwipeSheet
-            className="mq4p-dialog mq4t-dlg mq4a-dlg mq4mt-fs"
-            onClose={() => setFOpen(false)}
-          >
-            <div className="mq4t-dlg-body">
-              <div className="mq4t-dlg-head">
-                <span>
-                  <span className="mq4t-lab is-xs">Матчі</span>
-                  <DialogTitle>Фільтри</DialogTitle>
-                </span>
-                <DialogClose className="mq4p-round" aria-label="Закрити">
-                  ✕
-                </DialogClose>
+          <section className="mq4mt-board is-ph">
+            {updated}
+            {body}
+          </section>
+          <p className="mq4t-foot">{FOOT}</p>
+          {exBar}
+          {exSheet}
+          <Dialog open={fOpen} onOpenChange={(o) => !o && setFOpen(false)}>
+            <SwipeSheet
+              className="mq4p-dialog mq4t-dlg mq4a-dlg mq4mt-fs"
+              onClose={() => setFOpen(false)}
+            >
+              <div className="mq4t-dlg-body">
+                <div className="mq4t-dlg-head">
+                  <span>
+                    <span className="mq4t-lab is-xs">Матчі</span>
+                    <DialogTitle>Фільтри</DialogTitle>
+                  </span>
+                  <DialogClose className="mq4p-round" aria-label="Закрити">
+                    ✕
+                  </DialogClose>
+                </div>
+                <DialogDescription className="mq4t-sr">
+                  Фільтри розкладу
+                </DialogDescription>
+                {filterBody}
               </div>
+              <div className="mq4t-dlg-foot">
+                <button
+                  type="button"
+                  className="mq4p-btn is-outline"
+                  onClick={() => setF(NO_FILTERS)}
+                >
+                  Скинути
+                </button>
+                <button
+                  type="button"
+                  className="mq4p-btn is-green"
+                  onClick={() => setFOpen(false)}
+                >
+                  Показати {nShown} {matchesW(nShown)}
+                </button>
+              </div>
+            </SwipeSheet>
+          </Dialog>
+          <Dialog open={!!selMatch} onOpenChange={(o) => !o && setSel(null)}>
+            <SwipeSheet
+              className="mq4p-dialog mq4t-dlg mq4a-dlg mq4mt-ds"
+              onClose={() => setSel(null)}
+            >
+              <DialogTitle className="mq4t-sr">
+                {selMatch ? `${selMatch.team1} — ${selMatch.team2}` : "Матч"}
+              </DialogTitle>
               <DialogDescription className="mq4t-sr">
-                Фільтри розкладу
+                Деталі матчу
               </DialogDescription>
-              {filterBody}
-            </div>
-            <div className="mq4t-dlg-foot">
-              <button
-                type="button"
-                className="mq4p-btn is-outline"
-                onClick={() => setF(NO_FILTERS)}
-              >
-                Скинути
-              </button>
-              <button
-                type="button"
-                className="mq4p-btn is-green"
-                onClick={() => setFOpen(false)}
-              >
-                Показати {nShown} {matchesW(nShown)}
-              </button>
-            </div>
-          </SwipeSheet>
-        </Dialog>
-        <Dialog open={!!selMatch} onOpenChange={(o) => !o && setSel(null)}>
-          <SwipeSheet
-            className="mq4p-dialog mq4t-dlg mq4a-dlg mq4mt-ds"
-            onClose={() => setSel(null)}
-          >
-            <DialogTitle className="mq4t-sr">
-              {selMatch ? `${selMatch.team1} — ${selMatch.team2}` : "Матч"}
-            </DialogTitle>
-            <DialogDescription className="mq4t-sr">
-              Деталі матчу
-            </DialogDescription>
-            <div className="mq4t-dlg-body">{detail}</div>
-          </SwipeSheet>
-        </Dialog>
-      </div>
+              <div className="mq4t-dlg-body">{detail}</div>
+            </SwipeSheet>
+          </Dialog>
+        </div>
+      </LogoVersion.Provider>
     );
 
   /* ── Web ── */
   return (
-    <div className="mq4p mq4t mq4mt">
-      <div className="mq4t-head mq4mt-head">
-        <span>
-          <h1>Матчі</h1>
-          <span className="mq4t-cap">
-            Розклад CS2 і Dota 2 з вашими позначками з «Ризиків», прогнозами
-            Telegram і записами. Коефіцієнти й голоси — з відкритих джерел.
-          </span>
-        </span>
-        <button type="button" className="mq4mt-res" onClick={onResults}>
-          Результати
-        </button>
-      </div>
-      {eveningCard}
-      <section className="mq4mt-board" aria-label="Розклад">
-        {tabs("mq4t-notch mq4mt-notch")}
-        <div className="mq4mt-wtop">
+    <LogoVersion.Provider value={logoV}>
+      <div className="mq4p mq4t mq4mt">
+        <div className="mq4t-head mq4mt-head">
           <span>
-            <h2>Розклад</h2>
-            {updated}
-          </span>
-          {search}
-        </div>
-        <div className="mq4mt-bar">
-          {days}
-          <span className="mq4mt-bar-r">
-            <span className="mq4mt-gseg" role="group" aria-label="Гра">
-              {(
-                [
-                  ["all", "Усі ігри"],
-                  ["CS2", "CS2"],
-                  ["Dota2", "Dota 2"],
-                ] as const
-              ).map(([k, l]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={f.game === k}
-                  onClick={() => setF({ ...f, game: k })}
-                >
-                  {l}
-                </button>
-              ))}
+            <h1>Матчі</h1>
+            <span className="mq4t-cap">
+              Розклад CS2 і Dota 2 з вашими позначками з «Ризиків», прогнозами
+              Telegram і записами. Коефіцієнти й голоси — з відкритих джерел.
             </span>
-            <button
-              type="button"
-              className="mq4mt-fbtn"
-              aria-expanded={fOpen}
-              onClick={() => setFOpen(!fOpen)}
-            >
-              Фільтри{nF > 0 && <i>{nF}</i>}
-            </button>
           </span>
+          <button
+            type="button"
+            className="mq4mt-res"
+            onClick={() => setView("results")}
+          >
+            Результати
+          </button>
         </div>
-        {fOpen && (
-          <div className="mq4mt-fpan">
-            {filterBody}
-            <span className="mq4mt-fpan-f">
+        {eveningCard}
+        <section className="mq4mt-board" aria-label="Розклад">
+          {tabs("mq4t-notch mq4mt-notch")}
+          <div className="mq4mt-wtop">
+            <span>
+              <h2>Розклад</h2>
+              {updated}
+            </span>
+            {search}
+          </div>
+          <div className="mq4mt-bar">
+            {days}
+            <span className="mq4mt-bar-r">
+              <span className="mq4mt-gseg" role="group" aria-label="Гра">
+                {(
+                  [
+                    ["all", "Усі ігри"],
+                    ["CS2", "CS2"],
+                    ["Dota2", "Dota 2"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={f.game === k}
+                    onClick={() => setF({ ...f, game: k })}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </span>
               <button
                 type="button"
-                className="mq4a-lnk is-b"
-                onClick={() => setF(NO_FILTERS)}
+                className="mq4mt-fbtn"
+                aria-expanded={fOpen}
+                onClick={() => setFOpen(!fOpen)}
               >
-                Скинути
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M7 12h10M10 18h4" />
+                </svg>
+                Фільтри{nF > 0 && <i>{nF}</i>}
               </button>
             </span>
           </div>
-        )}
-        <div className={`mq4mt-split${selMatch ? " has-d" : ""}`}>
-          {body}
-          {selMatch && <aside className="mq4mt-side">{detail}</aside>}
-        </div>
-      </section>
-      <p className="mq4t-foot">{FOOT}</p>
-      {exBar}
-    </div>
+          {fOpen && (
+            <div className="mq4mt-fpan">
+              {filterBody}
+              <span className="mq4mt-fpan-f">
+                <button
+                  type="button"
+                  className="mq4a-lnk is-b"
+                  onClick={() => setF(NO_FILTERS)}
+                >
+                  Скинути
+                </button>
+              </span>
+            </div>
+          )}
+          <div className={`mq4mt-split${selMatch ? " has-d" : ""}`}>
+            {body}
+            {selMatch && <aside className="mq4mt-side">{detail}</aside>}
+          </div>
+        </section>
+        <p className="mq4t-foot">{FOOT}</p>
+        {exBar}
+      </div>
+    </LogoVersion.Provider>
   );
 }

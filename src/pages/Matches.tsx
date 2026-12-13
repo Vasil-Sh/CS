@@ -54,7 +54,6 @@ export default function Matches() {
           bets={bets}
           username={user?.username || ""}
           ads={banners}
-          onResults={() => m.setPastDaysModalOpen(true)}
           onNote={(match, team) => {
             setNoteTeam(team);
             m.handleAddToRisky(match);
