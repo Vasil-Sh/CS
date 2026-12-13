@@ -45,30 +45,28 @@ export function knownLogo(
   return e.u ? proxyLogoUrl(e.u, game) : null;
 }
 
-/** Resolve the logos of every team in the list once (cached for 3 days). */
-export function useTeamLogos(bets: Bet[]): number {
+type Want = { name: string; game?: string | null };
+/** Resolve the logos of these teams once (cached for 3 days). */
+export function useLogosFor(items: Want[]): number {
   const [version, setVersion] = useState(0);
+  const sig = items.map((i) => key(i.name, i.game)).join("|");
   useEffect(() => {
     const now = Date.now();
     const store = load();
     const want = new Map<string, { name: string; game: string }>();
-    bets.forEach((b) => {
-      if (isExpress(b)) return;
-      teamsOf(b).forEach((name) => {
-        if (!name) return;
-        const k = key(name, b.game);
-        const e = store[k];
-        if ((e && now - e.t < TTL) || inFlight.has(k) || want.has(k)) return;
-        want.set(k, { name: name.trim(), game: normalizeGameForLogo(b.game) });
-      });
+    items.forEach(({ name, game }) => {
+      if (!name) return;
+      const k = key(name, game);
+      const e = store[k];
+      if ((e && now - e.t < TTL) || inFlight.has(k) || want.has(k)) return;
+      want.set(k, { name: name.trim(), game: normalizeGameForLogo(game) });
     });
     if (!want.size) return;
-    const items = [...want.values()];
+    const list = [...want.values()];
     want.forEach((_, k) => inFlight.add(k));
-    // one request per game, so a name in both games keeps its own logo
     Promise.all(
       (["cs2", "dota2"] as const).map((g) => {
-        const part = items.filter((i) => i.game === g);
+        const part = list.filter((i) => i.game === g);
         return part.length
           ? googleSheetsRiskyTeamsService
               .resolveLogos(part)
@@ -94,8 +92,19 @@ export function useTeamLogos(bets: Bet[]): number {
       })
       .catch(() => {})
       .finally(() => want.forEach((_, k) => inFlight.delete(k)));
-  }, [bets]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
   return version;
+}
+
+/** Resolve the logos of every team in the records (cached for 3 days). */
+export function useTeamLogos(bets: Bet[]): number {
+  const items: Want[] = [];
+  bets.forEach((b) => {
+    if (isExpress(b)) return;
+    teamsOf(b).forEach((name) => name && items.push({ name, game: b.game }));
+  });
+  return useLogosFor(items);
 }
 
 /** Bumps when logos arrive, so rows re-render with them. */
