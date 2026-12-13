@@ -865,6 +865,51 @@ export function useBettingForm({
     toast.success(`Подія ${expressEvents.length + 1} додана до експресу`);
   };
 
+  /** v4 form: a match picked from the list (or typed by hand). */
+  const applyMatch = (p: MatchPrefillData) => {
+    prefillLogosRef.current = {
+      logoTeam1: p.logoTeam1,
+      logoTeam2: p.logoTeam2,
+      tournamentLogo: p.tournamentLogo,
+    };
+    prefillTimeRef.current = p.time;
+    const fm: Record<string, string> = {
+      Bo1: "BO1",
+      Bo2: "BO2",
+      Bo3: "BO3",
+      Bo5: "BO5",
+    };
+    setFormData((prev) => ({
+      ...prev,
+      team1: p.team1 || "",
+      team2: p.team2 || "",
+      tournament: p.tournament || "",
+      format: fm[p.format] || p.format || prev.format,
+      date: p.date ? p.date.split("T")[0] : prev.date,
+      matchUrl: p.matchUrl || "",
+      odds: p.odds || "",
+      game: p.game || prev.game,
+      selection: "",
+      betType: "",
+    }));
+  };
+  /** v4 form: an express event picked straight from the match list. */
+  const pushExpressEvent = (ev: ExpressEvent) => {
+    if (expressEvents.length >= 10) {
+      toast.error("Максимум 10 подій в експресі", {
+        description: "Приберіть одну з подій, щоб додати нову.",
+      });
+      return false;
+    }
+    setExpressEvents((prev) => [...prev, ev]);
+    return true;
+  };
+  /** v4 form: the strategy this record is checked against (not the primary one). */
+  const chooseStrategy = (name: string) => {
+    const s = strategiesRef.current.find((x) => x.name === name) || null;
+    setPrimaryStrategy(s);
+    setFormData((prev) => ({ ...prev, strategy: s?.name || "" }));
+  };
   const removeExpressEvent = (index: number) => {
     setExpressEvents(expressEvents.filter((_, i) => i !== index));
     toast.success("Подію видалено з експресу");
@@ -1419,5 +1464,9 @@ export function useBettingForm({
     setTiltOverride,
     setShowViolationDialog,
     parseMatchFromUrl,
+    applyMatch,
+    pushExpressEvent,
+    chooseStrategy,
+    strategies: strategiesRef.current,
   };
 }
