@@ -1,0 +1,583 @@
+// «Матчі» v4 — рядок, логотип, деталі матчу (MtDark / MtMobile / MtMobileDetail).
+import { useEffect, useState } from "react";
+import type { Match } from "@/hooks/useMatches";
+import type { Bet } from "@/types/betting";
+import type { CS2Strategy } from "@/types/strategy";
+import { sourceForecast } from "@/components/matches/matchScheduleModel";
+import {
+  countdown,
+  dayShort,
+  hhmm,
+  initials,
+  o2,
+  oddsMove,
+  tsOf,
+  type Mark,
+  type TgPick,
+} from "./matchesV4Model";
+
+export function Logo({
+  src,
+  name,
+  size = 24,
+}: {
+  src?: string | null;
+  name: string;
+  size?: number;
+}) {
+  const [bad, setBad] = useState(false);
+  useEffect(() => setBad(false), [src]);
+  return (
+    <span
+      className="mq4mt-lg"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
+      aria-hidden="true"
+    >
+      {src && !bad ? (
+        <img src={src} alt="" onError={() => setBad(true)} />
+      ) : (
+        initials(name)
+      )}
+    </span>
+  );
+}
+
+export const Arrow = ({ d }: { d: number }) =>
+  d === 0 ? null : (
+    <i className={`mq4mt-ar ${d > 0 ? "is-up" : "is-dn"}`} aria-hidden="true">
+      {d > 0 ? "↑" : "↓"}
+    </i>
+  );
+
+export function MarkChip({ mk }: { mk: Mark }) {
+  return (
+    <span
+      className="mq4mt-mk"
+      style={{
+        background: `${mk.color}24`,
+        color:
+          mk.level === "good"
+            ? "#0a8a3d"
+            : mk.level === "remind"
+              ? "#5a606d"
+              : mk.color === "#f3d58a"
+                ? "#8a6510"
+                : mk.color,
+      }}
+      title={mk.notes || mk.status}
+    >
+      <i style={{ background: mk.color }} />
+      {mk.status}
+    </span>
+  );
+}
+
+export interface RowInfo {
+  marks: [Mark | null, Mark | null];
+  rec: boolean;
+  tg: number;
+  next: boolean;
+  pinned: boolean;
+  inExpress: boolean;
+}
+
+/** One match in the schedule. */
+export function MatchRow({
+  m,
+  info,
+  phone,
+  selected,
+  onOpen,
+  onAdd,
+  onNote,
+  onExpress,
+}: {
+  m: Match;
+  info: RowInfo;
+  phone?: boolean;
+  selected?: boolean;
+  onOpen: () => void;
+  onAdd: () => void;
+  onNote: () => void;
+  onExpress: () => void;
+}) {
+  const live = m.matchStatus === "live";
+  const t = tsOf(m);
+  const [a1, a2] = oddsMove(m);
+  const fc = sourceForecast(m);
+  const hasOdds = m.odds.team1 > 1 && m.odds.team2 > 1;
+  const sc = (v?: number | null) => (v == null ? "" : String(v));
+  const lead1 = (m.score1 ?? 0) > (m.score2 ?? 0);
+  const lead2 = (m.score2 ?? 0) > (m.score1 ?? 0);
+  const team = (i: 1 | 2) => {
+    const name = i === 1 ? m.team1 : m.team2;
+    const pos = i === 1 ? m.positionTeam1 : m.positionTeam2;
+    const mk = info.marks[i - 1];
+    const score = i === 1 ? m.score1 : m.score2;
+    const lead = i === 1 ? lead1 : lead2;
+    return (
+      <span className="mq4mt-tm">
+        <Logo
+          src={i === 1 ? m.logoTeam1 : m.logoTeam2}
+          name={name}
+          size={phone ? 20 : 24}
+        />
+        <b className="mq4mt-tm-n">{name}</b>
+        {!phone && pos ? <span className="mq4mt-rk">#{pos}</span> : null}
+        {mk && <MarkChip mk={mk} />}
+        {live && (
+          <b
+            className={`mq4mt-sc${lead ? " is-g" : score != null && !lead ? " is-r" : ""}`}
+          >
+            {sc(score)}
+          </b>
+        )}
+      </span>
+    );
+  };
+  const odd = (i: 1 | 2) => {
+    const v = i === 1 ? m.odds.team1 : m.odds.team2;
+    const d = i === 1 ? a1 : a2;
+    const p = fc ? (i === 1 ? fc.first : fc.second) : null;
+    return (
+      <span className="mq4mt-od">
+        <b>
+          {o2(v)}
+          <Arrow d={d} />
+        </b>
+        {!phone && p != null && (
+          <em className={p >= 50 ? "is-b" : "is-o"}>{Math.round(p)}%</em>
+        )}
+      </span>
+    );
+  };
+  return (
+    <div
+      className={`mq4mt-r${selected ? " is-sel" : ""}${live ? " is-live" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      aria-label={`${m.team1} проти ${m.team2}, ${live ? "наживо" : hhmm(t)}`}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+    >
+      <span className="mq4mt-r-t">
+        {live ? <span className="mq4mt-live">LIVE</span> : <b>{hhmm(t)}</b>}
+        {phone && info.next && !live && (
+          <span className="mq4mt-next">ДАЛІ</span>
+        )}
+        <span className="mq4mt-fmt">{m.matchType.toUpperCase()}</span>
+      </span>
+      {!phone && <span className="mq4mt-r-dv" />}
+      <span className="mq4mt-r-m">
+        <span className="mq4mt-r-c">
+          {info.pinned && <span className="mq4mt-star">★</span>}
+          <span className={`mq4mt-gb${m.game === "Dota2" ? " is-d" : ""}`}>
+            {m.game === "Dota2" ? "Dota 2" : "CS2"}
+          </span>
+          <span className="mq4mt-tour">{m.context || "Турнір"}</span>
+        </span>
+        {team(1)}
+        {team(2)}
+      </span>
+      {!phone && (
+        <span className="mq4mt-r-f">
+          {info.next && !live && (
+            <span className="mq4mt-flag is-next">ДАЛІ · {countdown(t)}</span>
+          )}
+          {info.rec && <span className="mq4mt-flag is-rec">Є запис</span>}
+          {info.tg > 0 && (
+            <span className="mq4mt-flag is-tg">TG · {info.tg}</span>
+          )}
+        </span>
+      )}
+      {hasOdds ? (
+        <span className={`mq4mt-odds${phone ? " is-ph" : ""}`}>
+          {odd(1)}
+          {odd(2)}
+          {!phone && fc && (
+            <span className="mq4mt-vb" aria-hidden="true">
+              <i style={{ width: `${fc.firstWidth}%` }} />
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="mq4mt-odds is-none">
+          <span className="mq4a-mut">немає коеф.</span>
+        </span>
+      )}
+      <span className="mq4mt-r-a" onClick={(e) => e.stopPropagation()}>
+        {!phone && (
+          <button type="button" className="mq4mt-note" onClick={onNote}>
+            Нотатка
+          </button>
+        )}
+        {!phone && (
+          <button
+            type="button"
+            className={`mq4mt-ex${info.inExpress ? " is-on" : ""}`}
+            aria-pressed={info.inExpress}
+            aria-label={
+              info.inExpress ? "Прибрати з експресу" : "Додати до експресу"
+            }
+            onClick={onExpress}
+          >
+            {info.inExpress ? "✓" : ""}
+          </button>
+        )}
+        <button
+          type="button"
+          className="mq4mt-add"
+          aria-label={`Записати: ${m.team1} — ${m.team2}`}
+          onClick={onAdd}
+        >
+          +
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/* ── Деталі матчу ── */
+export interface Check {
+  tone: "ok" | "warn" | "bad";
+  title: string;
+  text: string;
+}
+export function checksFor(
+  m: Match,
+  pick: 1 | 2,
+  marks: [Mark | null, Mark | null],
+  strategy: CS2Strategy | null,
+): Check[] {
+  const out: Check[] = [];
+  const odds = pick === 1 ? m.odds.team1 : m.odds.team2;
+  if (strategy) {
+    const fm = strategy.matchFormatRules;
+    const formats = fm?.enabled ? fm.allowedFormats : strategy.allowedFormats;
+    if (formats?.length) {
+      const ok = formats.some(
+        (f) => f.toLowerCase() === m.matchType.toLowerCase(),
+      );
+      out.push({
+        tone: ok ? "ok" : "bad",
+        title: `Формат ${m.matchType}`,
+        text: ok
+          ? "дозволений стратегією"
+          : `стратегія дозволяє ${formats.join(", ")}`,
+      });
+    }
+    const c = strategy.oddsControl;
+    const min = c?.enabled ? c.minOdds : strategy.minOdds;
+    const max = c?.enabled ? c.maxOdds : strategy.maxOdds;
+    if ((min || max) && odds > 1) {
+      const lo = min ?? 1;
+      const hi = max ?? Infinity;
+      const ok = odds >= lo && odds <= hi;
+      out.push({
+        tone: ok ? "ok" : "warn",
+        title: `Коефіцієнт ${o2(odds)}`,
+        text: ok
+          ? `у межах ${o2(lo)}–${hi === Infinity ? "∞" : o2(hi)}`
+          : odds < lo
+            ? `нижче мінімуму ${o2(lo)} — запис поза стратегією`
+            : `вище максимуму ${o2(hi)} — запис поза стратегією`,
+      });
+    }
+  }
+  marks.forEach((mk, i) => {
+    if (!mk) return;
+    const on = i + 1 === pick;
+    out.push({
+      tone:
+        mk.level === "good"
+          ? "ok"
+          : mk.level === "block"
+            ? "bad"
+            : mk.level === "warn"
+              ? "warn"
+              : "warn",
+      title: `${mk.team} — «${mk.status}»`,
+      text:
+        mk.notes ||
+        (mk.level === "block"
+          ? on
+            ? "ставка на цю команду проти вашого правила"
+            : "ставка проти цієї команди"
+          : mk.level === "good"
+            ? "позитивна позначка"
+            : "зверніть увагу перед записом"),
+    });
+  });
+  return out;
+}
+
+export function MatchDetail({
+  m,
+  marks,
+  checks,
+  pick,
+  setPick,
+  tg,
+  history,
+  strategyName,
+  pinned,
+  inExpress,
+  phone,
+  onClose,
+  onAdd,
+  onExpress,
+  onPin,
+  onAi,
+  onNote,
+}: {
+  m: Match;
+  marks: [Mark | null, Mark | null];
+  checks: Check[];
+  pick: 1 | 2;
+  setPick: (p: 1 | 2) => void;
+  tg: TgPick[];
+  history: Bet[];
+  strategyName: string;
+  pinned: boolean;
+  inExpress: boolean;
+  phone?: boolean;
+  onClose: () => void;
+  onAdd: () => void;
+  onExpress: () => void;
+  onPin: () => void;
+  onAi: () => void;
+  onNote: () => void;
+}) {
+  const t = tsOf(m);
+  const fc = sourceForecast(m);
+  const [a1, a2, snap] = oddsMove(m);
+  const form = (s: string) =>
+    (s || "")
+      .replace(/[^WLВП]/gi, "")
+      .slice(-5)
+      .split("")
+      .map((c) => (/[WВ]/i.test(c) ? "В" : "П"));
+  const live = m.matchStatus === "live";
+  const head = (
+    <span className="mq4mt-d-top">
+      <span className="mq4a-mut">
+        {m.game === "Dota2" ? "Dota 2" : "CS2"} · {m.context || "Турнір"} ·{" "}
+        {m.matchType} · {live ? "наживо" : `${dayShort(t)} ${hhmm(t)}`}
+      </span>
+    </span>
+  );
+  const sideCard = (i: 1 | 2) => {
+    const name = i === 1 ? m.team1 : m.team2;
+    const pos = i === 1 ? m.positionTeam1 : m.positionTeam2;
+    const f = form(i === 1 ? m.formLast1 : m.formLast2);
+    return (
+      <span className="mq4mt-d-tm">
+        <Logo src={i === 1 ? m.logoTeam1 : m.logoTeam2} name={name} size={46} />
+        <b>{name}</b>
+        {pos ? <span className="mq4a-mut">HLTV #{pos}</span> : null}
+        {f.length > 0 && (
+          <span className="mq4mt-form">
+            {f.map((c, k) => (
+              <i key={k} className={c === "В" ? "is-w" : "is-l"}>
+                {c}
+              </i>
+            ))}
+          </span>
+        )}
+        {marks[i - 1] && <MarkChip mk={marks[i - 1]!} />}
+      </span>
+    );
+  };
+  const opt = (i: 1 | 2) => {
+    const v = i === 1 ? m.odds.team1 : m.odds.team2;
+    const d = i === 1 ? a1 : a2;
+    return (
+      <button
+        type="button"
+        className="mq4mt-d-opt"
+        aria-pressed={pick === i}
+        onClick={() => setPick(i)}
+      >
+        <span>
+          П{i} · {i === 1 ? m.team1 : m.team2}
+        </span>
+        <b>
+          {o2(v)}
+          <Arrow d={d} />
+        </b>
+      </button>
+    );
+  };
+  return (
+    <div className={`mq4mt-d${phone ? " is-ph" : ""}`}>
+      <span className="mq4mt-d-h">
+        <span>
+          {head}
+          <b className="mq4mt-d-title">
+            {m.team1} — {m.team2}
+          </b>
+        </span>
+        <button
+          type="button"
+          className="mq4p-round"
+          aria-label="Закрити"
+          onClick={onClose}
+        >
+          ✕
+        </button>
+      </span>
+      <div className="mq4mt-d-tms">
+        {sideCard(1)}
+        <span className="mq4mt-d-vs">
+          {live ? (
+            <b>
+              {m.score1 ?? 0}:{m.score2 ?? 0}
+            </b>
+          ) : (
+            "vs"
+          )}
+        </span>
+        {sideCard(2)}
+      </div>
+      {fc && (
+        <span className="mq4mt-d-votes">
+          <b className="is-b">{Math.round(fc.first)}%</b>
+          <span className="mq4mt-d-vb">
+            <i style={{ width: `${fc.firstWidth}%` }} />
+          </span>
+          <b className="is-o">{Math.round(fc.second)}%</b>
+          <span className="mq4a-mut">голоси HLTV</span>
+        </span>
+      )}
+      {m.odds.team1 > 1 && m.odds.team2 > 1 && (
+        <>
+          <span className="mq4mt-d-lab">Що ставите</span>
+          <span className="mq4mt-d-opts">
+            {opt(1)}
+            {opt(2)}
+          </span>
+          {snap && (snap.a0 !== m.odds.team1 || snap.b0 !== m.odds.team2) && (
+            <span className="mq4mt-d-move">
+              <span className="mq4a-mut">Рух коефіцієнта</span>
+              <b>
+                П1 {o2(snap.a0)} → {o2(m.odds.team1)} · П2 {o2(snap.b0)} →{" "}
+                {o2(m.odds.team2)}
+              </b>
+            </span>
+          )}
+        </>
+      )}
+      <span className="mq4mt-d-lab">
+        Позначки й перевірка
+        {strategyName && <span className="mq4a-mut">{strategyName}</span>}
+      </span>
+      {checks.length ? (
+        <span className="mq4mt-d-checks">
+          {checks.map((c, i) => (
+            <span key={i} className={`mq4mt-ck is-${c.tone}`}>
+              <i aria-hidden="true">
+                {c.tone === "ok" ? "✓" : c.tone === "bad" ? "✕" : "!"}
+              </i>
+              <span>
+                <b>{c.title}</b>
+                <span>{c.text}</span>
+              </span>
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span className="mq4a-mut">
+          Позначок немає. Основна стратегія не задана або не має правил для
+          цього матчу.
+        </span>
+      )}
+      <button type="button" className="mq4mt-d-note" onClick={onNote}>
+        Змінити статус або нотатку
+      </button>
+      {tg.length > 0 && (
+        <>
+          <span className="mq4mt-d-lab">Прогнози з Telegram</span>
+          <span className="mq4mt-d-list">
+            {tg.slice(0, 4).map((p, i) => (
+              <span key={i} className="mq4mt-d-li">
+                <Logo name={p.group} size={28} />
+                <span>
+                  <b>{p.pick || "Прогноз"}</b>
+                  <span className="mq4a-mut">{p.group}</span>
+                </span>
+                {p.odds && <b>{o2(p.odds)}</b>}
+              </span>
+            ))}
+          </span>
+        </>
+      )}
+      {history.length > 0 && (
+        <>
+          <span className="mq4mt-d-lab">Ваша історія з цими командами</span>
+          <span className="mq4mt-d-list">
+            {history.slice(0, 4).map((b, i) => (
+              <span key={i} className="mq4mt-d-hi">
+                <span className="mq4a-mut">
+                  {dayShort(new Date(b.date).getTime())}
+                </span>
+                <span>{b.betType || b.match}</span>
+                <b
+                  className={
+                    b.result === "Win"
+                      ? "is-g"
+                      : b.result === "Loss"
+                        ? "is-r"
+                        : "is-y"
+                  }
+                >
+                  {b.result === "Pending"
+                    ? "очікує"
+                    : `${(b.profit ?? 0) > 0 ? "+" : ""}${Math.round(Number(b.profit) || 0)} ${b.currency === "USD" ? "$" : "₴"}`}
+                </b>
+              </span>
+            ))}
+          </span>
+        </>
+      )}
+      <span className="mq4mt-d-acts">
+        <button type="button" className="mq4p-btn is-green" onClick={onAdd}>
+          Додати запис
+        </button>
+        <button
+          type="button"
+          className="mq4p-btn is-outline"
+          onClick={onExpress}
+        >
+          {inExpress ? "Прибрати з експресу" : "До експресу"}
+        </button>
+      </span>
+      <span className="mq4mt-d-acts is-3">
+        <button type="button" className="mq4p-btn is-outline" onClick={onPin}>
+          {pinned ? "Відкріпити" : "Закріпити"}
+        </button>
+        <button type="button" className="mq4p-btn is-outline" onClick={onAi}>
+          AI-аналіз
+        </button>
+        {m.url && (
+          <a
+            className="mq4p-btn is-outline"
+            href={m.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Джерело ↗
+          </a>
+        )}
+      </span>
+      <span className="mq4a-mut mq4mt-d-foot">
+        Коефіцієнти й голоси — з відкритих джерел. MatchIQ не приймає ставки.
+      </span>
+    </div>
+  );
+}
