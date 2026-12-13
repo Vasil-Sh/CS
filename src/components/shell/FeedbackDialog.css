@@ -390,6 +390,13 @@
     border-radius: 28px 28px 0 0 !important;
     border-bottom: 0 !important;
     animation: mqfbUp 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
+    /* iOS keyboard is see-through: the sheet's colour carries on under it */
+    box-shadow:
+      0 160px 0 0 #1c212d,
+      0 320px 0 0 #1c212d,
+      0 480px 0 0 #1c212d,
+      0 40px 90px #0009,
+      inset 0 1px 0 #ffffff12 !important;
   }
   .mqfb[data-state="closed"] {
     animation: mqfbDown 0.22s cubic-bezier(0.4, 0, 1, 1) both !important;

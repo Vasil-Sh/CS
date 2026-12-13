@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/dialog";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { Bet } from "@/types/betting";
-import { curOf, isExpress, teamsOf } from "./journalV4Model";
+import { curOf, isExpress, keyOf, teamsOf } from "./journalV4Model";
+import { useLogoVersion } from "./teamLogos";
 import { drawShare, toPng, type ShareKind } from "./shareCanvas";
 
 type Style = "ticket" | "row";
@@ -59,20 +60,31 @@ export function JournalShareDialog({
   useEffect(() => {
     setWidth(startWidth(kind));
   }, [kind]);
-  // the image: preview and export are the same PNG
+  // the image: preview and export are the same PNG. The shown URL is only
+  // revoked once a newer image has replaced it (Safari re-reads <img> blobs).
+  const bRef = useRef(b);
+  bRef.current = b;
+  const shownUrl = useRef("");
+  const sig = b
+    ? `${keyOf(b)}|${b.result}|${b.profit}|${b.amount}|${b.odds}|${b.logoTeam1}|${b.logoTeam2}`
+    : "";
+  const logoV = useLogoVersion();
   useEffect(() => {
-    if (!b) return;
+    const cur = bRef.current;
+    if (!cur) return;
     let alive = true;
-    let url = "";
-    blobRef.current = null;
+    blobRef.current = null; // copy/save draw afresh until the new PNG is ready
     (async () => {
       try {
-        const canvas = await drawShare(b, kind, amounts, scale);
+        const canvas = await drawShare(cur, kind, amounts, scale);
         const blob = await toPng(canvas);
         if (!alive) return;
         blobRef.current = blob;
-        url = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
+        const prev = shownUrl.current;
+        shownUrl.current = url;
         setPng({ url, w: canvas.width, h: canvas.height });
+        if (prev) window.setTimeout(() => URL.revokeObjectURL(prev), 4000);
       } catch (e) {
         if (import.meta.env.DEV) console.warn("[share draw]", e);
         if (alive) setErr("Не вдалося підготувати зображення.");
@@ -80,9 +92,26 @@ export function JournalShareDialog({
     })();
     return () => {
       alive = false;
-      if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     };
-  }, [b, kind, amounts, scale]);
+  }, [sig, kind, amounts, scale, logoV]);
+  useEffect(
+    () => () => {
+      const u = shownUrl.current;
+      if (u) window.setTimeout(() => URL.revokeObjectURL(u), 4000);
+      shownUrl.current = "";
+    },
+    [],
+  );
+  // a blob that the browser won't show: fall back to a data: URL
+  const onImgError = () => {
+    const blob = blobRef.current;
+    if (!blob || !png || png.url.startsWith("data:")) return;
+    const fr = new FileReader();
+    fr.onload = () =>
+      typeof fr.result === "string" &&
+      setPng((p) => (p ? { ...p, url: fr.result as string } : p));
+    fr.readAsDataURL(blob);
+  };
 
   if (!b)
     return (
@@ -224,7 +253,12 @@ export function JournalShareDialog({
                   aria-label="Відкрити зображення на весь екран"
                   onClick={() => setFull(true)}
                 >
-                  <img src={png.url} alt="Прев’ю квитка" draggable={false} />
+                  <img
+                    src={png.url}
+                    alt="Прев’ю квитка"
+                    draggable={false}
+                    onError={onImgError}
+                  />
                   <span className="mq4j-sh-zoom" aria-hidden="true">
                     <svg
                       width="14"
@@ -360,7 +394,9 @@ export function JournalShareDialog({
             <DialogPrimitive.Title className="mq4t-sr">
               Зображення запису
             </DialogPrimitive.Title>
-            {png && <img src={png.url} alt="Квиток MatchIQ" />}
+            {png && (
+              <img src={png.url} alt="Квиток MatchIQ" onError={onImgError} />
+            )}
             <DialogPrimitive.Description className="mq4j-fs-hint">
               {phone || isIOS()
                 ? "Натисніть і утримуйте зображення — «Зберегти в Фото» або «Скопіювати»"

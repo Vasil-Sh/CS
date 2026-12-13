@@ -17,6 +17,8 @@ import {
   tsOf,
   whenOf,
 } from "./journalV4Model";
+import { knownLogo } from "./teamLogos";
+import { proxyLogoUrl } from "@/lib/logoProxy";
 
 export type ShareKind = "horizontal" | "square" | "row";
 const F = "Manrope, -apple-system, 'Segoe UI', Arial, sans-serif";
@@ -198,6 +200,14 @@ function loadImg(src?: string | null): Promise<HTMLImageElement | null> {
     };
     img.src = src;
   });
+}
+/** The first of the URLs that loads. */
+async function firstImg(list: (string | null | undefined)[]) {
+  for (const u of list) {
+    const img = await loadImg(u);
+    if (img) return img;
+  }
+  return null;
 }
 function avatar(
   ctx: CanvasRenderingContext2D,
@@ -581,7 +591,10 @@ export async function drawShare(
   const ex = isExpress(b);
   const [img1, img2] = ex
     ? [null, null]
-    : await Promise.all([loadImg(b.logoTeam1), loadImg(b.logoTeam2)]);
+    : await Promise.all([
+        firstImg([knownLogo(t1, b.game), proxyLogoUrl(b.logoTeam1, b.game)]),
+        firstImg([knownLogo(t2, b.game), proxyLogoUrl(b.logoTeam2, b.game)]),
+      ]);
   const p: Prepared = {
     b,
     st: TONE[b.result] || TONE.Pending,

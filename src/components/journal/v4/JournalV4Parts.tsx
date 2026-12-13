@@ -42,6 +42,8 @@ import {
   tsOf,
   whenOf,
 } from "./journalV4Model";
+import { knownLogo, useLogoVersion } from "./teamLogos";
+import { proxyLogoUrl } from "@/lib/logoProxy";
 
 const X = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -65,14 +67,44 @@ const initials = (s: string) =>
     .slice(0, 2)
     .toUpperCase() || "?";
 
-function Logo({ src, name }: { src?: string | null; name: string }) {
-  const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [src]);
-  return src && !bad ? (
-    <img className="mq4j-logo" src={src} alt="" onError={() => setBad(true)} />
+function Logo({
+  own,
+  name,
+  game,
+}: {
+  own?: string | null;
+  name: string;
+  game?: string | null;
+}) {
+  useLogoVersion();
+  const list = [knownLogo(name, game), proxyLogoUrl(own, game)].filter(
+    (u, i, a): u is string => !!u && a.indexOf(u) === i,
+  );
+  const sig = list.join("|");
+  const [bad, setBad] = useState(0);
+  useEffect(() => setBad(0), [sig]);
+  const src = list[bad];
+  return src ? (
+    <img
+      className="mq4j-logo"
+      src={src}
+      alt=""
+      onError={() => setBad((n) => n + 1)}
+    />
   ) : (
     <span className="mq4j-logo is-txt" aria-hidden="true">
       {initials(name)}
+    </span>
+  );
+}
+
+/** One team's logo (the side the record is on, in «Стислий список»). */
+export function TeamLogo({ b, name }: { b: Bet; name: string }) {
+  const [a] = teamsOf(b);
+  const own = name === a ? b.logoTeam1 : b.logoTeam2;
+  return (
+    <span className="mq4j-logos is-one" aria-hidden="true">
+      <Logo own={own} name={name} game={b.game} />
     </span>
   );
 }
@@ -92,8 +124,8 @@ export function Logos({ b, big }: { b: Bet; big?: boolean }) {
   const [a, c] = teamsOf(b);
   return (
     <span className={`mq4j-logos${big ? " is-big" : ""}`} aria-hidden="true">
-      <Logo src={b.logoTeam1} name={a} />
-      <Logo src={b.logoTeam2} name={c} />
+      <Logo own={b.logoTeam1} name={a} game={b.game} />
+      <Logo own={b.logoTeam2} name={c} game={b.game} />
     </span>
   );
 }
@@ -654,7 +686,9 @@ export function JournalDetailSheet(
             )}
           </div>
         </div>
-        <div className="mq4t-dlg-foot mq4j-s-foot">
+        <div
+          className={`mq4t-dlg-foot mq4j-s-foot${b.result === "Pending" ? " is-pend" : ""}`}
+        >
           {b.result === "Pending" ? (
             <>
               <button
@@ -678,6 +712,26 @@ export function JournalDetailSheet(
                 }}
               >
                 Програш
+              </button>
+              <button
+                type="button"
+                className="mq4j-shr"
+                aria-label="Поділитися"
+                onClick={() => p.onShare(b)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+                </svg>
               </button>
             </>
           ) : (

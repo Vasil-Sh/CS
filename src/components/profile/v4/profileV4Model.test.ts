@@ -118,6 +118,18 @@ describe("profile v4 model", () => {
     expect(losses(bets, "2026-12-08")).toEqual({ today: 200, week: 300 });
   });
 
+  it("counts a loss on a record made today for tomorrow's match", () => {
+    const bets = [
+      bet({
+        date: "2026-12-09T08:30:00",
+        createdAt: new Date(2026, 11, 8, 23, 20).toISOString(),
+        result: "Loss",
+        profit: -500,
+      }),
+    ];
+    expect(losses(bets, "2026-12-08")).toEqual({ today: 500, week: 500 });
+  });
+
   it("computes the default stake for each mode", () => {
     expect(
       defaultStake(
