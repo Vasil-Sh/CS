@@ -263,10 +263,16 @@ export default function ProfileV4(p: ProfileV4Props) {
   const today = todayIso();
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash)
-      document
-        .getElementById(hash.slice(1))
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!hash) return;
+    // the cards render after the profile data arrives: wait a moment
+    const t = window.setTimeout(
+      () =>
+        document
+          .getElementById(hash.slice(1))
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      350,
+    );
+    return () => window.clearTimeout(t);
   }, [hash]);
 
   const strategy = useMemo(() => {
@@ -716,6 +722,7 @@ export default function ProfileV4(p: ProfileV4Props) {
       <div className="mq4p-grid mq4p-grid-2">
         {/* ── Банк і рух коштів ── */}
         <Card
+          id="bank"
           title="Банк і рух коштів"
           icon={<ProfileIcon name="bank" />}
           aside={

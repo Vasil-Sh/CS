@@ -441,6 +441,9 @@ export default function AppShellV4({
         );
         return at < 0 ? -1 : at < 2 ? at : at + 1;
       })();
+  // off: the indicator fades where it was, instead of sliding to the first tab
+  const lastBar = useRef(0);
+  if (barIndex >= 0) lastBar.current = barIndex;
 
   return (
     <div className={`mq4s${dark ? " is-dark" : ""}`}>
@@ -558,7 +561,7 @@ export default function AppShellV4({
       <nav
         className="mq4s-bar"
         aria-label={t.bottom}
-        style={{ ["--i" as string]: barIndex < 0 ? 0 : barIndex }}
+        style={{ ["--i" as string]: barIndex < 0 ? lastBar.current : barIndex }}
         data-ind={barIndex < 0 ? "off" : "on"}
       >
         <span className="mq4s-bar-ind" aria-hidden="true" />

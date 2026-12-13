@@ -2,13 +2,14 @@
 // Fetches match data from MatchIQ backend proxy (tips.gg scraper).
 
 import type { BaseApiMatch } from "./matchTypes";
+import { absoluteApiUrl } from "./logoProxy";
 export { ApiError } from "./matchTypes";
 
 export type ApiMatch = BaseApiMatch;
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
-const MATCHES_CACHE_KEY = "cs2_matches_cache_v12";
+const MATCHES_CACHE_KEY = "cs2_matches_cache_v13";
 const MATCHES_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 
 /** Rewrite external logo URLs — backend already proxies all logos.
@@ -16,8 +17,9 @@ const MATCHES_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
  *  Just pass through (already proxied) or return null for invalid. */
 function proxyLogoUrl(url: string | null): string | null {
   if (!url) return null;
-  // Already proxied by backend
-  if (url.startsWith("/api/")) return url;
+  // Already proxied by backend — but «/api/…» must point at the backend's
+  // host: on the deployed site a relative path lands on the frontend
+  if (url.startsWith("/api/")) return absoluteApiUrl(url);
   // Fallback: encode as base64url if somehow unprocessed
   const prefix = import.meta.env.VITE_API_URL || "/api";
   const encoded = btoa(url)

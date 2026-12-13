@@ -1,5 +1,5 @@
 // «Матчі» v4 — рядок, логотип, деталі матчу (MtDark / MtMobile / MtMobileDetail).
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { Match } from "@/hooks/useMatches";
 import type { Bet } from "@/types/betting";
 import type { CS2Strategy } from "@/types/strategy";
@@ -53,10 +53,34 @@ export function Logo({
 }
 
 /** Tournament logo; nothing when it is missing or broken. */
-export function TourLogo({ src }: { src?: string | null }) {
+/** One tournament's icon serves all its matches (a source may give none). */
+export const tourKey = (game: string, tour: string) =>
+  `${game}:${(tour || "").toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/gi, "")}`;
+export const TourLogos = createContext<Map<string, string>>(new Map());
+export function tourLogoMap(list: Match[]) {
+  const map = new Map<string, string>();
+  for (const x of list)
+    if (x.tournamentLogo && x.context) {
+      const k = tourKey(x.game, x.context);
+      if (!map.has(k)) map.set(k, x.tournamentLogo);
+    }
+  return map;
+}
+export function TourLogo({
+  src,
+  game,
+  tour,
+}: {
+  src?: string | null;
+  game?: string;
+  tour?: string;
+}) {
+  const shared = useContext(TourLogos);
+  const url = src || (game && tour ? shared.get(tourKey(game, tour)) : null);
   const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [src]);
-  if (!src || bad) return null;
+  useEffect(() => setBad(false), [url]);
+  if (!url || bad) return null;
+  src = url;
   return (
     <img
       className="mq4mt-tl-logo"
@@ -75,21 +99,30 @@ export const Arrow = ({ d }: { d: number }) =>
     </i>
   );
 
-export function MarkChip({ mk }: { mk: Mark }) {
+export function MarkChip({ mk, dark }: { mk: Mark; dark?: boolean }) {
   return (
     <span
       className="mq4mt-mk"
-      style={{
-        background: `${mk.color}24`,
-        color:
-          mk.level === "good"
-            ? "#0a8a3d"
-            : mk.level === "remind"
-              ? "#5a606d"
-              : mk.color === "#f3d58a"
-                ? "#8a6510"
-                : mk.color,
-      }}
+      style={
+        dark
+          ? {
+              // on the dark detail card: bright text on a tinted plate
+              background: mk.level === "remind" ? "#ffffff1f" : `${mk.color}33`,
+              color: mk.level === "remind" ? "#e6e8ee" : mk.color,
+              boxShadow: `inset 0 0 0 1px ${mk.level === "remind" ? "#ffffff26" : `${mk.color}55`}`,
+            }
+          : {
+              background: `${mk.color}24`,
+              color:
+                mk.level === "good"
+                  ? "#0a8a3d"
+                  : mk.level === "remind"
+                    ? "#5a606d"
+                    : mk.color === "#f3d58a"
+                      ? "#8a6510"
+                      : mk.color,
+            }
+      }
       title={mk.notes || mk.status}
     >
       <i style={{ background: mk.color }} />
@@ -215,7 +248,7 @@ export function MatchRow({
       <span className="mq4mt-r-m">
         <span className="mq4mt-r-c">
           {info.pinned && <span className="mq4mt-star">★</span>}
-          <TourLogo src={m.tournamentLogo} />
+          <TourLogo src={m.tournamentLogo} game={m.game} tour={m.context} />
           <span className="mq4mt-tour">{m.context || "Турнір"}</span>
         </span>
         {team(1)}
@@ -438,7 +471,7 @@ export function MatchDetail({
             ))}
           </span>
         )}
-        {marks[i - 1] && <MarkChip mk={marks[i - 1]!} />}
+        {marks[i - 1] && <MarkChip mk={marks[i - 1]!} dark />}
       </span>
     );
   };

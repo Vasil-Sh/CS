@@ -1,6 +1,7 @@
 // «Результати» — MtMobileResults / MtStates: рахунки завершених матчів.
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/apiClient";
+import { absoluteApiUrl } from "@/lib/logoProxy";
 import type { Match } from "@/hooks/useMatches";
 import type { Bet } from "@/types/betting";
 import { Logo } from "./MatchesV4Parts";
@@ -37,13 +38,24 @@ const asMatch = (h: HistoryMatch): Match =>
     game: /dota/i.test(String(h.game ?? "")) ? "Dota2" : "CS2",
     matchType: (h.matchType || "Bo3") as Match["matchType"],
     context: String(h.tournament ?? ""),
-    logoTeam1: h.logoTeam1,
-    logoTeam2: h.logoTeam2,
+    logoTeam1: h.logoTeam1 ? absoluteApiUrl(h.logoTeam1) : null,
+    logoTeam2: h.logoTeam2 ? absoluteApiUrl(h.logoTeam2) : null,
     score1: h.score1,
     score2: h.score2,
     matchStatus: "finished",
     odds: { team1: 0, team2: 0 },
   }) as unknown as Match;
+
+/** A record belongs to this match only if it is about the same day: the same
+ * two teams meet many times. */
+function recordsNear(m: Match, bets: Bet[]) {
+  const at = new Date(m.date).getTime();
+  return recordsFor(m, bets).filter((b) => {
+    const d = String(b.date || "").slice(0, 10);
+    const t = new Date(`${d}T12:00:00`).getTime();
+    return Number.isFinite(t) ? Math.abs(t - at) <= 36 * 3600_000 : false;
+  });
+}
 
 export function MatchesResults({
   bets,
@@ -86,7 +98,7 @@ export function MatchesResults({
           game === "all" ||
           (game === "dota2") === /dota/i.test(String(h.game ?? "")),
       )
-      .map((x) => ({ ...x, rec: recordsFor(x.m, bets) }))
+      .map((x) => ({ ...x, rec: recordsNear(x.m, bets) }))
       .filter((x) => !mine || x.rec.length > 0)
       .sort(
         (a, b) => new Date(b.h.date).getTime() - new Date(a.h.date).getTime(),
@@ -182,11 +194,59 @@ export function MatchesResults({
         ) : !list ? (
           [0, 1, 2, 3].map((i) => <i key={i} className="mq4mt-res-sk" />)
         ) : rows.length === 0 ? (
-          <span className="mq4mt-res-e">
-            {mine
-              ? "Немає завершених матчів із вашими записами за цей період."
-              : "За цей період завершених матчів немає."}
-          </span>
+          <div className="mq4mt-empty mq4mt-res-empty" role="status">
+            <span className="mq4mt-empty-i" aria-hidden="true">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {mine ? (
+                  <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" />
+                ) : (
+                  <>
+                    <circle cx="12" cy="12" r="8" />
+                    <path d="M12 8v4l3 2" />
+                  </>
+                )}
+              </svg>
+            </span>
+            <b>
+              {mine
+                ? "Немає матчів із вашими записами"
+                : "Завершених матчів немає"}
+            </b>
+            <span className="mq4a-mut">
+              {mine
+                ? "За цей період ви не робили записів на матчі, що вже закінчились."
+                : "За цей період нічого не завершилось — спробуйте довший."}
+            </span>
+            <span className="mq4mt-empty-b">
+              {mine && (
+                <button
+                  type="button"
+                  className="mq4mt-chipbtn"
+                  onClick={() => setMine(false)}
+                >
+                  Показати всі матчі
+                </button>
+              )}
+              {span !== "all" && (
+                <button
+                  type="button"
+                  className="mq4mt-chipbtn"
+                  onClick={() => setSpan("all")}
+                >
+                  За весь час
+                </button>
+              )}
+            </span>
+          </div>
         ) : (
           rows.map(({ h, m, rec }) => {
             const w1 = Number(h.score1) > Number(h.score2);
@@ -204,20 +264,20 @@ export function MatchesResults({
                 <span className="mq4mt-res-s">
                   <span className={w1 ? "is-w" : ""}>
                     <Logo
-                      src={h.logoTeam1}
+                      src={m.logoTeam1}
                       name={m.team1}
                       game={m.game}
                       size={phone ? 20 : 22}
                     />
-                    {m.team1}
+                    <em>{m.team1}</em>
                   </span>
                   <b>
                     {h.score1} : {h.score2}
                   </b>
                   <span className={`is-r2${w2 ? " is-w" : ""}`}>
-                    {m.team2}
+                    <em>{m.team2}</em>
                     <Logo
-                      src={h.logoTeam2}
+                      src={m.logoTeam2}
                       name={m.team2}
                       game={m.game}
                       size={phone ? 20 : 22}

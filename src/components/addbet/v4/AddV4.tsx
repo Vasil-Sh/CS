@@ -1405,7 +1405,7 @@ export default function AddV4(p: AddV4Props) {
         {[d.team1, d.team2].map((t, i) => {
           const mk = i ? m2 : m1;
           const side = (
-            <span className={`mq4ad-mside${i ? " is-r" : ""}`} key={t + i}>
+            <span className={`mq4ad-mside${i ? " is-rt" : ""}`} key={t + i}>
               <Logo
                 src={
                   i
@@ -1419,7 +1419,7 @@ export default function AddV4(p: AddV4Props) {
               />
               <span>
                 <b>{t}</b>
-                {mk ? (
+                {mk && !phone ? (
                   <span className={`mq4ad-st is-${mk.level}`}>{mk.status}</span>
                 ) : (
                   !phone && (
@@ -1601,7 +1601,7 @@ export default function AddV4(p: AddV4Props) {
         inputMode="decimal"
         value={express ? (odds > 1 ? o2(odds) : "") : d.odds.replace(".", ",")}
         readOnly={express}
-        placeholder="1,85"
+        placeholder="0,00"
         onChange={(e) => set({ odds: e.target.value.replace(",", ".") })}
         aria-label="Коефіцієнт"
       />
@@ -1751,7 +1751,10 @@ export default function AddV4(p: AddV4Props) {
             value={d.goalId}
             profit={profit}
             onPick={(id) => {
-              set({ goalId: id });
+              // a goal with a stake of its own (ladder step, last stake on it)
+              // fills the sum
+              const st = id ? h.getLastStakeForGoal(id) : "";
+              set({ goalId: id, ...(st ? { stake: st } : {}) });
               setPop(null);
             }}
           />
@@ -1996,11 +1999,15 @@ export default function AddV4(p: AddV4Props) {
     : 0;
   const saveLabel = h.isSubmitting
     ? "Збереження…"
-    : express
-      ? `Зберегти експрес${stake > 0 ? ` · ${moneyR(stake, C)}` : ""}`
-      : tone === "bad" && !skipSource
-        ? "Зберегти з позначкою"
-        : "Зберегти запис";
+    : !express && matchReady && !d.selection
+      ? "Оберіть команду"
+      : !express && matchReady && !okNums
+        ? "Вкажіть коефіцієнт і суму"
+        : express
+          ? `Зберегти експрес${stake > 0 ? ` · ${moneyR(stake, C)}` : ""}`
+          : tone === "bad" && !skipSource
+            ? "Зберегти з позначкою"
+            : "Зберегти запис";
   const saveHint = !matchReady
     ? "Спершу оберіть матч"
     : !pickReady
@@ -2449,7 +2456,12 @@ export default function AddV4(p: AddV4Props) {
             </span>
           )}
         </span>
-        <span className="mq4ad-bank">
+        <button
+          type="button"
+          className="mq4ad-bank"
+          aria-label="Банк — відкрити в Профілі"
+          onClick={p.onEditBank}
+        >
           {phone ? (
             <span>
               <span>Банк</span>
@@ -2467,14 +2479,8 @@ export default function AddV4(p: AddV4Props) {
               </span>
             </>
           )}
-          <button
-            type="button"
-            aria-label="Редагувати банк"
-            onClick={p.onEditBank}
-          >
-            {Ico.pen}
-          </button>
-        </span>
+          <i aria-hidden="true">{Ico.pen}</i>
+        </button>
       </div>
       <p className="mq4ad-sub">
         {express
@@ -2742,7 +2748,9 @@ export default function AddV4(p: AddV4Props) {
           </span>
         ) : undefined,
       )}
-      <span className="mq4ad-teams">{[d.team1, d.team2].map(teamTile)}</span>
+      <span className={`mq4ad-teams${d.selection ? "" : " is-ask"}`}>
+        {[d.team1, d.team2].map(teamTile)}
+      </span>
       {marketChips}
       {lines}
     </section>
@@ -3003,12 +3011,17 @@ export default function AddV4(p: AddV4Props) {
             2,
             "Прогноз і ставка",
             <span className="mq4ad-cap2">
-              {oddsCaption ? "коеф. з Матчів" : "коефіцієнт вручну"}
+              {oddsCaption || (picked && picked.odds.team1 > 1)
+                ? "коеф. з Матчів"
+                : "коефіцієнт вручну"}
             </span>,
             <>
-              <span className="mq4ad-teams">
+              <span className={`mq4ad-teams${d.selection ? "" : " is-ask"}`}>
                 {[d.team1, d.team2].map(teamTile)}
               </span>
+              {!d.selection && (
+                <span className="mq4ad-ask">Оберіть, на кого ставите</span>
+              )}
               <button
                 type="button"
                 className="mq4ad-pmkt"
