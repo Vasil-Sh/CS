@@ -358,6 +358,90 @@ export default function AddV4(p: AddV4Props) {
     setMt((s) => ({ ...s, team1: "", team2: "" }));
   };
 
+  /* ── «Новий матч» for a single: link or fields, bound to the form ── */
+  const [link, setLink] = useState("");
+  const [linkRes, setLinkRes] = useState<null | "ok" | "bad">(null);
+  const [okBanner, setOkBanner] = useState(false);
+  const [editTeams, setEditTeams] = useState(false);
+  const [editWhen, setEditWhen] = useState(false);
+  const [mtime, setMtime] = useState("");
+  const linkTimer = useRef<number | undefined>(undefined);
+  const looksLink = (v: string) =>
+    /hltv\.org\/matches\/|dota2|tips\.gg|https?:\/\//i.test(v.trim());
+  const runLink = async (url: string) => {
+    const r = await h.parseMatchFromUrl(url.trim(), true);
+    if (!r) {
+      setLinkRes("bad");
+      return;
+    }
+    const x = upcoming.find(
+      (m) => sameTeam(m.team1, r.team1) && sameTeam(m.team2, r.team2),
+    );
+    if (x) {
+      // the match is in «Матчі»: take it with odds and time
+      pickMatch(x);
+      set({ matchUrl: url.trim() });
+      resetManual();
+      return;
+    }
+    setLinkRes("ok");
+    setOkBanner(true);
+    setEditTeams(false);
+    if (!d.stake && lastAmt) set({ stake: String(lastAmt) });
+  };
+  const onLink = (v: string) => {
+    setLink(v);
+    setLinkRes(null);
+    window.clearTimeout(linkTimer.current);
+    if (looksLink(v))
+      linkTimer.current = window.setTimeout(() => void runLink(v), 400);
+  };
+  const openManual = (withLink = "") => {
+    setManual(true);
+    setPicked(null);
+    set({
+      team1: "",
+      team2: "",
+      tournament: "",
+      matchUrl: "",
+      selection: "",
+      betType: "",
+      odds: "",
+    });
+    h.prefillLogosRef.current = {};
+    setEditTeams(!withLink);
+    setEditWhen(false);
+    setLink(withLink);
+    setLinkRes(null);
+    setOkBanner(false);
+    setQ("");
+    if (withLink) void runLink(withLink);
+  };
+  const resetManual = () => {
+    setManual(false);
+    setLink("");
+    setLinkRes(null);
+    setOkBanner(false);
+    setEditTeams(false);
+    setEditWhen(false);
+  };
+  const backToSearch = () => {
+    resetManual();
+    set({
+      team1: "",
+      team2: "",
+      tournament: "",
+      matchUrl: "",
+      selection: "",
+      betType: "",
+      odds: "",
+    });
+  };
+  useEffect(() => {
+    h.prefillTimeRef.current = mtime || undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mtime]);
+
   /* ── express ── */
   const [editEv, setEditEv] = useState<number | null>(null);
   const addEvent = (x: Match, team: string) => {
@@ -600,7 +684,7 @@ export default function AddV4(p: AddV4Props) {
   const [error, setError] = useState("");
   const matchReady = express
     ? h.expressEvents.length > 0
-    : !!(d.team1 && d.team2);
+    : !!(d.team1.trim() && d.team2.trim() && !sameTeam(d.team1, d.team2));
   const pickReady = express
     ? h.allExpressEventsComplete
     : !!(d.selection && d.betType);
@@ -666,6 +750,7 @@ export default function AddV4(p: AddV4Props) {
     return () => document.removeEventListener("keydown", key);
   });
   const clear = () => {
+    resetManual();
     h.clearForm();
     setPicked(null);
     setError("");
@@ -713,9 +798,15 @@ export default function AddV4(p: AddV4Props) {
   );
   const search = (
     <span className="mq4ad-search">
+      <i className="mq4ad-sico2">{Ico.search}</i>
       <input
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (!express && looksLink(v) && /\/|\.org|\.gg/.test(v))
+            openManual(v);
+          else setQ(v);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && isUrl) {
             e.preventDefault();
@@ -747,7 +838,7 @@ export default function AddV4(p: AddV4Props) {
     <button
       type="button"
       className="mq4ad-manual"
-      onClick={() => setManual(true)}
+      onClick={() => (express ? setManual(true) : openManual())}
     >
       <i>{Ico.plus}</i>
       {phone ? "Вручну" : "Додати матч вручну"}
@@ -947,6 +1038,251 @@ export default function AddV4(p: AddV4Props) {
       </button>
     </div>
   );
+  const linkHost = (() => {
+    const v = link.toLowerCase();
+    return v.includes("dota") ? "D" : v.includes("tips.gg") ? "T" : "H";
+  })();
+  const fmts = ["BO1", "BO3", "BO5"];
+  const nmMarks = [d.team1, d.team2]
+    .map((t) => (t ? mark(t, d.game) : null))
+    .filter((x): x is NonNullable<typeof x> => !!x);
+  const fromLink = linkRes === "ok" && !!d.team1 && !!d.team2;
+  const dateTxt = d.date ? d.date.split("-").reverse().join(".") : "";
+  const newMatch = (
+    <div className="mq4ad-nm">
+      <p className="mq4ad-nm-d">
+        Матчу немає в списку — вставте посилання на матч, і гра, команди й
+        турнір підтягнуться самі. Або заповніть поля вручну.
+      </p>
+      <span className="mq4ad-nm-f">
+        <span className="mq4ad-nm-l">Посилання на матч</span>
+        <span
+          className={`mq4ad-link${linkRes === "ok" ? " is-ok" : linkRes === "bad" ? " is-bad" : ""}`}
+        >
+          {link && <i>{linkHost}</i>}
+          <input
+            value={link}
+            onChange={(e) => onLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void runLink(link);
+              }
+            }}
+            placeholder="hltv.org/matches/… або посилання на матч Dota"
+            aria-label="Посилання на матч"
+            inputMode="url"
+          />
+          {h.isParsingMatch && <i className="mq4ad-spin is-d" />}
+          {link && (
+            <button
+              type="button"
+              aria-label="Очистити посилання"
+              onClick={() => {
+                setLink("");
+                setLinkRes(null);
+                setOkBanner(false);
+                setEditTeams(true);
+              }}
+            >
+              {Ico.x}
+            </button>
+          )}
+        </span>
+        {fromLink && okBanner && (
+          <span className="mq4ad-okb" role="status">
+            <i>{Ico.check}</i>
+            <span>
+              <b>Розпізнано:</b> {d.team1} vs {d.team2}
+              {d.tournament ? ` · ${d.tournament}` : ""}. Перевірте дату й
+              формат.
+            </span>
+            <button
+              type="button"
+              aria-label="Закрити"
+              onClick={() => setOkBanner(false)}
+            >
+              {Ico.x}
+            </button>
+          </span>
+        )}
+        {linkRes === "bad" && (
+          <span className="mq4ad-badb" role="alert">
+            Не вдалося розпізнати посилання — заповніть поля нижче.
+          </span>
+        )}
+        <span className="mq4ad-nm-h">
+          CS2 — HLTV чи tips.gg, Dota 2 — посилання на матч Dota. Без посилання
+          з’явиться вибір гри.
+        </span>
+      </span>
+      {fromLink && !editTeams ? (
+        <div className="mq4ad-nm-card">
+          <span className="mq4ad-nm-top">
+            <span>
+              {d.game === "Dota2" ? "Dota 2" : "CS2"}
+              {d.tournament ? ` · ${d.tournament}` : ""}
+            </span>
+            <em>з посилання</em>
+          </span>
+          <span className="mq4ad-nm-vs">
+            <span>
+              <Logo name={d.team1} game={d.game} size={26} dark />
+              <b>{d.team1}</b>
+            </span>
+            <i>vs</i>
+            <span>
+              <b>{d.team2}</b>
+              <Logo name={d.team2} game={d.game} size={26} />
+            </span>
+          </span>
+          <span className="mq4ad-nm-when">
+            <span>Дата й час</span>
+            {editWhen ? (
+              <>
+                <input
+                  type="date"
+                  value={d.date}
+                  onChange={(e) => set({ date: e.target.value })}
+                  aria-label="Дата"
+                />
+                <input
+                  type="time"
+                  value={mtime}
+                  onChange={(e) => setMtime(e.target.value)}
+                  aria-label="Час"
+                />
+              </>
+            ) : (
+              <b>
+                {dateTxt}
+                {mtime ? ` · ${mtime}` : ""}
+              </b>
+            )}
+            <button type="button" onClick={() => setEditWhen((v) => !v)}>
+              {editWhen ? "Готово" : "Змінити"}
+            </button>
+          </span>
+          {nmMarks.map((x) => (
+            <span key={x.team} className="mq4ad-nm-mk">
+              <i className={`is-${x.level}`} />
+              <span>
+                <b>{x.team}</b> є у вашому реєстрі команд ·{" "}
+                <button type="button" onClick={() => navigate("/app/risks")}>
+                  Переглянути
+                </button>
+              </span>
+            </span>
+          ))}
+          <button
+            type="button"
+            className="mq4ad-nm-edit"
+            onClick={() => setEditTeams(true)}
+          >
+            Редагувати команди чи турнір
+          </button>
+        </div>
+      ) : (
+        <div className="mq4ad-nm-fields">
+          {!fromLink && (
+            <span className="mq4ad-nm-g" role="group" aria-label="Гра">
+              {(["CS2", "Dota2"] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={d.game === g}
+                  onClick={() => set({ game: g })}
+                >
+                  {g === "Dota2" ? "Dota 2" : "CS2"}
+                </button>
+              ))}
+            </span>
+          )}
+          <span className="mq4ad-nm-2">
+            {(["team1", "team2"] as const).map((k, i) => (
+              <label key={k}>
+                <span>Команда {i + 1}</span>
+                <input
+                  list="mq4ad-teams2"
+                  value={d[k]}
+                  onChange={(e) => set({ [k]: e.target.value })}
+                  placeholder={i ? "Напр. G2 Esports" : "Напр. Natus Vincere"}
+                />
+              </label>
+            ))}
+            <datalist id="mq4ad-teams2">
+              {(h.availableTeams || [])
+                .filter((t) =>
+                  d.game === "Dota2"
+                    ? /dota|дота/i.test(t.game)
+                    : /cs|кс/i.test(t.game),
+                )
+                .map((t) => (
+                  <option key={t.name} value={t.name} />
+                ))}
+            </datalist>
+          </span>
+          <label className="mq4ad-nm-1">
+            <span>Турнір · необов’язково</span>
+            <input
+              value={d.tournament}
+              onChange={(e) => set({ tournament: e.target.value })}
+              placeholder="Напр. IEM Katowice"
+            />
+          </label>
+          <span className="mq4ad-nm-2">
+            <label>
+              <span>Дата</span>
+              <input
+                type="date"
+                value={d.date}
+                onChange={(e) => set({ date: e.target.value })}
+              />
+            </label>
+            <label>
+              <span>Час · необов’язково</span>
+              <input
+                type="time"
+                value={mtime}
+                onChange={(e) => setMtime(e.target.value)}
+              />
+            </label>
+          </span>
+          {d.team1 && d.team2 && sameTeam(d.team1, d.team2) && (
+            <span className="mq4ad-err">Вкажіть дві різні команди</span>
+          )}
+          {fromLink && (
+            <button
+              type="button"
+              className="mq4ad-nm-edit"
+              onClick={() => setEditTeams(false)}
+            >
+              Готово
+            </button>
+          )}
+        </div>
+      )}
+      <span className="mq4ad-nm-f">
+        <span className="mq4ad-nm-l">Формат</span>
+        <span className="mq4ad-nm-fmt" role="group" aria-label="Формат">
+          {fmts.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={d.format === f}
+              onClick={() => set({ format: f })}
+            >
+              {f}
+            </button>
+          ))}
+        </span>
+      </span>
+      <p className="mq4ad-nm-n">
+        Матч збережемо лише у вашому записі. Якщо він з’явиться в розділі
+        «Матчі», підтягнемо коефіцієнти.
+      </p>
+    </div>
+  );
   const finder = (
     <>
       {manual ? (
@@ -1045,7 +1381,10 @@ export default function AddV4(p: AddV4Props) {
           {!nearest.length && !isUrl && q.trim() && (
             <span className="mq4ad-none">
               Матчу «{q.trim()}» немає серед найближчих.{" "}
-              <button type="button" onClick={() => setManual(true)}>
+              <button
+                type="button"
+                onClick={() => (express ? setManual(true) : openManual())}
+              >
                 Додати вручну
               </button>
             </span>
@@ -1079,7 +1418,7 @@ export default function AddV4(p: AddV4Props) {
                 dark={!!i}
               />
               <span>
-                <b>{phone ? shortTeam(t) : t}</b>
+                <b>{t}</b>
                 {mk ? (
                   <span className={`mq4ad-st is-${mk.level}`}>{mk.status}</span>
                 ) : (
@@ -2273,37 +2612,63 @@ export default function AddV4(p: AddV4Props) {
           минулого разу й перевірку стратегії підставимо самі.
         </p>
       </span>
-      <span className="mq4ad-hero-s">
-        <span className="mq4ad-hstep">
-          <i className="is-pair">
-            <span>NA</span>
-            <span>G2</span>
-          </i>
-          <b>Матч</b>
-          <span>з Матчів або вручну</span>
+      <span className="mq4ad-hero-s" aria-hidden="true">
+        <span className="mq4ad-hsteps">
+          <span className="mq4ad-hline" />
+          {[
+            [
+              <span key="p" className="mq4ad-hpair">
+                <span>NA</span>
+                <span>G2</span>
+              </span>,
+              "Матч",
+              "з Матчів або вручну",
+            ],
+            [
+              <svg
+                key="t"
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#7aa2ff"
+                strokeWidth="2"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1.5" fill="#7aa2ff" />
+              </svg>,
+              "Прогноз",
+              "команда й ринок",
+            ],
+            [
+              <b key="c" className="mq4ad-hcur">
+                ₴
+              </b>,
+              "Сума",
+              "коеф. підставимо",
+            ],
+          ].map(([ico, t, sub], i) => (
+            <span key={i} className="mq4ad-hstep">
+              <i style={{ animationDelay: `${i * 1.2}s` }}>{ico}</i>
+              <span>
+                <b>{t}</b>
+                <span>{sub}</span>
+              </span>
+            </span>
+          ))}
         </span>
-        <em />
-        <span className="mq4ad-hstep">
-          <i className="is-ring" />
-          <b>Прогноз</b>
-          <span>команда й ринок</span>
-        </span>
-        <em />
-        <span className="mq4ad-hstep">
-          <i className="is-cur">₴</i>
-          <b>Сума</b>
-          <span>коеф. підставимо</span>
-        </span>
-        {!phone && <em />}
-        <span className="mq4ad-hcard" aria-hidden="true">
-          <span>
-            <b>Ординар</b>
-            <i>Очікує</i>
-          </span>
-          <span className="is-b">NAVI — перемога</span>
-          <span>
-            <span>300 ₴ × 1,72</span>
-            <b>+216 ₴</b>
+        <span className="mq4ad-hcard-w">
+          <span className="mq4ad-hcard">
+            <span>
+              <b>Ординар</b>
+              <i>Очікує</i>
+            </span>
+            <span className="is-b">NAVI — перемога</span>
+            <span>
+              <span>300 ₴ × 1,72</span>
+              <b>+216 ₴</b>
+            </span>
           </span>
         </span>
       </span>
@@ -2340,13 +2705,18 @@ export default function AddV4(p: AddV4Props) {
   );
 
   /* web: the four sections */
+  const singleManual = !express && manual;
   const secMatch = (
     <section className="mq4ad-sec">
       {sec(
         1,
-        "Матч",
-        matchReady && !express,
-        matchReady && !express ? (
+        singleManual ? "Новий матч" : "Матч",
+        matchReady && !express && !singleManual,
+        singleManual ? (
+          <button type="button" className="mq4ad-back" onClick={backToSearch}>
+            ← До пошуку
+          </button>
+        ) : matchReady && !express ? (
           <button type="button" className="mq4ad-clrbtn" onClick={clear}>
             {Ico.trash}
             Очистити
@@ -2357,7 +2727,7 @@ export default function AddV4(p: AddV4Props) {
           </span>
         ),
       )}
-      {matchReady && !express ? <>{matchCard}</> : finder}
+      {singleManual ? newMatch : matchReady && !express ? matchCard : finder}
     </section>
   );
   const secPick = (
@@ -2585,6 +2955,7 @@ export default function AddV4(p: AddV4Props) {
   /* ═════════ phone ═════════ */
   if (phone) {
     const card = (
+      n: number,
       title: ReactNode,
       right: ReactNode,
       body: ReactNode,
@@ -2593,9 +2964,7 @@ export default function AddV4(p: AddV4Props) {
     ) => (
       <section className={`mq4ad-pc ${cls}`}>
         <span className="mq4ad-pc-h">
-          {done !== null && (
-            <i className={done ? "is-done" : ""}>{done ? Ico.check : null}</i>
-          )}
+          <i className={done ? "is-done" : ""}>{done ? Ico.check : n}</i>
           <b>{title}</b>
           {right && <span className="mq4ad-pc-r">{right}</span>}
         </span>
@@ -2605,35 +2974,36 @@ export default function AddV4(p: AddV4Props) {
     const singleBody = (
       <>
         {card(
-          "Матч",
-          matchReady ? (
+          1,
+          singleManual ? "Новий матч" : "Матч",
+          singleManual ? (
             <button
               type="button"
               className="mq4ad-plink"
-              onClick={() => {
-                set({
-                  team1: "",
-                  team2: "",
-                  selection: "",
-                  betType: "",
-                  odds: "",
-                });
-                setPicked(null);
-              }}
+              onClick={backToSearch}
+            >
+              ← До пошуку
+            </button>
+          ) : matchReady ? (
+            <button
+              type="button"
+              className="mq4ad-plink"
+              onClick={backToSearch}
             >
               Змінити
             </button>
           ) : (
             <span className="mq4ad-cap2">почніть із пошуку</span>
           ),
-          matchReady ? matchCard : finder,
-          matchReady,
+          singleManual ? newMatch : matchReady ? matchCard : finder,
+          matchReady && !singleManual,
         )}
         {matchReady ? (
           card(
+            2,
             "Прогноз і ставка",
             <span className="mq4ad-cap2">
-              {oddsCaption ? "коеф. з Матчів" : ""}
+              {oddsCaption ? "коеф. з Матчів" : "коефіцієнт вручну"}
             </span>,
             <>
               <span className="mq4ad-teams">
@@ -2666,7 +3036,16 @@ export default function AddV4(p: AddV4Props) {
                 {stakeInput}
               </span>
               {overBankNote}
-              {stakeChips}
+              <span className="mq4ad-pcaps">
+                <span>{oddsCaption ? "з Матчів" : "з вашої лінії"}</span>
+                <span>
+                  {lastAmt && stake === lastAmt
+                    ? "як минулого разу"
+                    : share
+                      ? `${pct(share)} банку`
+                      : ""}
+                </span>
+              </span>
               <span className="mq4ad-pres">
                 <span>
                   <b>{okNums ? moneyR(payout, C) : "—"}</b>
@@ -2678,7 +3057,10 @@ export default function AddV4(p: AddV4Props) {
                 </span>
                 <span>
                   <b>{share ? pct(share) : "—"}</b>
-                  <span>банку</span>
+                  <span>
+                    банку
+                    {h.maxStakePercent ? ` · ліміт ${h.maxStakePercent}%` : ""}
+                  </span>
                 </span>
               </span>
               <span className="mq4ad-psep" />
@@ -2753,13 +3135,13 @@ export default function AddV4(p: AddV4Props) {
         )}
         {matchReady &&
           card(
+            3,
             "Додатково",
             <span className="mq4ad-cap2">з минулого запису</span>,
             <>
               {extraFields}
               {noteField}
             </>,
-            true,
           )}
         {matchReady ? (
           <details className="mq4ad-ptk">
@@ -3004,8 +3386,9 @@ export default function AddV4(p: AddV4Props) {
       <LogoVersion.Provider value={logoV}>
         <div className="mq4p mq4m mq4t mq4ad">
           {head}
+          {!express && (empty || singleManual) && hero}
           {notchTabs("mq4ad-ptabs")}
-          {!express && (empty ? hero : strip)}
+          {!express && !empty && !singleManual && strip}
           {form(express ? exBody : singleBody)}
           <p className="mq4t-foot">{FOOT}</p>
           {dialogs}

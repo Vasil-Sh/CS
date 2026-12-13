@@ -577,7 +577,11 @@ export default function AppShellV4({
             </Link>
           );
         })}
-        <Link to="/app/my-bets" aria-label={t.add} className="mq4s-plus-link">
+        <Link
+          to="/app/my-bets?tab=add"
+          aria-label={t.add}
+          className="mq4s-plus-link"
+        >
           <span className="mq4s-plus">
             <ShellIcon k="plus" size={22} />
           </span>
