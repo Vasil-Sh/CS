@@ -162,15 +162,43 @@ export function BankChart({
         </span>
       ))}
       {peakI >= 0 && bank.peak && (
-        <span
-          className="mq4a-pk"
-          style={{
-            left: `${(peakI / (pts.length - 1)) * 100}%`,
-            top: `${(y(bank.peak.v) / H) * 100}%`,
-          }}
-          aria-hidden="true"
-        />
+        <>
+          <span
+            className="mq4a-pk"
+            style={{
+              left: `${(peakI / (pts.length - 1)) * 100}%`,
+              top: `${(y(bank.peak.v) / H) * 100}%`,
+            }}
+            aria-hidden="true"
+          />
+          {peakI < pts.length - 1 && (
+            <span
+              className="mq4a-pk-t"
+              style={{
+                left: `${Math.min(88, Math.max(12, (peakI / (pts.length - 1)) * 100))}%`,
+                top: `${(y(bank.peak.v) / H) * 100}%`,
+              }}
+            >
+              пік {money(bank.peak.v, cur)}
+            </span>
+          )}
+        </>
       )}
+      {dd && (
+        <span
+          className="mq4a-dd-t"
+          style={{
+            left: `${Math.min(85, ((idx(dd.from) + idx(dd.to)) / 2 / (pts.length - 1)) * 100)}%`,
+          }}
+        >
+          просідання {pct(dd.pct, 1)}
+        </span>
+      )}
+      <span
+        className="mq4a-now"
+        style={{ top: `${(y(pts[pts.length - 1].v) / H) * 100}%` }}
+        aria-hidden="true"
+      />
       {!phone &&
         bank.deposits.slice(-2).map((d, i) => (
           <span
@@ -452,13 +480,15 @@ function MonthsCard({
 }) {
   const ms = useMemo(() => months(list, 7), [list]);
   const [sel, setSel] = useState<string | null>(null);
+  const fallback = [...ms].reverse().find((m) => m.n > 0)?.key ?? null;
+  const shown = sel ?? (phone ? fallback : null);
   const max = Math.max(1, ...ms.map((m) => Math.abs(m.profit)));
   const pos = Math.max(0, ...ms.map((m) => m.profit));
   const neg = Math.max(0, ...ms.map((m) => -m.profit));
-  const H = phone ? 150 : 200;
+  const H = phone ? 140 : 200;
   const top = pos + neg > 0 ? (pos / (pos + neg)) * H : H / 2;
   const scale = (H - 34) / (pos + neg || max);
-  const picked = ms.find((m) => m.key === sel) || null;
+  const picked = ms.find((m) => m.key === shown) || null;
   return (
     <section className="mq4a-wc mq4a-months" aria-label="Прибуток за місяцями">
       <span className="mq4a-wc-h">
@@ -495,10 +525,10 @@ function MonthsCard({
             <button
               key={m.key}
               type="button"
-              className={`mq4a-mb${up ? " is-up" : " is-down"}${m.now ? " is-now" : ""}${sel === m.key ? " is-sel" : ""}`}
-              aria-pressed={sel === m.key}
+              className={`mq4a-mb${up ? " is-up" : " is-down"}${m.now ? " is-now" : ""}${shown === m.key ? " is-sel" : ""}`}
+              aria-pressed={shown === m.key}
               aria-label={`${m.name}: ${m.n ? money(m.profit, cur, true) : "немає записів"}`}
-              onClick={() => setSel(sel === m.key ? null : m.key)}
+              onClick={() => setSel(shown === m.key && !phone ? null : m.key)}
             >
               <span
                 className="mq4a-mb-bar"

@@ -200,7 +200,7 @@ export function OddsTab({
                       b.n === 0 ? "is-m" : b.few ? "is-m" : bad ? "is-r" : ""
                     }
                   >
-                    {b.n ? pct(b.winrate) : `${Math.round(b.need)}%`}
+                    {b.n ? pct(b.winrate) : "—"}
                   </b>
                 </span>
               );
