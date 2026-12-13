@@ -447,6 +447,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
 
       {/* ── Банк і рух коштів ── */}
       <Card
+        id="bank"
         title="Банк і рух коштів"
         icon={<ProfileIcon name="bank" />}
         aside={

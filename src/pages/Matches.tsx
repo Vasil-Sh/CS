@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useData } from "@/contexts/DataContext";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import AIRecommendationModal from "@/components/AIRecommendationModal";
+import { MatchesAI } from "@/components/matches/v4/MatchesAI";
 import PredictionsModal from "@/components/PredictionsModal";
 import AddToRiskyTeamsModal from "@/components/matches/AddToRiskyTeamsModal";
 import PastDaysModal from "@/components/matches/PastDaysModal";
@@ -19,6 +19,18 @@ export default function Matches() {
   const { bets } = useData();
   const { user } = useAuth();
   const [noteTeam, setNoteTeam] = useState<string>();
+  const [phone, setPhone] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !!window.matchMedia?.("(max-width: 640px)").matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 640px)");
+    if (!mq) return;
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
   const [banners, setBanners] = useState<{
     top: ScheduleAdCampaign | null;
     bottom: ScheduleAdCampaign | null;
@@ -59,16 +71,20 @@ export default function Matches() {
             m.handleAddToRisky(match);
           }}
         />
-        <AIRecommendationModal
+        <MatchesAI
           open={m.aiModalOpen}
+          phone={phone}
+          match={m.selectedMatch}
+          rec={m.aiRecommendation}
+          loading={m.aiLoading}
           onClose={() => m.setAiModalOpen(false)}
-          matchInfo={
-            m.selectedMatch
-              ? `${m.selectedMatch.team1} vs ${m.selectedMatch.team2} (${m.selectedMatch.matchType})`
-              : ""
+          onRetry={() =>
+            m.selectedMatch && m.handleAiRecommend(m.selectedMatch)
           }
-          recommendation={m.aiRecommendation}
-          isLoading={m.aiLoading}
+          onAdd={() => {
+            m.setAiModalOpen(false);
+            if (m.selectedMatch) m.handleAddToBets(m.selectedMatch);
+          }}
         />
         <PredictionsModal
           open={m.predictionsModalOpen}

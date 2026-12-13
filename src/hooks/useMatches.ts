@@ -431,7 +431,7 @@ function determineDota2Tier(
 
 // ── SessionStorage cache — prevents loading flash on page revisit ──
 // Key versioned to invalidate corrupt data from previous app versions.
-const MATCHES_CACHE_KEY = "matchiq_matches_cache_v4";
+const MATCHES_CACHE_KEY = "matchiq_matches_cache_v5";
 const MATCHES_CACHE_TS_KEY = "matchiq_matches_cache_ts_v4";
 
 // Nuke DEPRECATED cache keys once on mount to prevent crashes from corrupt
@@ -443,6 +443,7 @@ function clearAllCaches(): void {
   for (const key of [
     "matchiq_matches_cache",
     "matchiq_matches_cache_v2",
+    "matchiq_matches_cache_v4",
     "matchiq_matches_cache_ts",
     "matchiq_matches_cache_ts_v2",
   ]) {
@@ -453,7 +454,11 @@ function clearAllCaches(): void {
     }
   }
   // LocalStorage — superseded API-level cache versions only
-  for (const key of ["cs2_matches_cache_v11", "dota2_matches_cache_v18"]) {
+  for (const key of [
+    "cs2_matches_cache_v11",
+    "cs2_matches_cache_v12",
+    "dota2_matches_cache_v18",
+  ]) {
     try {
       localStorage.removeItem(key);
     } catch {
@@ -813,7 +818,7 @@ export function useMatches() {
         /* ok */
       }
       try {
-        localStorage.removeItem("cs2_matches_cache_v12");
+        localStorage.removeItem("cs2_matches_cache_v13");
       } catch {
         /* ok */
       }

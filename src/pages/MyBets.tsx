@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import CS2BettingForm from "@/components/CS2BettingForm";
 import type { MatchPrefillData } from "@/components/CS2BettingForm";
 import StrategyOverview from "@/components/StrategyOverview";
@@ -52,6 +52,7 @@ export default function MyBets() {
   const currentUser = user?.username || "";
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const goalId = searchParams.get("goalId");
   const strategyFilter = searchParams.get("strategy");
   const tabParam = searchParams.get("tab");
@@ -667,7 +668,11 @@ export default function MyBets() {
             setActiveTab("records");
             window.scrollTo({ top: 0 });
           }}
-          onEditBank={() => setBankModalOpen(true)}
+          onEditBank={() =>
+            isBankrollInitialized
+              ? navigate("/app/profile#bank")
+              : setBankModalOpen(true)
+          }
           onRecordAdded={handleRecordAdded}
           prefillData={prefillData}
           onPrefillConsumed={() => setPrefillData(null)}
