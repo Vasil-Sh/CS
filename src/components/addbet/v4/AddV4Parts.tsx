@@ -1,7 +1,7 @@
 // «Додати запис» v4: small presentational pieces.
 import { useEffect, useState } from "react";
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
-import { proxyLogoUrl } from "@/lib/logoProxy";
+import { isFillerLogo, proxyLogoUrl } from "@/lib/logoProxy";
 import { initials, TONE_COLOR, type Check } from "./addV4Model";
 
 /** Team logo: the match's own, then the admin one, then initials. */
@@ -24,9 +24,9 @@ export function Logo({
       ? src
       : proxyLogoUrl(src, game || "CS2") || src
     : null;
-  const list = [own, knownLogo(name, game)].filter(
-    (u, i, a): u is string => !!u && a.indexOf(u) === i,
-  );
+  const list = [own, knownLogo(name, game)]
+    .filter((u) => !isFillerLogo(u))
+    .filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
   const sig = list.join("|");
   const [bad, setBad] = useState(0);
   useEffect(() => setBad(0), [sig]);

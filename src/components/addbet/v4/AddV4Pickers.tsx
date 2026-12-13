@@ -496,9 +496,13 @@ export function MarketsDialog({
   onPick: (betType: string, selection: string) => void;
 }) {
   const maps =
-    game === "Dota2" || format === "BO1"
+    format === "BO1"
       ? 0
-      : getGroupedBetTypeOptions(format).maps.length;
+      : game === "Dota2"
+        ? Number(format.replace(/\D/g, "")) || 3
+        : getGroupedBetTypeOptions(format).maps.length;
+  // Dota has no rounds: its maps use the simple grid everywhere
+  const grid = phone || game === "Dota2";
   const [tab, setTab] = useState<Tab>("main");
   const [bt, setBt] = useState(value);
   const [sel, setSel] = useState(selection || team1);
@@ -781,7 +785,7 @@ export function MarketsDialog({
             { v: "Handicap -1.5", l: `${s2} ${lb("-1.5")}`, s: team2 },
           ],
         });
-      if (format !== "BO1" && game !== "Dota2")
+      if (format === "BO3" || (format !== "BO1" && game !== "Dota2"))
         g.push({
           t: "Тотал карт",
           opts: [
@@ -789,19 +793,33 @@ export function MarketsDialog({
             { v: "Total Maps Over 2.5", l: "Більше 2.5", s: sel || team1 },
           ],
         });
-      if (game === "Dota2")
-        g.push({
-          t: "Події",
-          opts: [
-            { v: "First Blood", l: `${s1} · перша кров`, s: team1 },
-            { v: "First Blood", l: `${s2} · перша кров`, s: team2 },
-            { v: "Roshan", l: `${s1} · Рошан`, s: team1 },
-            { v: "Roshan", l: `${s2} · Рошан`, s: team2 },
-          ],
-        });
       return g;
     }
     const p = `Map${tab}_`;
+    if (game === "Dota2")
+      return [
+        {
+          t: `Переможець карти ${tab}`,
+          opts: [
+            { v: `${p}MapWinner`, l: s1, s: team1 },
+            { v: `${p}MapWinner`, l: s2, s: team2 },
+          ],
+        },
+        {
+          t: "Перша кров",
+          opts: [
+            { v: `${p}First Blood`, l: s1, s: team1 },
+            { v: `${p}First Blood`, l: s2, s: team2 },
+          ],
+        },
+        {
+          t: "Перший Рошан",
+          opts: [
+            { v: `${p}Roshan`, l: s1, s: team1 },
+            { v: `${p}Roshan`, l: s2, s: team2 },
+          ],
+        },
+      ];
     return [
       {
         t: `Переможець карти ${tab}`,
@@ -863,7 +881,7 @@ export function MarketsDialog({
   const txt = bt ? pickText(bt, sel, format) : "";
   const foot = (
     <>
-      {!phone && (
+      {!grid && (
         <span className="mq4ad-mpick">
           <span>Прогноз</span>
           <b>{txt || "Оберіть ринок"}</b>
@@ -901,16 +919,16 @@ export function MarketsDialog({
           <DialogDescription className="mq4t-sr">
             Оберіть ринок для прогнозу
           </DialogDescription>
-          {tabs}
-          {phone ? phoneBody : tab === "main" ? main : mapTab(tab)}
-          {phone && (
+          {maps > 0 && tabs}
+          {grid ? phoneBody : tab === "main" ? main : mapTab(tab)}
+          {grid && (
             <span className="mq4ad-mg-p">
               <span>Прогноз</span>
               <b>{txt || "Оберіть ринок"}</b>
             </span>
           )}
         </div>
-        <div className={`mq4t-dlg-foot mq4ad-mfoot${phone ? " is-ph" : ""}`}>
+        <div className={`mq4t-dlg-foot mq4ad-mfoot${grid ? " is-ph" : ""}`}>
           {foot}
         </div>
       </SwipeSheet>

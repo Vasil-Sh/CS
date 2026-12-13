@@ -4544,3 +4544,17 @@ button.mq4ad-bank:hover {
 .mq4ad-nm-vs > span:first-child {
   max-width: 100%;
 }
+/* «Усі ринки»: багато карт (BO5) — вкладки гортаються */
+.mq4ad-mdlg .mq4ad-mtabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mq4ad-mdlg .mq4ad-mtabs::-webkit-scrollbar {
+  display: none;
+}
+.mq4ad-mdlg .mq4ad-mtabs button {
+  flex: 1 0 auto;
+  padding: 0 14px;
+  white-space: nowrap;
+}
