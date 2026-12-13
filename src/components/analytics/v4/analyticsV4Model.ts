@@ -544,12 +544,28 @@ export function lastMonths(now = Date.now()): [Range, Range] {
 }
 export function quickPairs(
   now = Date.now(),
+  lastTwo = false,
 ): { key: string; label: string; p: [Range, Range] }[] {
   const end = startOfDay(now) + DAY;
   const d = new Date(now);
   const wk = startOfDay(now) - ((d.getDay() + 6) % 7) * DAY;
   const y0 = new Date(d.getFullYear(), 0, 1).getTime();
   const y1 = new Date(d.getFullYear() - 1, 0, 1).getTime();
+  const m1 = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime();
+  const m2 = new Date(d.getFullYear(), d.getMonth() - 2, 1).getTime();
+  const m0 = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const nm = (t: number) => {
+    const n = MONTH_NAME[new Date(t).getMonth()];
+    return n.charAt(0).toUpperCase() + n.slice(1);
+  };
+  const two = {
+    key: "two",
+    label: `${nm(m1)} і ${MONTH_NAME[new Date(m2).getMonth()]}`,
+    p: [
+      { from: m1, to: m0 },
+      { from: m2, to: m1 },
+    ] as [Range, Range],
+  };
   return [
     { key: "month", label: "Цей місяць і минулий", p: lastMonths(now) },
     {
@@ -576,6 +592,7 @@ export function quickPairs(
         { from: y1, to: y0 },
       ],
     },
+    ...(lastTwo ? [two] : []),
   ];
 }
 /** «1–31 жовт.», «1 вер. – 3 жовт.» */

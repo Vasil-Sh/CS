@@ -51,7 +51,7 @@ import {
 } from "./analyticsV4Model";
 import { BankCard, ProfitTab, SummaryCard } from "./AnalyticsProfit";
 import { OddsTab } from "./AnalyticsOdds";
-import { PeriodPickDialog, PeriodsTab } from "./AnalyticsPeriods";
+import { PeriodPickDialog, PeriodsPhone, PeriodsTab } from "./AnalyticsPeriods";
 import { EmptyBoardPhone, EmptyHeroPhone } from "./AnalyticsEmptyPhone";
 import "@/components/profile/v4/ProfileV4.css";
 import "@/components/telegram/v4/TelegramV4.css";
@@ -128,7 +128,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
   const [pair, setPair] = useState<[Range, Range]>(() => lastMonths());
   const [pickOpen, setPickOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<false | "period" | "game" | "all">(false);
 
   // data
   const moves = useMemo(
@@ -381,11 +381,16 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
   );
   const fewBanner = few && (
     <p className="mq4a-few" role="status">
-      <b>
-        ! {list.length}{" "}
-        {list.length === 1 ? "розрахована ставка" : "розрахованих ставок"}
-      </b>{" "}
-      — замало для надійного висновку. Показники стануть точнішими після 10.
+      <span className="mq4a-head-i" aria-hidden="true">
+        !
+      </span>
+      <span>
+        <b>
+          {list.length}{" "}
+          {list.length === 1 ? "розрахована ставка" : "розрахованих ставок"}
+        </b>{" "}
+        — замало для надійного висновку. Показники стануть точнішими після 10.
+      </span>
     </p>
   );
 
@@ -691,7 +696,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
               type="button"
               className="mq4a-mfilt"
               aria-label="Фільтри"
-              onClick={() => setSheet(true)}
+              onClick={() => setSheet("all")}
             >
               <svg
                 width="20"
@@ -713,14 +718,14 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
             <button
               type="button"
               className="mq4a-mpill"
-              onClick={() => setSheet(true)}
+              onClick={() => setSheet("period")}
             >
               Період · <b>{periodShort(f)}</b> <Caret />
             </button>
             <button
               type="button"
               className="mq4a-mpill"
-              onClick={() => setSheet(true)}
+              onClick={() => setSheet("game")}
             >
               Гра · <b>{GAME_LABEL[f.game]}</b> <Caret />
             </button>
@@ -758,7 +763,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
                 />
                 {headlineEl}
               </>
-            ) : tab === "odds" ? (
+            ) : (
               <section className="mq4t-card mq4a-mstrip">
                 <span className="mq4a-row">
                   <span className="mq4a-lab">Банк</span>
@@ -776,13 +781,24 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
                   {t.n} розраховані
                 </span>
               </section>
-            ) : null}
+            )}
             {fewBanner}
-            {!filteredEmpty && !empty && tabBody}
+            {!filteredEmpty &&
+              !empty &&
+              (tab === "periods" ? (
+                <PeriodsPhone
+                  pool={pool}
+                  pair={pair}
+                  cur={f.cur}
+                  onPick={() => setPickOpen(true)}
+                />
+              ) : (
+                tabBody
+              ))}
           </>
         )}
         <p className="mq4t-foot">{FOOT}</p>
-        <Dialog open={sheet} onOpenChange={(o) => !o && setSheet(false)}>
+        <Dialog open={!!sheet} onOpenChange={(o) => !o && setSheet(false)}>
           <SwipeSheet
             className="mq4p-dialog mq4t-dlg mq4a-dlg mq4a-fs"
             onClose={() => setSheet(false)}
@@ -791,7 +807,13 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
               <div className="mq4t-dlg-head">
                 <span>
                   <span className="mq4t-lab is-xs">Аналітика</span>
-                  <DialogTitle>Фільтри</DialogTitle>
+                  <DialogTitle>
+                    {sheet === "period"
+                      ? "Період"
+                      : sheet === "game"
+                        ? "Гра"
+                        : "Фільтри"}
+                  </DialogTitle>
                 </span>
                 <button type="button" className="mq4a-lnk is-b" onClick={reset}>
                   Скинути
@@ -803,49 +825,44 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
               <DialogDescription className="mq4t-sr">
                 Період, гра й валюта аналітики
               </DialogDescription>
-              <span className="mq4a-lab">Період</span>
-              <div className="mq4a-fs-g is-3">
-                {PERIODS.map(([k, l]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={f.period === k}
-                    onClick={() =>
-                      k === "custom"
-                        ? setCustomOpen(true)
-                        : setFilters({ period: k }, true)
-                    }
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-              <span className="mq4a-lab">Гра</span>
-              <div className="mq4a-fs-g is-3">
-                {(Object.keys(GAME_LABEL) as Game[]).map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    aria-pressed={f.game === g}
-                    onClick={() => setFilters({ game: g }, true)}
-                  >
-                    {GAME_LABEL[g]}
-                  </button>
-                ))}
-              </div>
-              <span className="mq4a-lab">Валюта</span>
-              <div className="mq4a-fs-g is-2">
-                {(["UAH", "USD"] as Cur[]).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={f.cur === c}
-                    onClick={() => setFilters({ cur: c }, true)}
-                  >
-                    {c === "UAH" ? "₴ гривня" : "$ долар"}
-                  </button>
-                ))}
-              </div>
+              {sheet !== "game" && (
+                <>
+                  <span className="mq4a-lab">Період</span>
+                  <div className="mq4a-fs-g is-3">
+                    {PERIODS.map(([k, l]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={f.period === k}
+                        onClick={() =>
+                          k === "custom"
+                            ? setCustomOpen(true)
+                            : setFilters({ period: k }, true)
+                        }
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {sheet !== "period" && (
+                <>
+                  <span className="mq4a-lab">Гра</span>
+                  <div className="mq4a-fs-g is-3">
+                    {(Object.keys(GAME_LABEL) as Game[]).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        aria-pressed={f.game === g}
+                        onClick={() => setFilters({ game: g }, true)}
+                      >
+                        {GAME_LABEL[g]}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
               <span className="mq4a-fs-n">
                 <b>{cnt}</b>
                 <span className="mq4a-mut">

@@ -77,7 +77,7 @@ export function PeriodPickDialog({
         toInput(pair[1].to - DAY),
       ]);
   }, [open, pair]);
-  const quick = quickPairs();
+  const quick = quickPairs(Date.now(), !!phone);
   const ranges: Range[] = [0, 1].map((i) => ({
     from: fromInput(v[i * 2] || ""),
     to: fromInput(v[i * 2 + 1] || "") + DAY,
@@ -119,7 +119,7 @@ export function PeriodPickDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <SwipeSheet
-        className="mq4p-dialog mq4t-dlg mq4a-dlg mq4a-pp"
+        className={`mq4p-dialog mq4t-dlg mq4a-dlg mq4a-pp${phone ? " is-phone" : ""}`}
         onClose={onClose}
       >
         <div className="mq4t-dlg-body">
@@ -143,7 +143,7 @@ export function PeriodPickDialog({
           {!single && (
             <>
               <span className="mq4a-lab">Швидкий вибір</span>
-              <div className="mq4a-pp-q">
+              <div className={`mq4a-pp-q${phone ? " is-list" : ""}`}>
                 {quick.map((q) => (
                   <button
                     key={q.key}
@@ -186,6 +186,11 @@ export function PeriodPickDialog({
               )}
             </fieldset>
           ))}
+          {phone && !single && !bad && (
+            <span className="mq4a-pp-chip">
+              {daysIn(ranges[0])} і {daysIn(ranges[1])} днів
+            </span>
+          )}
           <span className="mq4a-mut mq4a-pp-note">
             До 366 днів у {single ? "періоді" : "кожному періоді"}, початкова й
             кінцева дати включені.
@@ -735,3 +740,450 @@ export const shiftDays = (r: Range, days: number): Range => ({
   to: r.to + days * DAY,
 });
 export { dmy };
+
+/* ══ Телефон — AnMobilePeriods ══ */
+export function PeriodsPhone({
+  pool,
+  pair,
+  cur,
+  onPick,
+}: {
+  pool: Bet[];
+  pair: [Range, Range];
+  cur: Cur;
+  onPick: () => void;
+}) {
+  const [A, B] = pair;
+  const la = within(pool, A);
+  const lb = within(pool, B);
+  const ta = totals(la);
+  const tb = totals(lb);
+  const sa = rangeShort(A, 0);
+  const sb = rangeShort(B, 1);
+  const na = monthName(A) || "період 1";
+  const nb = monthName(B) || "період 2";
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  const ca = cumulative(la, A);
+  const cb = cumulative(lb, B);
+  const ch = changes(
+    la,
+    lb,
+    [na, nb === "період 2" ? "попередньому періоді" : nb],
+    cur,
+    money,
+  );
+  const sign = (v: number, txt: string) =>
+    v > 0 ? `▲ +${txt}` : v < 0 ? `▼ −${txt}` : txt;
+  const rows: [string, string, string, string, number | null, boolean][] = [
+    [
+      "Чистий результат",
+      ta.n ? money(ta.profit, cur, true) : "—",
+      tb.n ? money(tb.profit, cur, true) : "—",
+      ta.n && tb.n
+        ? sign(
+            ta.profit - tb.profit,
+            money(Math.abs(ta.profit - tb.profit), cur),
+          )
+        : "—",
+      ta.n && tb.n ? ta.profit - tb.profit : null,
+      true,
+    ],
+    [
+      "ROI",
+      spct(ta.roi),
+      spct(tb.roi),
+      ta.roi != null && tb.roi != null
+        ? sign(
+            ta.roi - tb.roi,
+            `${pct(Math.abs(ta.roi - tb.roi), 1).replace("%", "")} в.п.`,
+          )
+        : "—",
+      ta.roi != null && tb.roi != null ? ta.roi - tb.roi : null,
+      true,
+    ],
+    [
+      "Вінрейт",
+      pct(ta.winrate),
+      pct(tb.winrate),
+      ta.winrate != null && tb.winrate != null
+        ? sign(
+            Math.round(ta.winrate - tb.winrate),
+            `${Math.abs(Math.round(ta.winrate - tb.winrate))} в.п.`,
+          )
+        : "—",
+      ta.winrate != null && tb.winrate != null
+        ? Math.round(ta.winrate - tb.winrate)
+        : null,
+      true,
+    ],
+    [
+      "Розраховано",
+      String(ta.n),
+      String(tb.n),
+      `${ta.n - tb.n > 0 ? "+" : ta.n - tb.n < 0 ? "−" : ""}${Math.abs(ta.n - tb.n)}`,
+      null,
+      false,
+    ],
+    [
+      "Середній коеф.",
+      o2(ta.avgOdds),
+      o2(tb.avgOdds),
+      ta.avgOdds && tb.avgOdds
+        ? `${ta.avgOdds - tb.avgOdds >= 0 ? "+" : "−"}${o2(Math.abs(ta.avgOdds - tb.avgOdds))}`
+        : "—",
+      null,
+      false,
+    ],
+    [
+      "Оборот",
+      money(ta.turnover, cur),
+      money(tb.turnover, cur),
+      money(ta.turnover - tb.turnover, cur, true),
+      null,
+      false,
+    ],
+  ];
+  const games = (["cs2", "dota2"] as const)
+    .map((g) => ({
+      g,
+      a: totals(la.filter((b) => gameOf(b) === g)),
+      b: totals(lb.filter((b) => gameOf(b) === g)),
+    }))
+    .filter((x) => x.a.n || x.b.n);
+  const gmax = Math.max(
+    1,
+    ...games.flatMap((x) => [Math.abs(x.a.profit), Math.abs(x.b.profit)]),
+  );
+  const better = games.filter((x) => x.a.profit > x.b.profit);
+  const most = [...games].sort(
+    (p, q) => q.a.profit - q.b.profit - (p.a.profit - p.b.profit),
+  )[0];
+  const turned = games.find((x) => x.a.profit > 0 && x.b.profit < 0);
+  const dist = (t: typeof ta, name: string, cls: string) => (
+    <div className="mq4a-pd">
+      <span className="mq4a-row">
+        <b>{cap(name)}</b>
+        <span className="mq4a-mut">
+          <b className="is-g">{t.wins} В</b> ·{" "}
+          <b className="is-r">{t.losses} П</b>
+        </span>
+      </span>
+      <span className={`mq4a-pd-b ${cls}`}>
+        {t.n ? (
+          <>
+            <i style={{ flex: t.wins || 0.001 }}>
+              {t.wins ? pct(t.winrate) : ""}
+            </i>
+            <i style={{ flex: t.losses || 0.001 }} />
+          </>
+        ) : (
+          <i className="is-none">немає записів</i>
+        )}
+      </span>
+    </div>
+  );
+  // cumulative chart
+  const n = Math.max(daysIn(A), cb.length, 2);
+  const vals = [...ca, ...cb, 0];
+  const lo0 = Math.min(...vals);
+  const hi0 = Math.max(...vals);
+  const pad = Math.max((hi0 - lo0) * 0.1, 1);
+  const lo = lo0 - pad;
+  const hi = hi0 + pad;
+  const W = 1000;
+  const H = 170;
+  const x = (i: number) => (i / (n - 1)) * W;
+  const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
+  const pts = (l: number[]) =>
+    l.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const ticks = niceTicks(lo, hi, 2);
+  const la1 = ca[ca.length - 1] ?? 0;
+  const lb1 = cb[Math.min(cb.length, ca.length) - 1] ?? 0;
+  const pctX = (i: number) => `${(x(i) / W) * 100}%`;
+  const pctY = (v: number) => `${(y(v) / H) * 100}%`;
+  return (
+    <>
+      <section className="mq4a-mboard" aria-label="Періоди">
+        <div className="mq4a-mpp">
+          {pair.map((r, i) => (
+            <button
+              key={i}
+              type="button"
+              className={i === 0 ? "is-a" : ""}
+              onClick={onPick}
+            >
+              <span>
+                <i className={i ? "is-dash" : ""} aria-hidden="true" />
+                Період {i + 1}
+              </span>
+              <b>{rangeText(r)}</b>
+              <span>
+                {daysIn(r)} {daysW(daysIn(r))}
+              </span>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="mq4a-mpp-go" onClick={onPick}>
+          ⇄ Змінити періоди
+        </button>
+        <span className="mq4a-mut mq4a-mpp-cap">
+          {daysIn(A)} і {daysIn(B)} днів — графік вирівняно за днями від
+          початку.
+        </span>
+      </section>
+      <section className="mq4a-wc mq4a-ptab" aria-label="Показники">
+        <span className="mq4a-ptab-h">
+          <span>Показник</span>
+          <span>
+            {cap(sa)} / {sb}
+          </span>
+          <span>Зміна</span>
+        </span>
+        {rows.map(([l, va, vb, d, dv, col]) => (
+          <span key={l} className="mq4a-ptab-r">
+            <span>{l}</span>
+            <span>
+              <b>{va}</b>
+              <span>{vb}</span>
+            </span>
+            <b
+              className={
+                col && dv != null && dv !== 0 ? (dv > 0 ? "is-g" : "is-r") : ""
+              }
+            >
+              {d}
+            </b>
+          </span>
+        ))}
+      </section>
+      <section className="mq4a-wc" aria-label="Динаміка прибутку">
+        <span className="mq4a-wc-h">
+          <span>
+            <h3>Динаміка прибутку</h3>
+            <span className="mq4a-mut">
+              — {na} · - - {nb}
+            </span>
+          </span>
+        </span>
+        <div className="mq4a-mcum">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {ticks.map((v) => (
+              <line
+                key={v}
+                x1="0"
+                x2={W}
+                y1={y(v)}
+                y2={y(v)}
+                stroke="#dfe2e8"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            <polyline
+              points={pts(cb)}
+              fill="none"
+              stroke="#9aa0ad"
+              strokeWidth="2"
+              strokeDasharray="5 5"
+              vectorEffect="non-scaling-stroke"
+            />
+            <polyline
+              className="mq4a-bline"
+              pathLength={1}
+              points={pts(ca)}
+              fill="none"
+              stroke="#171a21"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {ticks.map((v) => (
+            <span key={v} className="mq4a-axl is-y" style={{ top: pctY(v) }}>
+              {v > 0 ? "+" : ""}
+              {new Intl.NumberFormat("uk-UA").format(Math.abs(v) < 0.5 ? 0 : v)}
+            </span>
+          ))}
+          {[1, 10, 20, 30]
+            .filter((d) => d <= n)
+            .map((d) => (
+              <span
+                key={d}
+                className="mq4a-axl is-x"
+                style={{ left: pctX(d - 1) }}
+              >
+                {d === 1 ? "день 1" : d}
+              </span>
+            ))}
+          {ca.length > 0 && (
+            <>
+              <span
+                className="mq4a-mcum-d is-a"
+                style={{ left: pctX(ca.length - 1), top: pctY(la1) }}
+              />
+              <b
+                className="mq4a-mcum-l"
+                style={{ left: pctX(ca.length - 1), top: pctY(la1) }}
+              >
+                {money(la1, cur, true).replace(/\s[₴$]$/, "")}
+              </b>
+            </>
+          )}
+          {cb.length > 0 && (
+            <>
+              <span
+                className="mq4a-mcum-d is-b"
+                style={{
+                  left: pctX(Math.min(cb.length, Math.max(ca.length, 1)) - 1),
+                  top: pctY(lb1),
+                }}
+              />
+              <b
+                className="mq4a-mcum-l is-b"
+                style={{
+                  left: pctX(Math.min(cb.length, Math.max(ca.length, 1)) - 1),
+                  top: pctY(lb1),
+                }}
+              >
+                {money(lb1, cur, true).replace(/\s[₴$]$/, "")}
+              </b>
+            </>
+          )}
+        </div>
+      </section>
+      <section className="mq4a-wc" aria-label="Що змінилось">
+        <span className="mq4a-wc-h">
+          <span>
+            <h3>Що змінилось</h3>
+            <span className="mq4a-mut">
+              {cap(na)} проти {nb}
+            </span>
+          </span>
+        </span>
+        {ch.length ? (
+          ch.map((c, i) => (
+            <div
+              key={c.title}
+              className="mq4a-mchg"
+              style={{ animationDelay: `${i * 0.08}s` }}
+            >
+              <b
+                className={
+                  c.up === true
+                    ? "is-g"
+                    : c.up === false
+                      ? "is-r"
+                      : /більше|вищі/.test(c.title)
+                        ? "is-y"
+                        : "is-b"
+                }
+                aria-hidden="true"
+              >
+                {c.up === true
+                  ? "▲"
+                  : c.up === false
+                    ? "▼"
+                    : /більше|вищі/.test(c.title)
+                      ? "↗"
+                      : "↘"}
+              </b>
+              <span>
+                <b>{c.title}</b>
+                <span>{c.text}</span>
+              </span>
+            </div>
+          ))
+        ) : (
+          <span className="mq4a-mboard-n">
+            Поки нема з чим порівнювати — потрібні розраховані записи в обох
+            періодах.
+          </span>
+        )}
+        <Link className="mq4a-blnk" to="/app/my-bets?tab=records">
+          Відкрити записи →
+        </Link>
+      </section>
+      <section className="mq4a-wc" aria-label="Розподіл результатів">
+        <h3>Розподіл результатів</h3>
+        {dist(ta, na, "is-a")}
+        {dist(tb, nb, "is-b")}
+      </section>
+      <section className="mq4a-wc" aria-label="За грою">
+        <span className="mq4a-wc-h">
+          <span>
+            <h3>За грою</h3>
+            <span className="mq4a-mut">Чистий результат у кожному періоді</span>
+          </span>
+          <Link className="mq4a-blnk" to="/app/my-bets?tab=records">
+            Записи →
+          </Link>
+        </span>
+        {games.map((g) => {
+          const d = g.a.profit - g.b.profit;
+          return (
+            <div key={g.g} className="mq4a-mg">
+              <span className="mq4a-mg-h">
+                <b className="mq4a-mg-i">{g.g === "cs2" ? "CS2" : "D2"}</b>
+                <span>
+                  <b>{g.g === "cs2" ? "Counter-Strike 2" : "Dota 2"}</b>
+                  <span>
+                    {g.a.n} і {g.b.n} {recW(g.b.n)}
+                  </span>
+                </span>
+                <b className={d >= 0 ? "is-g" : "is-r"}>
+                  {d >= 0 ? "▲ " : "▼ "}
+                  {money(d, cur, true)}
+                </b>
+              </span>
+              <span className="mq4a-mg-r">
+                <span>{sa}</span>
+                <span className="mq4a-mg-t">
+                  <i
+                    className={g.a.profit < 0 ? "is-r" : "is-g"}
+                    style={{ width: `${(Math.abs(g.a.profit) / gmax) * 100}%` }}
+                  />
+                </span>
+                <b className={g.a.profit < 0 ? "is-r" : "is-g"}>
+                  {money(g.a.profit, cur, true)}
+                </b>
+                <span>{sb}</span>
+                <span className="mq4a-mg-t">
+                  <i
+                    className={g.b.profit < 0 ? "is-r" : "is-n"}
+                    style={{ width: `${(Math.abs(g.b.profit) / gmax) * 100}%` }}
+                  />
+                </span>
+                <b className={g.b.profit < 0 ? "is-r" : "is-n"}>
+                  {money(g.b.profit, cur, true)}
+                </b>
+              </span>
+            </div>
+          );
+        })}
+        {games.length > 0 && most && (
+          <span className={`mq4a-mg-note${better.length ? "" : " is-r"}`}>
+            {better.length === games.length && games.length > 1
+              ? "Обидві гри покращились. "
+              : better.length === 0
+                ? "Результат у кожній грі гірший, ніж у попередньому періоді. "
+                : ""}
+            {turned ? (
+              <>
+                Найбільший приріст — <b>{GAME_LABEL[turned.g]}</b>: з мінуса в
+                плюс.
+              </>
+            ) : (
+              <>
+                Найбільша зміна — <b>{GAME_LABEL[most.g]}</b>:{" "}
+                {money(most.a.profit - most.b.profit, cur, true)}.
+              </>
+            )}
+          </span>
+        )}
+      </section>
+    </>
+  );
+}
