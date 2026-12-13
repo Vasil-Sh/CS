@@ -774,38 +774,57 @@ export function useBettingForm({
     return "";
   };
 
-  const parseMatchFromUrl = async (url: string) => {
+  /** Fills the match from an HLTV / Dota link. `quiet` skips the toasts (the v4
+   * form shows its own banner) and returns what was recognised. */
+  const parseMatchFromUrl = async (
+    url: string,
+    quiet = false,
+  ): Promise<{
+    team1: string;
+    team2: string;
+    tournament: string;
+    game: "CS2" | "Dota2";
+  } | null> => {
     setIsParsingMatch(true);
+    const say = (ok: boolean, msg: string) => {
+      if (!quiet) (ok ? toast.success : toast.error)(msg);
+    };
     try {
-      if (url.includes("dota2")) {
-        const r = parseDota2MatchFromUrl(url);
-        if (r) {
-          setFormData((prev) => ({
-            ...prev,
-            game: "Dota2",
-            team1: r.team1,
-            team2: r.team2,
-            tournament: r.tournament,
-            riskyTeams: detectRisky(r.team1, r.team2, "Dota"),
-          }));
-          toast.success("Інформацію про Dota 2 матч успішно отримано!");
-        } else toast.error("Не вдалося розпарсити Dota 2 URL");
-      } else if (url.includes("hltv.org/matches/")) {
-        const r = parseCS2MatchFromUrl(url);
-        if (r) {
-          setFormData((prev) => ({
-            ...prev,
-            game: "CS2",
-            team1: r.team1,
-            team2: r.team2,
-            tournament: r.tournament,
-            riskyTeams: detectRisky(r.team1, r.team2, "CS"),
-          }));
-          toast.success("Інформацію про CS2 матч успішно отримано!");
-        } else toast.error('Не вдалося знайти "vs" у посиланні');
-      } else toast.error("Невідомий формат URL");
+      const dota = url.includes("dota2");
+      if (!dota && !url.includes("hltv.org/matches/")) {
+        say(false, "Невідомий формат URL");
+        return null;
+      }
+      const r = dota ? parseDota2MatchFromUrl(url) : parseCS2MatchFromUrl(url);
+      if (!r) {
+        say(
+          false,
+          dota
+            ? "Не вдалося розпарсити Dota 2 URL"
+            : 'Не вдалося знайти "vs" у посиланні',
+        );
+        return null;
+      }
+      const game = dota ? "Dota2" : "CS2";
+      setFormData((prev) => ({
+        ...prev,
+        game,
+        team1: r.team1,
+        team2: r.team2,
+        tournament: r.tournament,
+        matchUrl: quiet ? url : prev.matchUrl,
+        riskyTeams: detectRisky(r.team1, r.team2, dota ? "Dota" : "CS"),
+      }));
+      say(
+        true,
+        dota
+          ? "Інформацію про Dota 2 матч успішно отримано!"
+          : "Інформацію про CS2 матч успішно отримано!",
+      );
+      return { team1: r.team1, team2: r.team2, tournament: r.tournament, game };
     } catch {
-      toast.error("Помилка при парсингу URL");
+      say(false, "Помилка при парсингу URL");
+      return null;
     } finally {
       setIsParsingMatch(false);
     }
@@ -1468,5 +1487,6 @@ export function useBettingForm({
     pushExpressEvent,
     chooseStrategy,
     strategies: strategiesRef.current,
+    prefillTimeRef,
   };
 }

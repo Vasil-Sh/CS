@@ -182,7 +182,8 @@ export default function MyBets() {
   useEffect(() => {
     if (goalId || strategyFilter || tabParam === "records") {
       setActiveTab("records");
-    } else if (tabParam === "add") setActiveTab("add");
+    } else setActiveTab("add");
+    if (tabParam === "add") window.scrollTo({ top: 0 });
     setCurrentPage(1);
   }, [goalId, strategyFilter, tabParam]);
 
