@@ -217,4 +217,13 @@ describe("parseMatchUrl (dispatcher)", () => {
   it("returns null for HLTV URL without parseable slug", () => {
     expect(parseMatchUrl("https://www.hltv.org/matches/2386921/")).toBeNull();
   });
+
+  it("splits ESEA tournaments from the second team", () => {
+    const r = parseMatchUrl(
+      "https://www.hltv.org/matches/2401278/zotix-vs-oldboys-pl-esea-advanced-season-59-europe",
+    );
+    expect(r).not.toBeNull();
+    expect(r!.team2.toLowerCase()).toBe("oldboys pl");
+    expect(r!.tournament.toLowerCase()).toContain("esea");
+  });
 });

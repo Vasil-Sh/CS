@@ -4353,3 +4353,194 @@ button.mq4ad-bank:hover {
   flex: 1;
   width: 100%;
 }
+
+/* правки 3 */
+/* оцінка: шанс, EV, Келлі */
+.mq4ad-est {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #eceef2;
+}
+.mq4ad-est.is-hint {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #5f6878;
+  line-height: 1.4;
+}
+.mq4ad-est.is-hint button,
+.mq4ad-est-k button {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--sel);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mq4ad-est-r {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.mq4ad-est-r > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mq4ad-est-r > span + span {
+  padding-left: 12px;
+  border-left: 1px solid #eceef2;
+}
+.mq4ad-est-r > span > span {
+  font-size: 11px;
+  color: var(--mut2);
+}
+.mq4ad-est-r b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.mq4ad-est-r .is-g b {
+  color: #00a045;
+}
+.mq4ad-est-r .is-r b {
+  color: #d4452c;
+}
+.mq4ad-est-k {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e3e6eb;
+  font-size: 12px;
+  color: #5f6878;
+}
+.mq4ad-est-k b {
+  color: var(--ink);
+}
+.mq4ad-est-k.is-r {
+  color: #b4321c;
+}
+/* час без значення: підказка поверх порожнього поля */
+.mq4ad-time {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.mq4ad-time > em {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-style: normal;
+  font-size: 14px;
+  color: #a3a8b4;
+  pointer-events: none;
+}
+.mq4ad-nm-when .mq4ad-time > em {
+  left: 10px;
+  font-size: 13px;
+}
+/* картка матчу з посилання: команди поруч, без порожнечі */
+.mq4ad-nm-vs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mq4ad-nm-vs > span {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.mq4ad-nm-vs > span:last-child {
+  justify-content: flex-start;
+}
+.mq4ad-nm-vs > i {
+  flex: none;
+  padding: 0 2px;
+}
+
+/* «Усі ринки» на телефоні — як на макеті: сітка 2 × N з коефіцієнтами */
+.mq4ad-mg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #ffffff08;
+  border: 1px solid #ffffff10;
+}
+.mq4ad-mg > b {
+  font-size: 13px;
+}
+.mq4ad-mg-o {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.mq4ad-mg-o button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid #ffffff1c;
+  background: transparent;
+  color: #fff;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+  min-width: 0;
+}
+.mq4ad-mg-o button > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mq4ad-mg-o button[aria-pressed="true"] {
+  background: var(--sel);
+  border-color: var(--sel);
+}
+.mq4ad-mg-p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #3a6cf01f;
+  border: 1px solid #3a6cf055;
+  font-size: 13px;
+}
+.mq4ad-mg-p > span {
+  color: #aab0bd;
+  flex: none;
+}
+.mq4ad-mg-p > b {
+  text-align: right;
+}
+.mq4ad-mfoot.is-ph {
+  display: grid !important;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+.mq4ad-mfoot.is-ph .mq4p-btn {
+  height: 48px;
+}
+.mq4ad-nm-vs {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr);
+  justify-content: start;
+}
+.mq4ad-nm-vs > span:first-child {
+  max-width: 100%;
+}

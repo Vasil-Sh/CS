@@ -278,9 +278,12 @@ export const Ico = {
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M4 17a8 8 0 1116 0M12 17l4-5" />
+      <path d="M4.5 16.5a8 8 0 1 1 15 0" />
+      <path d="M12 16l3.5-4.5" />
+      <circle cx="12" cy="16" r="1.2" fill="currentColor" />
     </svg>
   ),
   cal: (
