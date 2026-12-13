@@ -94,7 +94,10 @@ const NAV: {
   {
     k: "jr",
     href: "/app/my-bets?tab=records",
-    match: (p) => p.startsWith("/app/my-bets"),
+    // the add form lives on the same route: only the journal tab is «Журнал»
+    match: (p, s) =>
+      p.startsWith("/app/my-bets") &&
+      /[?&](tab=records|goalId=|strategy=)/.test(s),
   },
   {
     k: "an",
@@ -149,6 +152,7 @@ const DARK_V4 = [
   "/app/strategy",
   "/app/analytics",
   "/app/matches",
+  "/app/my-bets",
 ];
 
 const ICON: Record<

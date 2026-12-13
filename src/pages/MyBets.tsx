@@ -26,6 +26,7 @@ import {
 import { logRender } from "@/lib/devLogger";
 import RecordPageHeader from "@/components/mybets/RecordPageHeader";
 import JournalV4 from "@/components/journal/v4/JournalV4";
+import AddV4 from "@/components/addbet/v4/AddV4";
 import "@/components/mybets/RecordEntry.css";
 import "@/components/mybets/RecordScreen.css";
 import "@/components/mybets/JournalScreen.css";
@@ -640,6 +641,43 @@ export default function MyBets() {
             }}
           />
         )}
+      </>
+    );
+
+  if (activeTab === "add")
+    return (
+      <>
+        <AddV4
+          key={
+            prefillData
+              ? `prefill-${prefillData.game}-${prefillData.team1}`
+              : "default"
+          }
+          username={currentUser}
+          bets={recentBets}
+          bank={{
+            uah: dualBank.uah.currentBank,
+            usd: dualBank.usd.currentBank,
+          }}
+          onJournal={() => {
+            const next = new URLSearchParams(searchParams);
+            next.set("tab", "records");
+            setSearchParams(next);
+            setActiveTab("records");
+            window.scrollTo({ top: 0 });
+          }}
+          onEditBank={() => setBankModalOpen(true)}
+          onRecordAdded={handleRecordAdded}
+          prefillData={prefillData}
+          onPrefillConsumed={() => setPrefillData(null)}
+          expressMatchesData={expressMatchesData}
+          onExpressMatchesConsumed={() => setExpressMatchesData(null)}
+        />
+        <InitialBankModal
+          open={bankModalOpen}
+          onClose={handleBankModalClose}
+          mode={isBankrollInitialized ? "edit" : "setup"}
+        />
       </>
     );
 
