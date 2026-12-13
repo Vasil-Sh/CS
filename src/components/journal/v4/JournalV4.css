@@ -3390,3 +3390,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ══ Журнал: правки 5 ══ */
+/* список на телефоні: біла група з рамкою, заголовок — свій сірий тон (JournalMobile .jgrp/.jgh) */
+.mq4m .mq4j-rows {
+  border: 1px solid #dfe2e8;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px #171a2112;
+}
+.mq4m .mq4j-gh {
+  background: #e4e7ed;
+  color: #3a3f4b;
+  font-size: 11px;
+}
+.mq4m .mq4j-g + .mq4j-g .mq4j-gh {
+  border-top: 1px solid #dfe2e8;
+}
+/* «Стислий список»: іконка в порожньому стані */
+.mq4j-c-empty > span:first-child {
+  display: grid;
+  place-items: center;
+  color: #8fb0ff;
+}
