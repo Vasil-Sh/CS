@@ -24,6 +24,11 @@ export const authHandlers = [
     });
   }),
 
+  // AuthProvider checks a stored token on mount: answer at once (invalid),
+  // so the check settles inside the test instead of after teardown
+  http.get("*/api/auth/me", () =>
+    HttpResponse.json({ error: "Unauthorized" }, { status: 401 }),
+  ),
   http.post("*/api/auth/refresh", () => {
     return HttpResponse.json({
       token: "mock-fresh-access-token",

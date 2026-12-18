@@ -17,8 +17,17 @@ describe("AuthContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    // no real network: /auth/me on mount used to settle after the test
+    // environment was torn down («window is not defined» in CI)
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("offline in tests"))),
+    );
   });
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
 
   describe("initial state", () => {
     it("no localStorage → user = null", () => {
@@ -27,7 +36,7 @@ describe("AuthContext", () => {
       expect(result.current.isAuthenticated).toBe(false);
     });
 
-    it("localStorage restores user", () => {
+    it("localStorage restores user", async () => {
       localStorage.setItem("username", "cached");
       localStorage.setItem("userRole", "admin");
       localStorage.setItem("authToken", "token");
@@ -38,6 +47,8 @@ describe("AuthContext", () => {
         role: "admin",
       });
       expect(result.current.isAdmin).toBe(true);
+      // let the mount-time token check finish inside the test
+      await act(async () => {});
     });
   });
 

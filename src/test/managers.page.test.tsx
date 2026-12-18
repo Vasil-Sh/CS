@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -6,6 +6,12 @@ import { DataProvider } from "@/contexts/DataContext";
 import GoalsManager from "@/components/GoalsManager";
 import StrategyOverview from "@/components/StrategyOverview";
 import RiskManagement from "@/components/RiskManagement";
+
+// AuthProvider checks the stored token on mount: let that settle inside the
+// test, not after the environment is torn down («window is not defined»)
+afterEach(async () => {
+  await new Promise((r) => setTimeout(r, 20));
+});
 
 /** Wrapper that provides a fake auth + data context + router
  *  for components that expect these providers in their tree.

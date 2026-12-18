@@ -135,6 +135,12 @@ describe("Telegram", () => {
 
 import PublicProfile from "@/pages/PublicProfile";
 
+// AuthProvider checks the stored token on mount: let that settle inside the
+// test, not after the environment is torn down («window is not defined»)
+afterEach(async () => {
+  await new Promise((r) => setTimeout(r, 20));
+});
+
 describe("PublicProfile", () => {
   it("renders without crashing", () => {
     const { container } = render(
