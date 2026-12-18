@@ -80,12 +80,9 @@ async function bootstrap() {
       overlay.id = "mq-boot";
       // копія не повторює вхідну анімацію — лише «дихання» й крапки
       overlay
-        .querySelectorAll<HTMLElement>(
-          ".mq-splash-in, .mq-splash-mark svg path",
-        )
+        .querySelectorAll<HTMLElement>(".mq-splash-in, .mq-splash-mark svg")
         .forEach((el) => {
           el.style.animation = "none";
-          el.style.strokeDashoffset = "0";
         });
       document.body.appendChild(overlay);
       const shownFor = performance.now();

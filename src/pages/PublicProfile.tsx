@@ -1,3 +1,4 @@
+import { IqMark } from "@/components/brand/IqMark";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -53,19 +54,7 @@ function Logo() {
   return (
     <Link to="/" className="pp4-logo" aria-label="MatchIQ — на головну">
       <span className="pp4-logo-mark" aria-hidden="true">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7" />
-          <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />
-        </svg>
+        <IqMark small />
       </span>
       MatchIQ
     </Link>

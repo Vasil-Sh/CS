@@ -127,23 +127,22 @@ function wrap(
   return y + (shown.length - 1) * lh;
 }
 
-const LOGO_BARS = "M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7";
-const LOGO_LINE = "m22 3-8.6 8.6a.5.5 0 0 1-.7 0L9.4 8.4a.5.5 0 0 0-.7 0L2 15";
-/** The MatchIQ mark: blue rounded square with the chart icon. */
+const LOGO_WHITE =
+  "M53 96H53A18 18 0 0 1 71 114V172A18 18 0 0 1 53 190H53A18 18 0 0 1 35 172V114A18 18 0 0 1 53 96zM79 128a65 65 0 1 0 130 0a65 65 0 1 0 -130 0zM115 128a29 29 0 1 0 58 0a29 29 0 1 0 -58 0z";
+const LOGO_MINT =
+  "M151.27 164.73L191.27 204.73A18 18 0 0 0 216.73 179.27L176.73 139.27A18 18 0 0 0 151.27 164.73zM32 62a21 21 0 1 0 42 0a21 21 0 1 0 -42 0z";
+/** The MatchIQ mark: blue rounded square with the «iQ» letters. */
 function brand(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
-  rr(ctx, x, y, s, s, s * 0.3);
+  rr(ctx, x, y, s, s, s * 0.227);
   fill(ctx, "#3a6cf0");
   ctx.save();
-  const k = (s * 0.62) / 24;
-  ctx.translate(x + (s - 24 * k) / 2, y + (s - 24 * k) / 2);
-  ctx.scale(k, k);
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 2.3;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  ctx.translate(x, y);
+  ctx.scale(s / 256, s / 256);
   try {
-    ctx.stroke(new Path2D(LOGO_BARS));
-    ctx.stroke(new Path2D(LOGO_LINE));
+    ctx.fillStyle = "#fff";
+    ctx.fill(new Path2D(LOGO_WHITE), "evenodd");
+    ctx.fillStyle = "#3ddc84";
+    ctx.fill(new Path2D(LOGO_MINT));
   } catch {
     /* Path2D strings unsupported — the square alone */
   }
