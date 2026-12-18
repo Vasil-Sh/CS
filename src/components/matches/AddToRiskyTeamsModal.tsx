@@ -1,26 +1,22 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import {
   FALLBACK,
   migrateStatus,
   readRiskStatuses,
 } from "@/components/risk/v4/riskModel";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Check, Info, LoaderCircle, X } from "lucide-react";
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
+import { LoaderCircle, X } from "lucide-react";
+import { LogoImg } from "@/components/ui/logo-img";
 import { toast } from "sonner";
 import { proxyLogoUrl } from "@/lib/logoProxy";
+import { knownLogo } from "@/components/journal/v4/teamLogos";
 import "./AddToRiskyTeamsModal.css";
 
 interface TeamInfo {
@@ -92,27 +88,29 @@ function makeDraft(existing: ExistingTeamInfo | null, game: string): TeamDraft {
 }
 
 function TeamLogo({ team, game }: { team: TeamInfo; game: string }) {
-  const [failed, setFailed] = useState(false);
-  const logo = proxyLogoUrl(team.logo, game);
-
-  return logo && !failed ? (
-    <img
-      className="team-note__logo"
-      src={logo}
-      alt=""
-      onError={() => setFailed(true)}
-    />
-  ) : (
-    <span
-      className="team-note__logo team-note__logo--fallback"
-      aria-hidden="true"
-    >
-      {team.name.charAt(0).toUpperCase()}
+  return (
+    <span className="mq4tn-logo" aria-hidden="true">
+      <LogoImg
+        urls={[knownLogo(team.name, game), proxyLogoUrl(team.logo, game)]}
+        fallback={
+          <span>
+            {team.name
+              .replace(/^team\s+/i, "")
+              .split(/\s+/)
+              .map((w) => w[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase()}
+          </span>
+        }
+      />
     </span>
   );
 }
 
-function TeamNoteContent(props: AddToRiskyTeamsModalProps) {
+function TeamNoteContent(
+  props: AddToRiskyTeamsModalProps & { busy: { current: boolean } },
+) {
   const { team1, team2, onClose, onSaved } = props;
   const id = useId();
   const [selectedTeam, setSelectedTeam] = useState(() => {
@@ -146,6 +144,7 @@ function TeamNoteContent(props: AddToRiskyTeamsModalProps) {
     event.preventDefault();
     if (saveInFlight.current) return;
     saveInFlight.current = true;
+    props.busy.current = true;
     setSaving(true);
     try {
       const entry = {
@@ -200,238 +199,205 @@ function TeamNoteContent(props: AddToRiskyTeamsModalProps) {
       toast.error("Не вдалося зберегти примітку. Спробуйте ще раз.");
     } finally {
       saveInFlight.current = false;
+      props.busy.current = false;
       setSaving(false);
     }
   };
 
+  const statuses = readRiskStatuses();
+  const colorOf = (name: string) =>
+    statuses.find((x) => x.name === name)?.color || "#9aa1ae";
+  const statusOf = (index: number) => {
+    const ex = index === 0 ? props.team1Existing : props.team2Existing;
+    return ex ? migrateStatus(ex.status, statuses) : null;
+  };
+  const MAX = 500;
+
   return (
-    <DialogContent
-      className="team-note"
-      hideCloseButton
-      onEscapeKeyDown={(event) => {
-        if (saving) event.preventDefault();
-      }}
-      onPointerDownOutside={(event) => {
-        if (saving) event.preventDefault();
+    <SwipeSheet
+      className="mq4p-dialog mq4t-dlg mq4tn"
+      onClose={() => {
+        if (!saving) onClose();
       }}
     >
-      <header className="team-note__header">
-        <DialogTitle className="team-note__title">
-          Примітка до команди
-        </DialogTitle>
-        <DialogDescription className="team-note__description">
-          Статус і нотатка з’являться біля матчів команди.
-        </DialogDescription>
-        <button
-          type="button"
-          className="team-note__close"
-          onClick={onClose}
-          disabled={saving}
-          aria-label="Закрити"
-        >
-          <X size={22} aria-hidden="true" />
-        </button>
-      </header>
-
-      <form
-        className="team-note__form"
-        onSubmit={handleSave}
-        aria-busy={saving}
-      >
-        <div className="team-note__body">
-          <fieldset className="team-note__teams" disabled={saving}>
-            <legend className="team-note__label">Команда</legend>
-            <div className="team-note__team-grid">
-              {[team1, team2].map((team, index) => {
-                const selected = selectedTeam === team.name;
-                const existing =
-                  index === 0 ? props.team1Risky : props.team2Risky;
-                return (
-                  <label key={team.name} className="team-note__choice">
-                    <input
-                      className="sr-only"
-                      type="radio"
-                      name={`${id}-team`}
-                      value={team.name}
-                      checked={selected}
-                      onChange={() => setSelectedTeam(team.name)}
-                      aria-label={team.name}
-                    />
-                    <span className="team-note__team-card">
-                      <TeamLogo team={team} game={props.game} />
-                      <span className="team-note__team-copy">
-                        <strong>{team.name}</strong>
-                        <span>
-                          {selected
-                            ? "Обрана команда"
-                            : existing
-                              ? "Є примітка"
-                              : "Обрати"}
-                        </span>
-                      </span>
-                      {selected && (
-                        <span className="team-note__selected">
-                          <Check
-                            size={14}
-                            strokeWidth={2.5}
-                            aria-hidden="true"
-                          />
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <div className="team-note__settings">
-            <div className="team-note__field">
-              <label className="team-note__label" htmlFor={`${id}-status`}>
-                Статус
-              </label>
-              <Select
-                value={draft.status}
-                onValueChange={(status) => updateDraft({ status })}
-                disabled={saving}
-              >
-                <SelectTrigger
-                  id={`${id}-status`}
-                  className="team-note__select"
-                  aria-describedby={`${id}-status-hint`}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="team-note__menu">
-                  {statusOptions().map((option) => (
-                    <SelectItem
-                      key={option.value}
-                      value={option.value}
-                      className="team-note__option"
-                    >
-                      <span className="team-note__select-value">
-                        <span
-                          className={`team-note__dot team-note__dot--${option.tone}`}
-                          aria-hidden="true"
-                        />
-                        {option.value}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="team-note__field">
-              <label className="team-note__label" htmlFor={`${id}-game`}>
-                Гра
-              </label>
-              <Select
-                value={draft.game}
-                onValueChange={(game) => updateDraft({ game })}
-                disabled={saving}
-              >
-                <SelectTrigger id={`${id}-game`} className="team-note__select">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="team-note__menu">
-                  {GAME_OPTIONS.map((option) => (
-                    <SelectItem
-                      key={option.value}
-                      value={option.value}
-                      className="team-note__option"
-                    >
-                      <span className="team-note__select-value">
-                        <img
-                          src={option.iconSrc}
-                          alt=""
-                          width={24}
-                          height={24}
-                        />
-                        {option.label}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <p
-              className="team-note__hint"
-              id={`${id}-status-hint`}
-              aria-live="polite"
+      <form className="mq4tn-form" onSubmit={handleSave} aria-busy={saving}>
+        <div className="mq4t-dlg-body">
+          <div className="mq4t-dlg-head is-plain">
+            <span>
+              <span className="mq4tn-from">
+                з матчу {team1.name} — {team2.name}
+              </span>
+              <DialogTitle>Примітка до команди</DialogTitle>
+              <DialogDescription className="mq4t-sr">
+                Статус і нотатка з’являться біля матчів команди.
+              </DialogDescription>
+            </span>
+            <button
+              type="button"
+              className="mq4p-round"
+              onClick={onClose}
+              disabled={saving}
+              aria-label="Закрити"
             >
-              {selectedStatus?.hint || "Оберіть статус команди."}
-            </p>
+              <X size={18} aria-hidden="true" />
+            </button>
           </div>
 
-          <div className="team-note__field">
-            <div className="team-note__label-row">
-              <label className="team-note__label" htmlFor={`${id}-notes`}>
-                Нотатка
-              </label>
-              <span id={`${id}-optional`}>Необов’язково</span>
-            </div>
-            <Textarea
+          <fieldset className="mq4tn-teams" disabled={saving}>
+            <legend className="mq4t-sr">Команда</legend>
+            {[team1, team2].map((team, index) => {
+              const selected = selectedTeam === team.name;
+              const st = statusOf(index);
+              return (
+                <label
+                  key={team.name}
+                  className={`mq4tn-team${selected ? " is-on" : ""}`}
+                >
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name={`${id}-team`}
+                    value={team.name}
+                    checked={selected}
+                    onChange={() => setSelectedTeam(team.name)}
+                    aria-label={team.name}
+                  />
+                  <TeamLogo team={team} game={props.game} />
+                  <span>
+                    <b>{team.name}</b>
+                    {st ? (
+                      <span style={{ color: colorOf(st) }}>
+                        у реєстрі · {st}
+                      </span>
+                    ) : (
+                      <span>{selected ? "Обрана команда" : "Обрати"}</span>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+
+          <fieldset className="mq4tn-sec" disabled={saving}>
+            <legend className="mq4tn-lab">Статус</legend>
+            <span className="mq4tn-chips" role="radiogroup" aria-label="Статус">
+              {statuses.map((o) => (
+                <label
+                  key={o.name}
+                  className={`mq4tn-chip${draft.status === o.name ? " is-on" : ""}`}
+                  style={{ "--c": o.color } as CSSProperties}
+                >
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name={`${id}-status`}
+                    value={o.name}
+                    checked={draft.status === o.name}
+                    onChange={() => updateDraft({ status: o.name })}
+                    aria-label={o.name}
+                  />
+                  <i aria-hidden="true" />
+                  {o.name}
+                </label>
+              ))}
+            </span>
+          </fieldset>
+          <p className="mq4tn-hint" aria-live="polite">
+            {selectedStatus ? (
+              <>
+                <b style={{ color: colorOf(selectedStatus.value) }}>
+                  {selectedStatus.value}:
+                </b>{" "}
+                {selectedStatus.hint || "без пояснення"}
+              </>
+            ) : (
+              "Оберіть статус команди."
+            )}
+          </p>
+
+          <fieldset className="mq4tn-sec" disabled={saving}>
+            <legend className="mq4tn-lab">Гра</legend>
+            <span className="mq4tn-seg" role="radiogroup" aria-label="Гра">
+              {GAME_OPTIONS.map((o) => (
+                <label
+                  key={o.value}
+                  className={draft.game === o.value ? "is-on" : ""}
+                >
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name={`${id}-game`}
+                    value={o.value}
+                    checked={draft.game === o.value}
+                    onChange={() => updateDraft({ game: o.value })}
+                    aria-label={o.label}
+                  />
+                  {o.label}
+                </label>
+              ))}
+            </span>
+          </fieldset>
+
+          <div className="mq4tn-sec">
+            <span className="mq4tn-lab is-row">
+              <label htmlFor={`${id}-notes`}>Нотатка</label>
+              <span>
+                {draft.notes.length} / {MAX}
+              </span>
+            </span>
+            <textarea
               id={`${id}-notes`}
-              className="team-note__textarea"
+              className="mq4tn-note"
               rows={4}
+              maxLength={MAX}
               value={draft.notes}
               onChange={(event) => updateDraft({ notes: event.target.value })}
               placeholder="На що звернути увагу перед наступним матчем?"
-              aria-describedby={`${id}-optional ${id}-scope`}
               disabled={saving}
             />
-            <p
-              className="team-note__scope"
-              id={`${id}-scope`}
-              aria-live="polite"
-            >
-              <Info size={17} aria-hidden="true" />
-              <span>Збережеться лише для {selectedTeam}.</span>
-            </p>
+            <span className="mq4tn-scope">
+              Збережеться лише для {selectedTeam}.
+            </span>
           </div>
         </div>
 
-        <footer className="team-note__footer">
+        <div className="mq4t-dlg-foot is-split">
           <button
             type="button"
-            className="team-note__button"
+            className="mq4p-btn is-outline"
             onClick={onClose}
             disabled={saving}
           >
             Скасувати
           </button>
-          <button
-            type="submit"
-            className="team-note__button team-note__button--primary"
-            disabled={saving}
-          >
-            {saving ? (
+          <button type="submit" className="mq4p-btn is-green" disabled={saving}>
+            {saving && (
               <LoaderCircle
-                size={19}
+                size={17}
                 className="team-note__spinner"
                 aria-hidden="true"
               />
-            ) : (
-              <Check size={19} aria-hidden="true" />
             )}
             {saving
               ? "Збереження…"
               : isEditingExisting
-                ? "Оновити примітку"
-                : "Зберегти примітку"}
+                ? "Оновити в «Ризиках»"
+                : "Зберегти в «Ризики»"}
           </button>
-        </footer>
+        </div>
       </form>
-    </DialogContent>
+    </SwipeSheet>
   );
 }
 
 export default function AddToRiskyTeamsModal(props: AddToRiskyTeamsModalProps) {
+  // while a save is in flight Escape or a tap outside must not close it
+  const busy = useRef(false);
   return (
     <Dialog
       open={props.open}
       onOpenChange={(open) => {
-        if (!open) props.onClose();
+        if (!open && !busy.current) props.onClose();
       }}
     >
       {props.open && (
@@ -443,6 +409,7 @@ export default function AddToRiskyTeamsModal(props: AddToRiskyTeamsModalProps) {
             props.initialTeam,
           ])}
           {...props}
+          busy={busy}
         />
       )}
     </Dialog>

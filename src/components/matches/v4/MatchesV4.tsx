@@ -106,6 +106,8 @@ export default function MatchesV4({
   const [pins, setPins] = useState<string[]>(() => readPins(username));
   const [pick, setPick] = useState<Record<string, 1 | 2>>({});
   const [exOpen, setExOpen] = useState(false);
+  // phone: pick several matches for an express straight from the list
+  const [multi, setMulti] = useState(false);
   const [more, setMore] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
   const [view, setView] = useState<"list" | "results">("list");
@@ -285,6 +287,7 @@ export default function MatchesV4({
       onAdd={() => m.handleAddToBets(x)}
       onNote={() => onNote(x)}
       onExpress={() => toggleEx(x)}
+      multi={multi && x.matchStatus !== "finished"}
     />
   );
   const ad = (c: ScheduleAdCampaign | null, alt?: boolean) =>
@@ -788,22 +791,28 @@ export default function MatchesV4({
   );
   const filterBody = (
     <>
-      <span className="mq4a-lab">Гра</span>
-      {chips<"all" | "CS2" | "Dota2">(
-        [
-          ["all", "Усі ігри"],
-          ["CS2", "CS2"],
-          ["Dota2", "Dota 2"],
-        ],
-        (k) => f.game === k,
-        (k) => setF({ ...f, game: k }),
-      )}
-      <span className="mq4a-lab">Формат</span>
-      {chips<Fmt>(
-        FMTS.map((x) => [x, x]),
-        (k) => f.fmts.includes(k),
-        toggleFmt,
-      )}
+      <span className="mq4mt-f2">
+        <span>
+          <span className="mq4a-lab">Гра</span>
+          {chips<"all" | "CS2" | "Dota2">(
+            [
+              ["all", "Усі"],
+              ["CS2", "CS2"],
+              ["Dota2", "Dota 2"],
+            ],
+            (k) => f.game === k,
+            (k) => setF({ ...f, game: k }),
+          )}
+        </span>
+        <span>
+          <span className="mq4a-lab">Формат</span>
+          {chips<Fmt>(
+            FMTS.map((x) => [x, x]),
+            (k) => f.fmts.includes(k),
+            toggleFmt,
+          )}
+        </span>
+      </span>
       {tours.length > 0 && (
         <>
           <span className="mq4a-row">
@@ -814,17 +823,19 @@ export default function MatchesV4({
               </span>
             )}
           </span>
-          {chips<string>(
-            (allTours
-              ? tours
-              : [
-                  ...f.tours,
-                  ...tours.filter((x) => !f.tours.includes(x)),
-                ].slice(0, 5)
-            ).map((x) => [x, x]),
-            (k) => f.tours.includes(k),
-            toggleTour,
-          )}
+          <span className="mq4mt-tours">
+            {chips<string>(
+              (allTours
+                ? tours
+                : [
+                    ...f.tours,
+                    ...tours.filter((x) => !f.tours.includes(x)),
+                  ].slice(0, 5)
+              ).map((x) => [x, x]),
+              (k) => f.tours.includes(k),
+              toggleTour,
+            )}
+          </span>
           {tours.length > 5 && (
             <button
               type="button"
@@ -1269,7 +1280,18 @@ export default function MatchesV4({
               </button>
             </span>
             <section className="mq4mt-board is-ph">
-              {updated}
+              <span className="mq4mt-ph-top">
+                {updated}
+                <button
+                  type="button"
+                  className={`mq4mt-multi${multi ? " is-on" : ""}`}
+                  aria-pressed={multi}
+                  onClick={() => setMulti(!multi)}
+                >
+                  <i aria-hidden="true">{multi ? "✓" : ""}</i>
+                  {multi ? `Експрес · ${exList.length}` : "Вибрати в експрес"}
+                </button>
+              </span>
               {body}
             </section>
             <p className="mq4t-foot">{FOOT}</p>

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import AddToRiskyTeamsModal from "@/components/matches/AddToRiskyTeamsModal";
 
@@ -48,12 +49,8 @@ describe("team note dialog", () => {
       "Статус і нотатка з’являться біля матчів команди.",
     );
     expect(screen.getByRole("radio", { name: "Lynn Vision" })).toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "Перевірити",
-    );
-    expect(screen.getByRole("combobox", { name: "Гра" })).toHaveTextContent(
-      "CS2",
-    );
+    expect(screen.getByRole("radio", { name: "Перевірити" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "CS2" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Нотатка" }).tagName).toBe(
       "TEXTAREA",
     );
@@ -87,19 +84,15 @@ describe("team note dialog", () => {
         team1Existing={{ status: "БАН", notes: "Існуюча нотатка", game: "CS" }}
       />,
     );
-    expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "Не ставити",
-    );
+    expect(screen.getByRole("radio", { name: "Не ставити" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Нотатка" })).toHaveValue(
       "Існуюча нотатка",
     );
     expect(
-      screen.getByRole("button", { name: "Оновити примітку" }),
+      screen.getByRole("button", { name: "Оновити в «Ризиках»" }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: "Chinggis Warriors" }));
-    expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "Перевірити",
-    );
+    expect(screen.getByRole("radio", { name: "Перевірити" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Нотатка" })).toHaveValue("");
   });
 
@@ -119,24 +112,19 @@ describe("team note dialog", () => {
 
   it("offers the registry statuses and updates the helper for the selected one", () => {
     render(<AddToRiskyTeamsModal {...props()} />);
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Статус" }), {
-      key: "ArrowDown",
-    });
-    expect(screen.getAllByRole("option")).toHaveLength(7);
-    fireEvent.click(screen.getByRole("option", { name: "Надійні" }));
-    expect(screen.getByRole("combobox", { name: "Статус" })).toHaveTextContent(
-      "Надійні",
-    );
+    const group = screen.getByRole("radiogroup", { name: "Статус" });
+    expect(within(group).getAllByRole("radio")).toHaveLength(7);
+    fireEvent.click(screen.getByRole("radio", { name: "Надійні" }));
+    expect(screen.getByRole("radio", { name: "Надійні" })).toBeChecked();
     expect(screen.getByText("Підтверджена динаміка")).toBeVisible();
   });
 
   it("allows changing the game and preserves its storage key", async () => {
     render(<AddToRiskyTeamsModal {...props()} />);
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Гра" }), {
-      key: "ArrowDown",
-    });
-    fireEvent.click(screen.getByRole("option", { name: "Dota 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "Зберегти примітку" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Dota 2" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Зберегти в «Ризики»" }),
+    );
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         "/risky-teams",
@@ -147,9 +135,7 @@ describe("team note dialog", () => {
 
   it("prefills Dota 2 for a Dota match", () => {
     render(<AddToRiskyTeamsModal {...props()} game="Dota2" />);
-    expect(screen.getByRole("combobox", { name: "Гра" })).toHaveTextContent(
-      "Dota 2",
-    );
+    expect(screen.getByRole("radio", { name: "Dota 2" })).toBeChecked();
   });
 
   it("saves only the selected team, trimming edges but preserving line breaks", async () => {
@@ -159,7 +145,9 @@ describe("team note dialog", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Нотатка" }), {
       target: { value: "  Склад\nДруга примітка  " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Зберегти примітку" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Зберегти в «Ризики»" }),
+    );
     const entry = {
       name: "Chinggis Warriors",
       status: "Перевірити",
@@ -207,7 +195,9 @@ describe("team note dialog", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Нотатка" }), {
       target: { value: "Нова" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Оновити примітку" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Оновити в «Ризиках»" }),
+    );
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
         "/risky-teams/Lynn%20Vision",
@@ -256,7 +246,9 @@ describe("team note dialog", () => {
     );
     const callbacks = props();
     render(<AddToRiskyTeamsModal {...callbacks} />);
-    fireEvent.click(screen.getByRole("button", { name: "Зберегти примітку" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Зберегти в «Ризики»" }),
+    );
     await waitFor(() => expect(post).toHaveBeenCalledOnce());
     expect(screen.getByRole("textbox", { name: "Нотатка" })).toBeDisabled();
     expect(
@@ -277,7 +269,9 @@ describe("team note dialog", () => {
     post.mockRejectedValue(new Error("Offline"));
     const callbacks = props();
     render(<AddToRiskyTeamsModal {...callbacks} />);
-    fireEvent.click(screen.getByRole("button", { name: "Зберегти примітку" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Зберегти в «Ризики»" }),
+    );
     await waitFor(() => expect(callbacks.onSaved).toHaveBeenCalledOnce());
     expect(JSON.parse(localStorage.getItem("admin_risky_teams")!)).toHaveLength(
       1,
@@ -288,7 +282,9 @@ describe("team note dialog", () => {
   it("does not overwrite a malformed stored list", async () => {
     localStorage.setItem("admin_risky_teams", "{broken");
     render(<AddToRiskyTeamsModal {...props()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Зберегти примітку" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Зберегти в «Ризики»" }),
+    );
     await waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(localStorage.getItem("admin_risky_teams")).toBe("{broken");
     expect(post).not.toHaveBeenCalled();

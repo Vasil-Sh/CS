@@ -17,6 +17,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import {
   useBettingForm,
   type CS2BettingFormProps,
@@ -75,7 +76,7 @@ import {
   worst,
   type MarketKey,
 } from "./addV4Model";
-import { Checks, Ico, Logo, Pair } from "./AddV4Parts";
+import { Checks, ChecksFold, Ico, Logo, Pair } from "./AddV4Parts";
 import {
   ConfidencePick,
   GoalList,
@@ -193,8 +194,14 @@ export default function AddV4(p: AddV4Props) {
   const isUrl = /^(https?:\/\/|www\.|hltv\.org|tips\.gg)/i.test(q.trim());
   const nearest = useMemo(() => {
     const s = q.trim().toLowerCase();
+    const inEx = (x: Match) =>
+      h.expressEvents.some(
+        (e) =>
+          e.match.toLowerCase() === `${x.team1} vs ${x.team2}`.toLowerCase(),
+      );
     return upcoming
       .filter((x) => gameF === "all" || x.game === gameF)
+      .filter((x) => !inEx(x))
       .filter(
         (x) =>
           !s ||
@@ -202,7 +209,7 @@ export default function AddV4(p: AddV4Props) {
           `${x.team1} ${x.team2} ${x.context}`.toLowerCase().includes(s),
       )
       .slice(0, isUrl ? 0 : s ? 6 : 4);
-  }, [upcoming, q, gameF, isUrl]);
+  }, [upcoming, q, gameF, isUrl, h.expressEvents]);
   const logoV = useLogosFor(
     [
       ...nearest.flatMap((x) => [
@@ -270,7 +277,6 @@ export default function AddV4(p: AddV4Props) {
     setPicked(x);
     setQ("");
     setManual(false);
-    if (!d.stake && lastAmt) set({ stake: String(lastAmt) });
   };
   const market = marketOf(d.betType);
   const pickTeam = (team: string) => {
@@ -286,7 +292,6 @@ export default function AddV4(p: AddV4Props) {
       betType: bt,
       // odds typed for the other team don't fit this one
       ...(o ? { odds: oddsStr(o) } : other ? { odds: "" } : {}),
-      ...(!d.stake && lastAmt ? { stake: String(lastAmt) } : {}),
     });
   };
   const pickMarket = (k: MarketKey) => {
@@ -358,7 +363,6 @@ export default function AddV4(p: AddV4Props) {
     } else {
       h.applyMatch(pf);
       setPicked(null);
-      if (!d.stake && lastAmt) set({ stake: String(lastAmt) });
     }
     setManual(false);
     setMt((s) => ({ ...s, team1: "", team2: "" }));
@@ -393,7 +397,6 @@ export default function AddV4(p: AddV4Props) {
     setLinkRes("ok");
     setOkBanner(true);
     setEditTeams(false);
-    if (!d.stake && lastAmt) set({ stake: String(lastAmt) });
   };
   const onLink = (v: string) => {
     setLink(v);
@@ -450,6 +453,12 @@ export default function AddV4(p: AddV4Props) {
 
   /* ── express ── */
   const [editEv, setEditEv] = useState<number | null>(null);
+  const [evMkt, setEvMkt] = useState<number | null>(null);
+  const [clearAsk, setClearAsk] = useState(false);
+  // what the sum and currency were before a goal changed them
+  const preGoal = useRef<{ currency: typeof d.currency; stake: string } | null>(
+    null,
+  );
   const addEvent = (x: Match, team: string) => {
     const o = sameTeam(team, x.team1) ? x.odds.team1 : x.odds.team2;
     const ok = h.pushExpressEvent({
@@ -1823,9 +1832,22 @@ export default function AddV4(p: AddV4Props) {
             value={d.goalId}
             profit={profit}
             onPick={(id) => {
+              if (!id) {
+                // «Без цілі»: the sum and currency go back to what they were
+                const pg = preGoal.current;
+                preGoal.current = null;
+                set({
+                  goalId: "",
+                  ...(pg ? { currency: pg.currency, stake: pg.stake } : {}),
+                });
+                setPop(null);
+                return;
+              }
+              if (!d.goalId)
+                preGoal.current = { currency: d.currency, stake: d.stake };
               // a goal with a stake of its own (ladder step, last stake on it)
               // fills the sum
-              const st = id ? h.getLastStakeForGoal(id) : "";
+              const st = h.getLastStakeForGoal(id);
               const g = goals.find((x) => x.id === id);
               set({
                 goalId: id,
@@ -1974,7 +1996,7 @@ export default function AddV4(p: AddV4Props) {
       )}
       {extraField(
         "conf",
-        phone && confLvl ? <b>{confLvl}</b> : Ico.gauge,
+        Ico.gauge,
         "Впевненість",
         confLvl ? (
           <>
@@ -2456,32 +2478,23 @@ export default function AddV4(p: AddV4Props) {
                 );
               })}
             </span>
-            <span className="mq4ad-chips is-sm">
-              {[
-                ["Match Winner", "Перемога в матчі"],
-                [
-                  `Handicap ${sameTeam(e.selection, a) ? "-1.5" : "+1.5"}`,
-                  "Фора 1,5",
-                ],
-                ["Total Maps Over 2.5", "Тотал карт 2,5"],
-                ["Map1_MapWinner", "Карта 1"],
-              ].map(([v, l]) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={marketOf(e.betType) === marketOf(v)}
-                  onClick={() => {
-                    h.updateExpressEvent(i, "betType", v);
-                    if (v === "Match Winner") {
-                      const o = oddsOf(e.selection);
-                      if (o > 1) h.updateExpressEvent(i, "odds", oddsStr(o));
-                    }
-                  }}
-                >
-                  {l}
-                </button>
-              ))}
-            </span>
+            <button
+              type="button"
+              className="mq4ad-pmkt is-ev"
+              onClick={() => setEvMkt(i)}
+            >
+              <span>Ринок</span>
+              <b>
+                {(() => {
+                  const t = pickText(e.betType, e.selection, fmt).replace(
+                    `${e.selection} — `,
+                    "",
+                  );
+                  return t.charAt(0).toUpperCase() + t.slice(1);
+                })()}
+              </b>
+              <em>Усі ринки {Ico.chev}</em>
+            </button>
             <span className="mq4ad-ev-f">
               <label>
                 <span>Коефіцієнт</span>
@@ -2882,7 +2895,7 @@ export default function AddV4(p: AddV4Props) {
             <button
               type="button"
               className="mq4ad-clrbtn"
-              onClick={h.clearExpressEvents}
+              onClick={() => setClearAsk(true)}
             >
               Очистити
             </button>
@@ -2992,6 +3005,83 @@ export default function AddV4(p: AddV4Props) {
           });
         }}
       />
+      <Dialog open={clearAsk} onOpenChange={(o) => !o && setClearAsk(false)}>
+        <SwipeSheet
+          className="mq4p-dialog mq4t-dlg is-narrow mq4ad-clrdlg"
+          onClose={() => setClearAsk(false)}
+        >
+          <div className="mq4t-dlg-body">
+            <DialogTitle>Очистити експрес?</DialogTitle>
+            <DialogDescription className="mq4ad-clr-d">
+              {h.expressEvents.length}{" "}
+              {h.expressEvents.length === 1
+                ? "подію"
+                : h.expressEvents.length < 5
+                  ? "події"
+                  : "подій"}{" "}
+              буде прибрано зі списку. Сума й додаткові поля залишаться.
+            </DialogDescription>
+          </div>
+          <div className="mq4t-dlg-foot is-split">
+            <button
+              type="button"
+              className="mq4p-btn is-outline"
+              onClick={() => setClearAsk(false)}
+            >
+              Скасувати
+            </button>
+            <button
+              type="button"
+              className="mq4p-btn is-danger is-solid"
+              onClick={() => {
+                h.clearExpressEvents();
+                setEditEv(null);
+                setClearAsk(false);
+              }}
+            >
+              Очистити
+            </button>
+          </div>
+        </SwipeSheet>
+      </Dialog>
+      {evMkt != null &&
+        h.expressEvents[evMkt] &&
+        (() => {
+          const e = h.expressEvents[evMkt];
+          const [ta, tb = ""] = e.match.split(" vs ");
+          const x = evMatch(evMkt);
+          const fo = (t: string) =>
+            x
+              ? sameTeam(t, x.team1)
+                ? x.odds.team1
+                : sameTeam(t, x.team2)
+                  ? x.odds.team2
+                  : 0
+              : 0;
+          const fmt = x ? fmtOf(x) : "BO3";
+          return (
+            <MarketsDialog
+              open
+              phone={phone}
+              team1={ta}
+              team2={tb}
+              game={e.game || "CS2"}
+              format={fmt}
+              odds1={fo(ta) || null}
+              odds2={fo(tb) || null}
+              title={`${shortTeam(ta)} vs ${shortTeam(tb)} · ${e.game === "Dota2" ? "Dota 2" : "CS2"} · ${fmt}`}
+              value={e.betType}
+              selection={e.selection}
+              onClose={() => setEvMkt(null)}
+              onPick={(bt, sel) => {
+                h.updateExpressEvent(evMkt, "betType", bt);
+                h.updateExpressEvent(evMkt, "selection", sel);
+                const o = bt === "Match Winner" ? fo(sel) : 0;
+                h.updateExpressEvent(evMkt, "odds", o > 1 ? oddsStr(o) : "");
+              }}
+            />
+          );
+        })()}
       {phone && pop && popFor(pop)}
       <Dialog open={!!saved} onOpenChange={(o) => !o && setSaved(null)}>
         <DialogContent className="mq4ad-saved" hideCloseButton>
@@ -3130,13 +3220,7 @@ export default function AddV4(p: AddV4Props) {
               {overBankNote}
               <span className="mq4ad-pcaps">
                 <span>{oddsCaption ? "з Матчів" : "з вашої лінії"}</span>
-                <span>
-                  {lastAmt && stake === lastAmt
-                    ? "як минулого разу"
-                    : share
-                      ? `${pct(share)} банку`
-                      : ""}
-                </span>
+                <span>{share ? `${pct(share)} банку` : ""}</span>
               </span>
               <span className="mq4ad-pres">
                 <span>
@@ -3158,18 +3242,17 @@ export default function AddV4(p: AddV4Props) {
               {evBox}
               <span className="mq4ad-psep" />
               {checks.length > 0 && (
-                <details className={`mq4ad-pchk is-${tone}`}>
-                  <summary>
-                    <i>{tone === "ok" ? Ico.check : "!"}</i>
-                    {tone === "ok"
+                <ChecksFold
+                  tone={tone}
+                  label={
+                    tone === "ok"
                       ? "Перевірки пройдено"
                       : tone === "warn"
                         ? "Є попередження"
-                        : "Поза правилами"}{" "}
-                    · деталі ↓
-                  </summary>
-                  <Checks list={checks} />
-                </details>
+                        : "Поза правилами"
+                  }
+                  list={checks}
+                />
               )}
               {error && (
                 <p className="mq4ad-err is-box" role="alert">
@@ -3209,9 +3292,7 @@ export default function AddV4(p: AddV4Props) {
               <span>
                 <b>Прогноз і ставка</b>
                 <span className="mq4ad-cap2">
-                  команда, ринок і сума — коефіцієнт з Матчів, сума як минулого
-                  разу
-                  {lastAmt ? ` (${moneyR(lastAmt)})` : ""}
+                  команда, ринок і сума — коефіцієнт підставимо з Матчів
                 </span>
               </span>
             </span>
@@ -3317,7 +3398,7 @@ export default function AddV4(p: AddV4Props) {
               <button
                 type="button"
                 className="mq4ad-plink is-d"
-                onClick={h.clearExpressEvents}
+                onClick={() => setClearAsk(true)}
               >
                 Очистити
               </button>
@@ -3343,39 +3424,68 @@ export default function AddV4(p: AddV4Props) {
                 {manualBtn}
               </span>
               {parsedRow}
-              {(q.trim() || !h.expressEvents.length) && (
-                <span className="mq4ad-elist">
+              {nearest.length > 0 && (
+                <span className="mq4ad-elist is-ph2">
+                  <span className="mq4ad-elist-h">
+                    {q.trim()
+                      ? "Знайдені матчі"
+                      : h.expressEvents.length
+                        ? "Додати ще · найближчі матчі"
+                        : "Найближчі матчі"}
+                    <span>оберіть, на кого ставите</span>
+                  </span>
                   {nearest.map((x) => (
-                    <span key={x.id} className="mq4ad-erow">
-                      <span className="mq4ad-mrow-t">
-                        <b>
-                          {shortTeam(x.team1)} <em>vs</em> {shortTeam(x.team2)}
-                        </b>
-                        <span>
-                          {whenText(
-                            scheduleDate(x.date),
-                            scheduleTime(x.date),
-                            new Date(now),
-                          )}{" "}
-                          · {x.game === "Dota2" ? "Dota 2" : "CS2"}
+                    <span key={x.id} className="mq4ad-erow2">
+                      <span className="mq4ad-erow2-t">
+                        <Pair
+                          a={{ name: x.team1, logo: x.logoTeam1 }}
+                          b={{ name: x.team2, logo: x.logoTeam2 }}
+                          game={x.game}
+                          size={28}
+                        />
+                        <span className="mq4ad-mrow-t">
+                          <b>
+                            {shortTeam(x.team1)} <em>vs</em>{" "}
+                            {shortTeam(x.team2)}
+                          </b>
+                          <span>
+                            {whenText(
+                              scheduleDate(x.date),
+                              scheduleTime(x.date),
+                              new Date(now),
+                            )}{" "}
+                            · {x.game === "Dota2" ? "Dota 2" : "CS2"}
+                          </span>
                         </span>
                       </span>
-                      <span className="mq4ad-eadd">
-                        {[x.team1, x.team2].map((t, i) => (
-                          <button
-                            key={t}
-                            type="button"
-                            onClick={() => addEvent(x, t)}
-                          >
-                            <span>
-                              {shortTeam(t).slice(0, 4).toUpperCase()}
-                            </span>
-                            <b>{o2v(i ? x.odds.team2 : x.odds.team1)}</b>
-                          </button>
-                        ))}
+                      <span className="mq4ad-eadd2">
+                        {[x.team1, x.team2].map((t, i) => {
+                          const o = i ? x.odds.team2 : x.odds.team1;
+                          return (
+                            <button
+                              key={t + i}
+                              type="button"
+                              onClick={() => addEvent(x, t)}
+                              aria-label={`Додати: ${t} перемагає`}
+                            >
+                              <i aria-hidden="true">{Ico.plus}</i>
+                              <span>
+                                П{i + 1} · {shortTeam(t)}
+                              </span>
+                              {o > 1 && <b>{o2(o)}</b>}
+                            </button>
+                          );
+                        })}
                       </span>
                     </span>
                   ))}
+                  <button
+                    type="button"
+                    className="mq4ad-tomt"
+                    onClick={() => navigate("/app/matches")}
+                  >
+                    Усі матчі — вибрати кілька в експрес →
+                  </button>
                 </span>
               )}
             </>
@@ -3429,14 +3539,11 @@ export default function AddV4(p: AddV4Props) {
             </span>
           )}
           {checks.length > 0 && (
-            <details className={`mq4ad-pchk is-${tone}`}>
-              <summary>
-                <i>{tone === "ok" ? Ico.check : "!"}</i>
-                {tone === "ok" ? "Перевірки пройдено" : "Є попередження"} ·
-                деталі ↓
-              </summary>
-              <Checks list={checks} />
-            </details>
+            <ChecksFold
+              tone={tone}
+              label={tone === "ok" ? "Перевірки пройдено" : "Є попередження"}
+              list={checks}
+            />
           )}
           {error && (
             <p className="mq4ad-err is-box" role="alert">
@@ -3518,7 +3625,7 @@ export default function AddV4(p: AddV4Props) {
                   {offSec(
                     3,
                     "Ставка",
-                    `коефіцієнт підставимо з Матчів, суму — як минулого разу${lastAmt ? ` (${moneyR(lastAmt)})` : ""}`,
+                    "коефіцієнт підставимо з Матчів, суму вкажете самі",
                   )}
                   {offSec(
                     4,

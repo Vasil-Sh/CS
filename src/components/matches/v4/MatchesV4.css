@@ -2700,3 +2700,135 @@
 .mq4mt-lg {
   position: relative;
 }
+
+/* ── правки 5 ── */
+/* позначка команди: колір її статусу */
+.mq4mt-ck.is-mk {
+  background: color-mix(in srgb, var(--mk) 16%, #1a1f2b);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mk) 34%, transparent);
+}
+.mq4mt-ck.is-mk > i {
+  background: var(--mk);
+  color: #0b1120;
+}
+/* картка на шкалі: кожен рядок в один рядок, щоб верхня не вилазила за край */
+.mq4mt-tl-c > .mq4a-row {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+.mq4mt-tl-c > .mq4a-row > b {
+  flex: none;
+  white-space: nowrap;
+}
+.mq4mt-tl-c > .mq4a-row > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq4mt-tl-bd {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.mq4mt-tl-bd i {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq4mt-tl-bd i:first-child {
+  flex-shrink: 1;
+}
+.mq4m .mq4mt-tl {
+  height: 216px;
+}
+/* фільтри: «Гра» і «Формат» в один ряд; турніри заповнюють рядок */
+.mq4mt-f2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 14px;
+}
+.mq4mt-f2 > span {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.mq4mt-fs .mq4mt-f2 .mq4mt-chips {
+  flex-wrap: nowrap;
+}
+.mq4mt-fs .mq4mt-f2 .mq4mt-chips button {
+  padding: 0 12px;
+}
+.mq4mt-tours .mq4mt-chips button {
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* телефон: «Вибрати в експрес» — мультивибір прямо в списку */
+.mq4mt-ph-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mq4mt-multi {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 8px;
+  border-radius: 999px;
+  border: 1px solid #e3e6eb;
+  background: #fff;
+  color: #171a21;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.mq4mt-multi > i {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid #c3c8d2;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 11px;
+}
+.mq4mt-multi.is-on {
+  background: #f3d58a;
+  border-color: #f3d58a;
+  color: #2a1d00;
+}
+.mq4mt-multi.is-on > i {
+  border-color: #2a1d00;
+  background: #2a1d00;
+  color: #f3d58a;
+}
+.mq4mt-ex.is-multi {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1.5px solid #c3c8d2;
+  font-size: 16px;
+}
+.mq4mt-ex.is-multi.is-on {
+  border-color: #f3d58a;
+}
+.mq4mt-fs .mq4mt-f2 {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.mq4mt-fs .mq4mt-f2 .mq4mt-chips {
+  gap: 5px;
+}
+.mq4mt-fs .mq4mt-f2 .mq4mt-chips button {
+  padding: 0 10px;
+}

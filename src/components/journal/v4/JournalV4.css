@@ -3413,3 +3413,71 @@
   place-items: center;
   color: #8fb0ff;
 }
+
+/* ── правки 5: логотипи через LogoImg, обводка обраної команди ── */
+.mq4j-logo {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.mq4j-logo > .mq4j-logo-i {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mq4j-logo-t {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1c212d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.mq4j-logos.is-big .mq4j-logo-t {
+  font-size: 13px;
+}
+.mq4j-logo.is-pick {
+  border-color: #3a6cf0;
+  box-shadow: 0 0 0 2px rgba(58, 108, 240, 0.28);
+  z-index: 1;
+}
+/* кнопка «Видалити» завжди праворуч, навіть коли кнопок менше */
+.mq4j-dlg .mq4t-dlg-foot.mq4j-s-foot > .mq4j-del {
+  grid-column: -2;
+  justify-self: end;
+}
+.mq4j-s-evr,
+.mq4j-d-evr {
+  gap: 12px;
+}
+.mq4j-s-evr > span:last-child,
+.mq4j-d-evr > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.mq4j-s-evr .mq4j-logo,
+.mq4j-d-evr .mq4j-logo {
+  width: 30px;
+  height: 30px;
+}
+.mq4j-d-evr > .mq4j-logos {
+  flex-direction: row;
+  flex: none;
+}
+.mq4j-d-evr > .mq4j-logos + span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mq4j-s-evr > .mq4j-logos {
+  flex-direction: row;
+  flex: none;
+  gap: 0;
+}
