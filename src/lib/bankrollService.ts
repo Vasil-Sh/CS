@@ -297,6 +297,42 @@ export class BankrollService {
     UserDataService.setUserDataSync(username, this.STORAGE_KEY, existing);
   }
 
+  /**
+   * Bank is kept in localStorage. On a new device, another browser or after the
+   * storage was cleared, it is missing locally while the server still has it —
+   * restore it then. A bank set on this device is never overwritten.
+   * Returns true when something was restored.
+   */
+  static async restoreFromAPI(username: string): Promise<boolean> {
+    const local = this.getBankrollData(username);
+    const localSet =
+      !!local &&
+      ((local.initialBankUAH || 0) > 0 ||
+        (local.initialBankUSD || 0) > 0 ||
+        (local.manualAdjustments || 0) !== 0);
+    if (localSet) return false;
+    const srv = await api.get<Record<string, number | string>>("/bankroll");
+    const n = (v: unknown) => {
+      const x = Number(v);
+      return Number.isFinite(x) ? x : 0;
+    };
+    const total = n(srv?.initialBank);
+    const usd = n(srv?.initialBankUSD);
+    const rate = n(srv?.exchangeRate);
+    const adj = n(srv?.manualAdjustments);
+    if (total <= 0 && usd <= 0 && adj === 0) return false;
+    const uah = Math.max(0, total - (usd > 0 && rate > 0 ? usd * rate : 0));
+    UserDataService.setUserDataSync<BankrollData>(username, this.STORAGE_KEY, {
+      initialBank: total,
+      initialBankUAH: uah,
+      initialBankUSD: usd,
+      exchangeRate: rate,
+      manualAdjustments: local?.manualAdjustments || adj,
+      lastUpdated: new Date().toISOString(),
+    });
+    return true;
+  }
+
   static async setInitialBankApi(
     amount: number,
   ): Promise<Record<string, unknown>> {
