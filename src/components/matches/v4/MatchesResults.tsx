@@ -29,6 +29,33 @@ const SPANS: [Span, string, number][] = [
   ["all", "Весь час", 14],
 ];
 
+/* results already loaded this session, by days; fresh for 5 minutes */
+const loaded = new Map<number, { at: number; list: HistoryMatch[] }>();
+const FRESH = 5 * 60_000;
+const PAGE = 60;
+function remember(days: number, list: HistoryMatch[]) {
+  loaded.set(days, { at: Date.now(), list });
+}
+let longFailedAt = 0;
+function cachedFor(days: number) {
+  const fresh = (v: { at: number }) => Date.now() - v.at < FRESH;
+  let best: { days: number; list: HistoryMatch[] } | null = null;
+  for (const [d, v] of loaded)
+    if (fresh(v) && d >= days && (!best || d < best.days))
+      best = { days: d, list: v.list };
+  // «Весь час» failed a moment ago — reuse its 7-day stand-in
+  const week = loaded.get(7);
+  if (
+    !best &&
+    days > 7 &&
+    Date.now() - longFailedAt < FRESH &&
+    week &&
+    fresh(week)
+  )
+    best = { days: 7, list: week.list };
+  return best;
+}
+
 const asMatch = (h: HistoryMatch): Match =>
   ({
     id: h.id,
@@ -79,30 +106,62 @@ export function MatchesResults({
   const days = SPANS.find((s) => s[0] === span)![2];
   useEffect(() => {
     let alive = true;
-    setList(null);
     setErr(false);
+    // a longer period loaded a moment ago already holds the shorter one —
+    // filter it here instead of asking the server again
+    const hit = cachedFor(days);
+    if (hit && tryN === 0) {
+      setList(hit.list);
+      setCut(hit.days < days);
+      return;
+    }
+    setList(null);
     setCut(false);
     const load = (d: number) =>
-      api.get<HistoryMatch[]>(
-        `/v1/matches-history?days=${d}`,
-        d > 3 ? 45_000 : 20_000,
+      api
+        .get<HistoryMatch[]>(
+          `/v1/matches-history?days=${d}`,
+          d > 3 ? 45_000 : 20_000,
+        )
+        .then((r) => {
+          const list = Array.isArray(r) ? r : [];
+          remember(d, list);
+          return { d, list };
+        });
+    // one quiet retry: a short request can lose to a long one still running
+    const once = (d: number) =>
+      load(d).catch(() =>
+        new Promise((ok) => setTimeout(ok, 1500)).then(() => load(d)),
       );
-    load(days)
+    once(days)
       .catch((e) => {
         if (days <= 7) throw e;
-        if (alive) setCut(true);
-        return load(7);
+        longFailedAt = Date.now();
+        return once(7);
       })
-      .then((d) => alive && setList(Array.isArray(d) ? d : []))
+      .then(({ d, list }) => {
+        if (!alive) return;
+        setCut(d < days);
+        setList(list);
+      })
       .catch(() => alive && setErr(true));
     return () => {
       alive = false;
     };
   }, [days, tryN]);
+  // long lists: logos of hundreds of rows would block the next requests
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => setShown(PAGE), [span, game, mine]);
   const now = Date.now();
   const rows = useMemo(() => {
     const maxAge =
-      span === "12" ? 12 * 3600_000 : span === "24" ? 24 * 3600_000 : Infinity;
+      span === "12"
+        ? 12 * 3600_000
+        : span === "24"
+          ? 24 * 3600_000
+          : span === "72"
+            ? 72 * 3600_000
+            : Infinity;
     return (list || [])
       .map((h) => ({ h, m: asMatch(h) }))
       .filter(({ h }) => now - new Date(h.date).getTime() <= maxAge)
@@ -295,7 +354,7 @@ export function MatchesResults({
             </span>
           </div>
         ) : (
-          rows.map(({ h, m, rec }) => {
+          rows.slice(0, shown).map(({ h, m, rec }) => {
             const w1 = Number(h.score1) > Number(h.score2);
             const w2 = Number(h.score2) > Number(h.score1);
             const done = rec.filter((b) => b.result !== "Pending");
@@ -349,6 +408,16 @@ export function MatchesResults({
               </div>
             );
           })
+        )}
+        {!err && list && rows.length > shown && (
+          <button
+            type="button"
+            className="mq4mt-chipbtn mq4mt-res-more"
+            onClick={() => setShown((n) => n + PAGE)}
+          >
+            Показати ще {Math.min(PAGE, rows.length - shown)} з{" "}
+            {rows.length - shown}
+          </button>
         )}
       </section>
       <p className="mq4a-mut mq4mt-res-n">

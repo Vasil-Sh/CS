@@ -306,7 +306,8 @@ export default function MatchesV4({
   const toggleEx = (x: Match) => {
     const was = m.selectedMatchIds.has(x.id);
     m.toggleMatchSelection(x.id);
-    if (!was)
+    // phone: the express bar already shows the count — no toast on top of it
+    if (!was && !phone)
       toast.success(`${x.team1} — ${x.team2} у експресі`, {
         description: `${m.selectedMatchIds.size + 1} ${matchesW(m.selectedMatchIds.size + 1)} у списку`,
         duration: 2500,
@@ -937,9 +938,18 @@ export default function MatchesV4({
       role="region"
       aria-label="Експрес"
     >
-      <b>
-        Експрес · {exList.length} {matchesW(exList.length)}
-      </b>
+      {phone ? (
+        <span className="mq4mt-exbar-t">
+          <b>
+            Експрес · {exList.length} {matchesW(exList.length)}
+          </b>
+          <span>коеф. {o2(exOdds)}</span>
+        </span>
+      ) : (
+        <b>
+          Експрес · {exList.length} {matchesW(exList.length)}
+        </b>
+      )}
       {!phone && (
         <span className="mq4mt-exbar-l">
           {exList.map((x) => (
@@ -950,9 +960,11 @@ export default function MatchesV4({
           ))}
         </span>
       )}
-      <span className="mq4mt-exbar-o">
-        коеф. <b>{exOdds.toFixed(2).replace(".", ",")}</b>
-      </span>
+      {!phone && (
+        <span className="mq4mt-exbar-o">
+          коеф. <b>{exOdds.toFixed(2).replace(".", ",")}</b>
+        </span>
+      )}
       {phone ? (
         <>
           <button

@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { UserDataService } from "@/lib/userDataService";
 import { BankrollService, type DualBankrollStats } from "@/lib/bankrollService";
+import { useAppStore } from "@/stores/appStore";
 import { api } from "@/lib/apiClient";
 import type { Bet } from "@/types/betting";
 
@@ -74,6 +75,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const apiBets = await UserDataService.fetchBets();
       setBets(apiBets as Bet[]);
       recalcBankroll(apiBets as Bet[]);
+
+      // Bank missing on this device (new phone, cleared storage) — take it from the server
+      BankrollService.restoreFromAPI(currentUser)
+        .then((done) => {
+          if (!done) return;
+          recalcBankroll(apiBets as Bet[]);
+          useAppStore.getState().bumpBankroll();
+        })
+        .catch(() => {
+          /* offline: keep the local bank */
+        });
 
       // Backfill: push localStorage-only bets (not yet on server) to the API
       try {

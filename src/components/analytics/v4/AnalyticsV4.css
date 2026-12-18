@@ -3375,3 +3375,50 @@
 .mq4a-om-t.is-none em {
   opacity: 0.45;
 }
+
+/* ══ Аналітика: правки 9 ══ */
+/* кінцева сума періоду: плюс — зелений, мінус — червоний */
+.mq4a-mcum-l.is-g,
+.mq4a-cum-end b.is-g {
+  color: #0f8a43;
+}
+.mq4a-mcum-l.is-r,
+.mq4a-cum-end b.is-r {
+  color: #d4452c;
+}
+.mq4a-mcum-d.is-a.is-r {
+  background: #e8685a;
+}
+/* «замало ставок»: тиха темна примітка з жовтою крапкою замість жовтої плашки */
+.mq4p .mq4a-few,
+.mq4m .mq4a-few {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #161b27;
+  border: 1px solid #ffffff14;
+  color: #aab0bd;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.mq4a-few > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mq4a-few b {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mq4a-few-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #f3d58a;
+}

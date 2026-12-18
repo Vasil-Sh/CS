@@ -444,7 +444,11 @@ export function MatchDetail({
           size={46}
         />
         <b>{name}</b>
-        {pos ? <span className="mq4a-mut">HLTV #{pos}</span> : null}
+        {pos ? (
+          <span className="mq4a-mut">
+            {/dota/i.test(m.game || "") ? "Рейтинг" : "HLTV"} #{pos}
+          </span>
+        ) : null}
         {f.length > 0 && (
           <span className="mq4mt-form">
             {f.map((c, k) => (

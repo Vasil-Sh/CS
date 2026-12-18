@@ -221,6 +221,9 @@ export function PeriodPickDialog({
 }
 
 /* ── Графік: накопичений результат ── */
+/** " is-g" for a gain, " is-r" for a loss, "" for zero */
+const sgn = (v: number) => (v > 0.5 ? " is-g" : v < -0.5 ? " is-r" : "");
+
 function CumChart({
   a,
   b,
@@ -356,7 +359,7 @@ function CumChart({
       </span>
       <span className="mq4a-cum-end">
         <span>
-          <b>{money(la, cur, true)}</b> {names[0]}
+          <b className={sgn(la).trim()}>{money(la, cur, true)}</b> {names[0]}
         </span>
         <span className="mq4a-mut">
           <b>{money(lb, cur, true)}</b> {names[1]}
@@ -1054,11 +1057,11 @@ export function PeriodsPhone({
           {ca.length > 0 && (
             <>
               <span
-                className="mq4a-mcum-d is-a"
+                className={`mq4a-mcum-d is-a${sgn(la1)}`}
                 style={{ left: pctX(ca.length - 1), top: pctY(la1) }}
               />
               <b
-                className="mq4a-mcum-l"
+                className={`mq4a-mcum-l${sgn(la1)}`}
                 style={{ left: pctX(ca.length - 1), top: pctY(la1) }}
               >
                 {money(la1, cur, true).replace(/\s[₴$]$/, "")}

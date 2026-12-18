@@ -1,4 +1,5 @@
 // «Аналітика» v4 — AnDark / AnWide / AnMobile / AnEmpty* / AnStates / AnToasts.
+import { useAppStore } from "@/stores/appStore";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -138,6 +139,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
         : [],
     [p.username, p.bets],
   );
+  const bankrollVersion = useAppStore((s) => s.bankrollVersion);
   const start = useMemo(() => {
     const d = UserDataService.getUserData<{
       initialBankUAH?: number;
@@ -147,7 +149,9 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
     return f.cur === "USD"
       ? Number(d?.initialBankUSD) || 0
       : Number(d?.initialBankUAH ?? d?.initialBank) || 0;
-  }, [p.username, f.cur, p.bets]);
+    // bankrollVersion: the bank can be restored from the server after mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.username, f.cur, p.bets, bankrollVersion]);
   const pool = useMemo(() => poolOf(p.bets, f), [p.bets, f]);
   const first = pool.length ? Math.min(...pool.map(tsOf)) : undefined;
   const range = useMemo(() => rangeOf(f, Date.now(), first), [f, first]);
@@ -379,17 +383,22 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
       </span>
     </div>
   );
+  const n10 = list.length % 10;
+  const n100 = list.length % 100;
+  const fewW =
+    n10 === 1 && n100 !== 11
+      ? "розрахована ставка"
+      : n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)
+        ? "розраховані ставки"
+        : "розрахованих ставок";
   const fewBanner = few && (
     <p className="mq4a-few" role="status">
-      <span className="mq4a-head-i" aria-hidden="true">
-        !
-      </span>
+      <i className="mq4a-few-dot" aria-hidden="true" />
       <span>
         <b>
-          {list.length}{" "}
-          {list.length === 1 ? "розрахована ставка" : "розрахованих ставок"}
-        </b>{" "}
-        — замало для надійного висновку. Показники стануть точнішими після 10.
+          Поки {list.length} {fewW}
+        </b>
+        <span>Висновки стануть надійними після 10 розрахованих.</span>
       </span>
     </p>
   );

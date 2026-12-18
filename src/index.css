@@ -419,9 +419,6 @@ body.mq-dark-bg::-webkit-scrollbar {
     width: auto !important;
   }
 }
-.mq-toast[data-type="success"] .mq-toast-x {
-  display: none;
-}
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -474,4 +471,28 @@ html {
   flex: none;
   align-self: flex-start;
   margin-top: 2px;
+}
+
+/* тости піднімаються над смугою експресу, щоб не накладатися на неї */
+@media (max-width: 640px) {
+  body:has(.mq4mt-portal .mq4mt-exbar)
+    [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+/* хрестик закриття тосту (усі типи, і успіх теж) */
+.mq-toast .mq-toast-x {
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  /* тост — на ширину нижньої панелі, рівно над нею */
+  [data-sonner-toaster][data-y-position="bottom"] {
+    left: 12px !important;
+    right: 12px !important;
+  }
+  .mq-toast {
+    width: 100%;
+  }
 }
