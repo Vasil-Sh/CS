@@ -107,18 +107,34 @@ async function bootstrap() {
   } catch (err) {
     const e = err instanceof Error ? err : new Error(String(err));
     console.error("[boot] Fatal import error:", e);
+    const esc = (t: string) =>
+      t.replace(
+        /[&<>"']/g,
+        (ch) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[ch] as string,
+      );
     rootEl.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui;background:#f3f3f3">
         <div style="text-align:center;max-width:600px;padding:2rem">
           <h2 style="color:#dc2626;font-size:1.5rem;margin-bottom:1rem">Помилка завантаження модуля</h2>
-          <p style="color:#6b7280;margin-bottom:1rem">${e.message}</p>
+          <p style="color:#6b7280;margin-bottom:1rem">${esc(e.message)}</p>
           <details style="text-align:left;margin-bottom:1rem">
             <summary style="cursor:pointer;color:#9ca3af;font-size:0.8rem">Stack trace</summary>
-            <pre style="font-size:0.65rem;color:#9ca3af;overflow:auto;max-height:300px;background:#f9fafb;padding:0.5rem;border-radius:8px">${e.stack || "—"}</pre>
+            <pre style="font-size:0.65rem;color:#9ca3af;overflow:auto;max-height:300px;background:#f9fafb;padding:0.5rem;border-radius:8px">${esc(e.stack || "—")}</pre>
           </details>
-          <button onclick="location.reload()" style="padding:0.6rem 1.5rem;background:#2563eb;color:white;border:none;border-radius:12px;font-size:1rem;cursor:pointer">Оновити</button>
+          <button type="button" data-boot-reload style="padding:0.6rem 1.5rem;background:#2563eb;color:white;border:none;border-radius:12px;font-size:1rem;cursor:pointer">Оновити</button>
         </div>
       </div>`;
+    // no inline onclick: the CSP allows only scripts from our own files
+    rootEl
+      .querySelector("[data-boot-reload]")
+      ?.addEventListener("click", () => location.reload());
   }
 }
 

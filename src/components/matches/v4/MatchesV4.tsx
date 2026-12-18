@@ -82,6 +82,19 @@ const FMTS: Fmt[] = ["Bo1", "Bo3", "Bo5"];
 
 type Model = ReturnType<typeof useMatches>;
 
+/** An admin-set ad link: only http(s), never javascript: or data:. */
+function safeHref(u?: string | null): string | undefined {
+  if (!u) return undefined;
+  try {
+    const url = new URL(u, window.location.origin);
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function MatchesV4({
   m,
   bets,
@@ -294,7 +307,7 @@ export default function MatchesV4({
     c && c.active && c.title ? (
       <a
         className={`mq4mt-ad${alt ? " is-alt" : ""}`}
-        href={c.href || undefined}
+        href={safeHref(c.href)}
         target="_blank"
         rel="noreferrer sponsored"
       >
