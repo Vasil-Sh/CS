@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -6,6 +6,12 @@ import { DataProvider } from "@/contexts/DataContext";
 import CS2BettingForm from "@/components/CS2BettingForm";
 import BetTable from "@/components/BetTable";
 import type { Bet } from "@/types/betting";
+
+// AuthProvider checks the stored token on mount: let that settle inside the
+// test, not after the environment is torn down («window is not defined»)
+afterEach(async () => {
+  await new Promise((r) => setTimeout(r, 20));
+});
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
   localStorage.setItem("authToken", "mock-token");
