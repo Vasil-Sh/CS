@@ -2870,3 +2870,46 @@
 .mq4mt-d-note:hover {
   background: #ffffff14;
 }
+
+/* ══ Матчі: правки 7 ══ */
+/* смуга експресу на телефоні — у <body>, щоб не залежати від анімованих блоків */
+.mq4p.mq4mt-portal {
+  display: contents;
+}
+.mq4mt-portal .mq4mt-exbar.is-ph {
+  z-index: 45;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+}
+.mq4mt-portal .mq4mt-exbar.is-ph > b {
+  font-size: 14px;
+}
+.mq4mt-exbar-x {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #ffffff26;
+  background: transparent;
+  color: #c7cbd5;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mq4mt-exbar.is-ph .mq4p-btn {
+  height: 40px;
+  padding: 0 16px;
+}
+.mq4mt-empty-i.is-err {
+  color: #d4452c;
+  background: #ff6a4d1f;
+}
+.mq4mt-res-cut {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f3d58a1f;
+  border: 1px solid #f3d58a40;
+  color: #f3d58a;
+  font-size: 13px;
+}

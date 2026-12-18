@@ -2980,3 +2980,45 @@ span.mq4s-mode {
   border: 0;
   box-shadow: none;
 }
+
+/* правки 8: «Записи без стратегії» на телефоні — спокійна темна картка,
+   жовта лише крапка-попередження */
+.mq4s-without.is-phone {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 12px;
+  align-items: start;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #161b27;
+  border: 1px solid #ffffff14;
+  color: #fff;
+}
+.mq4s-without.is-phone .mq4s-without-n {
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: #f3d58a;
+}
+.mq4s-without.is-phone > span:nth-child(2) {
+  color: #aab0bd;
+  font-size: 13px;
+}
+.mq4s-without.is-phone b {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mq4s-without.is-phone .mq4p-btn {
+  grid-column: 2;
+  justify-self: start;
+  margin-left: 0;
+  height: 40px;
+  padding: 0 18px;
+  background: transparent;
+  color: #fff;
+  border: 1px solid #ffffff33;
+  box-shadow: none;
+}

@@ -69,6 +69,14 @@ export const TypeIco = ({ t, s = 16 }: { t: GoalType; s?: number }) => (
 );
 
 /** Round progress: a conic ring with the label inside. */
+function track(color: string, dark?: boolean) {
+  return /^#[0-9a-f]{6}$/i.test(color)
+    ? `${color}${dark ? "47" : "40"}`
+    : dark
+      ? "#ffffff1f"
+      : "#d7dce4";
+}
+
 export function Ring({
   p,
   label,
@@ -91,7 +99,9 @@ export function Ring({
       role="img"
       aria-label={aria}
       style={{
-        background: `conic-gradient(${color} ${deg}deg, ${dark ? "#ffffff1f" : "#eef0f3"} 0)`,
+        // the empty part of the ring is the goal's own colour, faded — a plain
+        // light grey vanished on the white card at 0 %
+        background: `conic-gradient(${color} ${deg}deg, ${track(color, dark)} 0)`,
       }}
     >
       <b

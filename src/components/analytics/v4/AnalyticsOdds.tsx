@@ -186,7 +186,10 @@ export function OddsTab({
                       {b.n} ст.{b.few && b.n > 0 ? " · мало" : ""}
                     </span>
                   </span>
-                  <span className="mq4a-om-t" aria-hidden="true">
+                  <span
+                    className={`mq4a-om-t${b.n === 0 ? " is-none" : ""}`}
+                    aria-hidden="true"
+                  >
                     {b.n > 0 && (
                       <i
                         className={b.few ? "is-few" : bad ? "is-r" : ""}

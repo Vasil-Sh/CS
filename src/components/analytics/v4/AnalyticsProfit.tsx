@@ -242,9 +242,20 @@ export function BankChart({
       {dd && (
         <span
           className="mq4a-dd-t"
-          style={{
-            left: `${Math.min(85, ((idx(dd.from) + idx(dd.to)) / 2 / (pts.length - 1)) * 100)}%`,
-          }}
+          style={(() => {
+            // beside the fall, never on the line's end point at the right
+            const n = pts.length - 1;
+            const from = (idx(dd.from) / n) * 100;
+            const to = (idx(dd.to) / n) * 100;
+            if (from > 40)
+              return {
+                left: `${from}%`,
+                transform: "translateX(calc(-100% - 10px))",
+              };
+            if (to < 60)
+              return { left: `${to}%`, transform: "translateX(10px)" };
+            return { left: `${(from + to) / 2}%` };
+          })()}
         >
           просідання {pct(dd.pct, 1)}
         </span>
@@ -378,7 +389,7 @@ export function BankCard({
           {noStart ? (
             <>
               Стартовий банк не задано — графік показує лише результат ставок.{" "}
-              <Link to="/app/profile?tab=bank" className="mq4a-lnk">
+              <Link to="/app/profile#bank" className="mq4a-lnk">
                 Задати банк
               </Link>
             </>

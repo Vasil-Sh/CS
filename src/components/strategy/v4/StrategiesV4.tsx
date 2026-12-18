@@ -1058,17 +1058,24 @@ export default function StrategiesV4() {
   };
   const withoutCard = without.length > 0 && (
     <div className={`mq4s-without${phone ? " is-phone" : ""}`}>
-      <span className="mq4s-without-n">{without.length}</span>
+      <span className="mq4s-without-n" aria-hidden="true">
+        {phone ? "" : without.length}
+      </span>
       <span>
-        <b>Записи без стратегії</b>
+        <b>
+          {phone
+            ? `${without.length} ${recW(without.length)} без стратегії`
+            : "Записи без стратегії"}
+        </b>
         <span>
-          {without.length} {recW(without.length)} без стратегії — вони не
-          рахуються в жодній. Прив’яжіть їх до стратегій.
+          {phone
+            ? "Вони не рахуються в жодній стратегії — прив’яжіть їх, щоб статистика була повною."
+            : `${without.length} ${recW(without.length)} без стратегії — вони не рахуються в жодній. Прив’яжіть їх до стратегій.`}
         </span>
       </span>
       <button
         type="button"
-        className="mq4p-btn is-green"
+        className={`mq4p-btn ${phone ? "is-outline" : "is-green"}`}
         onClick={() => setBindOpen(true)}
       >
         Прив’язати
