@@ -433,9 +433,18 @@ export default function AppShellV4({
   const lastBar = useRef(0);
   if (barIndex >= 0) lastBar.current = barIndex;
 
+  // phone header: clear at the top of the page, solid with a fade once scrolled
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [pathname]);
+
   return (
     <div className={`mq4s${dark ? " is-dark" : ""}`}>
-      <header className="mq4s-head">
+      <header className={`mq4s-head${scrolled ? " is-scrolled" : ""}`}>
         <Brand />
         <div className="mq4s-center">
           <nav className="mq4s-pill" aria-label={t.main}>
