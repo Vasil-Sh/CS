@@ -1189,7 +1189,7 @@ export default function MatchesV4({
   const nF = filterCount(f);
   const updated = (
     <span className="mq4mt-upd">
-      <i /> Коефіцієнти оновлено о {hhmm(now)}
+      <i /> {phone ? "Коефіцієнти о" : "Коефіцієнти оновлено о"} {hhmm(now)}
       <button
         type="button"
         aria-label="Оновити"
@@ -1286,6 +1286,7 @@ export default function MatchesV4({
                   type="button"
                   className={`mq4mt-multi${multi ? " is-on" : ""}`}
                   aria-pressed={multi}
+                  aria-label="Вибрати кілька матчів в експрес"
                   onClick={() => setMulti(!multi)}
                 >
                   <i aria-hidden="true">{multi ? "✓" : ""}</i>

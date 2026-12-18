@@ -219,9 +219,6 @@ export function MatchRow({
     >
       <span className="mq4mt-r-t">
         {live ? <span className="mq4mt-live">LIVE</span> : <b>{hhmm(t)}</b>}
-        {phone && info.next && !live && (
-          <span className="mq4mt-next">ДАЛІ</span>
-        )}
         <span className={`mq4mt-gb${m.game === "Dota2" ? " is-d" : ""}`}>
           {m.game === "Dota2" ? "Dota 2" : "CS2"}
         </span>

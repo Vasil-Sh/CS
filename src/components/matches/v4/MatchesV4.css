@@ -2832,3 +2832,41 @@
 .mq4mt-fs .mq4mt-f2 .mq4mt-chips button {
   padding: 0 10px;
 }
+
+/* ══ Матчі: правки 6 ══ */
+/* «+», рахунок і «немає коеф.» — на одній лінії, по центру рядків команд */
+.mq4m .mq4mt-r > .mq4mt-r-a {
+  align-self: end;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mq4m .mq4mt-r > .mq4mt-odds.is-none {
+  height: 48px;
+}
+.mq4m .mq4mt-fin {
+  font-size: 14px;
+  color: #171a21;
+}
+/* «Експрес» — праворуч у рядку «Коефіцієнти оновлено» */
+.mq4mt-ph-top {
+  flex-wrap: nowrap;
+}
+.mq4mt-ph-top > :first-child {
+  min-width: 0;
+  white-space: nowrap;
+}
+.mq4mt-multi {
+  flex: none;
+  height: 30px;
+}
+/* «Змінити статус або нотатку» — спокійна кнопка, без жовтої заливки */
+.mq4mt-d-note {
+  border-color: #ffffff26;
+  background: #ffffff0a;
+  color: #e6e8ee;
+}
+.mq4mt-d-note:hover {
+  background: #ffffff14;
+}

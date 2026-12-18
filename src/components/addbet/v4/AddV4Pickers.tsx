@@ -754,7 +754,14 @@ export function MarketsDialog({
           type="button"
           role="tab"
           aria-selected={tab === t}
-          onClick={() => setTab(t)}
+          onClick={(e) => {
+            setTab(t);
+            e.currentTarget.scrollIntoView?.({
+              inline: "center",
+              block: "nearest",
+              behavior: "smooth",
+            });
+          }}
         >
           {t === "main" ? "Основне" : `Карта ${t}`}
         </button>
