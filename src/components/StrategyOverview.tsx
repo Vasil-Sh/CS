@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import StrategyScreen from "@/components/strategy/StrategyScreen";
 import StrategyMasterDetail from "@/components/strategy/StrategyMasterDetail";
 import StrategyPerformance from "@/components/strategy/StrategyPerformance";
@@ -220,9 +220,15 @@ export default function StrategyOverview({
 
   // ── Data loading ──
   useEffect(() => {
+    aliveRef.current = true;
     if (currentUser) loadData();
+    return () => {
+      // a late answer (logout, or a test that has already finished) must not touch state
+      aliveRef.current = false;
+    };
   }, [currentUser]);
 
+  const aliveRef = useRef(true);
   const loadData = async () => {
     setLoading(true);
     let bets: {
@@ -271,6 +277,7 @@ export default function StrategyOverview({
     } catch {
       /* ignore */
     }
+    if (!aliveRef.current) return;
     setStrategies(strats);
     setBettingData(bets);
     calcStats(bets);
