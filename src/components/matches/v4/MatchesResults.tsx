@@ -73,19 +73,32 @@ export function MatchesResults({
   const [mine, setMine] = useState(false);
   const [list, setList] = useState<HistoryMatch[] | null>(null);
   const [err, setErr] = useState(false);
+  // «Весь час» could not load in full: the last 7 days are shown instead
+  const [cut, setCut] = useState(false);
+  const [tryN, setTryN] = useState(0);
   const days = SPANS.find((s) => s[0] === span)![2];
   useEffect(() => {
     let alive = true;
     setList(null);
     setErr(false);
-    api
-      .get<HistoryMatch[]>(`/v1/matches-history?days=${days}`)
+    setCut(false);
+    const load = (d: number) =>
+      api.get<HistoryMatch[]>(
+        `/v1/matches-history?days=${d}`,
+        d > 3 ? 45_000 : 20_000,
+      );
+    load(days)
+      .catch((e) => {
+        if (days <= 7) throw e;
+        if (alive) setCut(true);
+        return load(7);
+      })
       .then((d) => alive && setList(Array.isArray(d) ? d : []))
       .catch(() => alive && setErr(true));
     return () => {
       alive = false;
     };
-  }, [days]);
+  }, [days, tryN]);
   const now = Date.now();
   const rows = useMemo(() => {
     const maxAge =
@@ -175,22 +188,56 @@ export function MatchesResults({
           Лише з записом
         </button>
       </div>
+      {cut && !err && (
+        <p className="mq4mt-res-cut" role="status">
+          Увесь період не завантажився — показано останні 7 днів.
+        </p>
+      )}
       <section
         className="mq4mt-res-b"
         aria-label="Завершені матчі"
         aria-busy={!list && !err}
       >
         {err ? (
-          <span className="mq4mt-res-e" role="alert">
-            Не вдалося завантажити результати.{" "}
-            <button
-              type="button"
-              className="mq4a-lnk"
-              onClick={() => setSpan(span === "all" ? "72" : span)}
-            >
-              Спробувати ще раз
-            </button>
-          </span>
+          <div className="mq4mt-empty mq4mt-res-empty" role="alert">
+            <span className="mq4mt-empty-i is-err" aria-hidden="true">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 8v5M12 16.5v.5" />
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+            </span>
+            <b>Не вдалося завантажити результати</b>
+            <span className="mq4a-mut">
+              Сервер не відповів вчасно. Спробуйте ще раз або коротший період.
+            </span>
+            <span className="mq4mt-empty-b">
+              <button
+                type="button"
+                className="mq4mt-chipbtn"
+                onClick={() => setTryN((n) => n + 1)}
+              >
+                Спробувати ще раз
+              </button>
+              {span !== "24" && (
+                <button
+                  type="button"
+                  className="mq4mt-chipbtn"
+                  onClick={() => setSpan("24")}
+                >
+                  За 24 години
+                </button>
+              )}
+            </span>
+          </div>
         ) : !list ? (
           [0, 1, 2, 3].map((i) => <i key={i} className="mq4mt-res-sk" />)
         ) : rows.length === 0 ? (

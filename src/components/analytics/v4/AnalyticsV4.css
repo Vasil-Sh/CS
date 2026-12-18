@@ -3334,3 +3334,44 @@
 .mq4m .mq4a-mb-l {
   bottom: -2px;
 }
+
+/* ══ Аналітика: правки 8 ══ */
+/* посилання на темній плашці (і на телефоні) — видимим кольором */
+.mq4a-note.is-dark .mq4a-lnk,
+.mq4m .mq4a-note.is-dark .mq4a-lnk {
+  color: #8fb0ff;
+  text-decoration: none;
+  font-size: inherit;
+}
+/* вінрейт за коефіцієнтами: заповнення суцільне, порожній діапазон — пунктир */
+.mq4a-om-t i,
+.mq4m .mq4a-om-t i {
+  background: #171a21;
+  box-shadow: none;
+  min-width: 4px;
+}
+.mq4a-om-t i.is-r,
+.mq4m .mq4a-om-t i.is-r {
+  background: #e8685a;
+  box-shadow: none;
+}
+.mq4a-om-t i.is-few,
+.mq4m .mq4a-om-t i.is-few {
+  background: #9aa1ae;
+  box-shadow: none;
+}
+.mq4a-om-t,
+.mq4m .mq4a-om-t {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #dfe3e9;
+}
+.mq4a-om-t.is-none,
+.mq4m .mq4a-om-t.is-none {
+  background: transparent;
+  box-shadow: none;
+  outline: 1.5px dashed #c9ced8;
+  outline-offset: -1.5px;
+}
+.mq4a-om-t.is-none em {
+  opacity: 0.45;
+}

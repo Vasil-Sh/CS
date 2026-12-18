@@ -249,7 +249,7 @@ function CumChart({
   const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
   const pts = (l: number[]) =>
     l.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const ticks = niceTicks(lo, hi, 3);
+  const ticks = niceTicks(lo, hi, 4);
   const la = a[a.length - 1] ?? 0;
   const lb = b[a.length - 1] ?? b[b.length - 1] ?? 0;
   const days = [1, 5, 10, 15, 20, 25, 30].filter((d) => d <= n);
@@ -268,10 +268,27 @@ function CumChart({
               x2={W}
               y1={y(v)}
               y2={y(v)}
-              stroke="#e8eaef"
+              stroke={Math.abs(v) < 0.5 ? "#b9bec8" : "#dfe3e9"}
               vectorEffect="non-scaling-stroke"
             />
           ))}
+          {/* axes: left and bottom */}
+          <line
+            x1="0"
+            x2="0"
+            y1="0"
+            y2={H}
+            stroke="#b9bec8"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1="0"
+            x2={W}
+            y1={H}
+            y2={H}
+            stroke="#b9bec8"
+            vectorEffect="non-scaling-stroke"
+          />
           <polyline
             points={pts(b)}
             fill="none"
@@ -896,7 +913,7 @@ export function PeriodsPhone({
   const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
   const pts = (l: number[]) =>
     l.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const ticks = niceTicks(lo, hi, 2);
+  const ticks = niceTicks(lo, hi, 4);
   const la1 = ca[ca.length - 1] ?? 0;
   const lb1 = cb[Math.min(cb.length, ca.length) - 1] ?? 0;
   const pctX = (i: number) => `${(x(i) / W) * 100}%`;
@@ -978,10 +995,26 @@ export function PeriodsPhone({
                 x2={W}
                 y1={y(v)}
                 y2={y(v)}
-                stroke="#dfe2e8"
+                stroke={Math.abs(v) < 0.5 ? "#b9bec8" : "#e3e6eb"}
                 vectorEffect="non-scaling-stroke"
               />
             ))}
+            <line
+              x1="0"
+              x2="0"
+              y1="0"
+              y2={H}
+              stroke="#b9bec8"
+              vectorEffect="non-scaling-stroke"
+            />
+            <line
+              x1="0"
+              x2={W}
+              y1={H}
+              y2={H}
+              stroke="#b9bec8"
+              vectorEffect="non-scaling-stroke"
+            />
             <polyline
               points={pts(cb)}
               fill="none"

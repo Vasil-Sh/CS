@@ -51,6 +51,22 @@ export interface MatchPrefillData {
   logoTeam2?: string | null;
   tournamentLogo?: string | null;
   game?: "CS2" | "Dota2";
+  /** express from Matches: the team picked in the express sheet */
+  selection?: string;
+}
+
+/** One express event from a match picked in Matches (pick and odds kept). */
+function expressEventOf(m: MatchPrefillData): ExpressEvent {
+  const o = Number(String(m.odds || "").replace(",", "."));
+  return {
+    match: `${m.team1} vs ${m.team2}`,
+    betType: "Match Winner",
+    selection: m.selection || m.team1,
+    odds: o > 1 ? o.toFixed(2) : "",
+    game: m.game || "CS2",
+    logoTeam1: m.logoTeam1,
+    logoTeam2: m.logoTeam2,
+  };
 }
 
 export interface CS2BettingFormProps {
@@ -321,18 +337,28 @@ export function useBettingForm({
 
   const [expressEvents, setExpressEvents] = useState<ExpressEvent[]>(() => {
     if (expressMatchesData && expressMatchesData.length >= 2) {
-      return expressMatchesData.map((m) => ({
-        match: `${m.team1} vs ${m.team2}`,
-        betType: "Match Winner",
-        selection: m.team1,
-        odds: "",
-        game: m.game || "CS2",
-        logoTeam1: m.logoTeam1,
-        logoTeam2: m.logoTeam2,
-      }));
+      return expressMatchesData.map(expressEventOf);
     }
     return [];
   });
+  // Matches → «Створити запис» can arrive after the form is mounted (the page
+  // reads the router state in an effect): switch to the express then
+  const expressSeenRef = useRef(expressMatchesData);
+  useEffect(() => {
+    if (expressMatchesData === expressSeenRef.current) return;
+    expressSeenRef.current = expressMatchesData;
+    if (!expressMatchesData || expressMatchesData.length < 2) return;
+    setFormData((prev) => ({ ...prev, betCategory: "Експрес" }));
+    setExpressEvents(expressMatchesData.map(expressEventOf));
+    setIsPrefilled(true);
+    setIsExpressFromMatches(true);
+    const n = expressMatchesData.length;
+    setTimeout(() => {
+      onExpressMatchesConsumed?.();
+      toast.success(`${n} матчі в експресі — перевірте коефіцієнти й суму`);
+    }, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expressMatchesData]);
 
   // ── Refs ──
   const expressConsumedRef = useRef(

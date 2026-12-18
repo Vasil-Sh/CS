@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 // «Матчі» v4 — MtDark / MtWide / MtMobile / MtMobileFilter / MtMobileExpress / MtMobileDetail.
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -263,6 +265,35 @@ export default function MatchesV4({
     1,
   );
   const selMatch = m.matches.find((x) => x.id === sel) || null;
+  // «Створити запис»: the express form with each picked team and its odds
+  const navigate = useNavigate();
+  const createExpress = () => {
+    if (exList.length < 2) return;
+    setExOpen(false);
+    setMulti(false);
+    navigate("/app/my-bets?tab=add", {
+      state: {
+        expressMatches: exList.map((x) => {
+          const p = pickOf(x);
+          const o = p === 1 ? x.odds.team1 : x.odds.team2;
+          return {
+            team1: x.team1,
+            team2: x.team2,
+            tournament: x.context,
+            format: x.matchType,
+            date: x.date,
+            matchUrl: x.url || "",
+            logoTeam1: x.logoTeam1,
+            logoTeam2: x.logoTeam2,
+            tournamentLogo: x.tournamentLogo,
+            game: x.game,
+            selection: p === 1 ? x.team1 : x.team2,
+            odds: o && o > 1 ? String(o) : "",
+          };
+        }),
+      },
+    });
+  };
 
   const togglePin = (id: string) => {
     const on = pins.includes(id);
@@ -900,7 +931,7 @@ export default function MatchesV4({
   const nShown = filtered.filter((x) => x.matchStatus !== "finished").length;
 
   /* ── express ── */
-  const exBar = exList.length > 0 && (
+  const exBarEl = exList.length > 0 && (
     <div
       className={`mq4mt-exbar${phone ? " is-ph" : ""}`}
       role="region"
@@ -923,13 +954,26 @@ export default function MatchesV4({
         коеф. <b>{exOdds.toFixed(2).replace(".", ",")}</b>
       </span>
       {phone ? (
-        <button
-          type="button"
-          className="mq4p-btn is-green"
-          onClick={() => setExOpen(true)}
-        >
-          Відкрити
-        </button>
+        <>
+          <button
+            type="button"
+            className="mq4p-btn is-green"
+            onClick={() => setExOpen(true)}
+          >
+            Відкрити
+          </button>
+          <button
+            type="button"
+            className="mq4mt-exbar-x"
+            aria-label="Прибрати експрес"
+            onClick={() => {
+              m.clearSelectedMatches();
+              setMulti(false);
+            }}
+          >
+            ×
+          </button>
+        </>
       ) : (
         <>
           <button
@@ -943,7 +987,7 @@ export default function MatchesV4({
             type="button"
             className="mq4p-btn is-green"
             disabled={exList.length < 2}
-            onClick={m.handleCreateExpress}
+            onClick={createExpress}
           >
             Створити запис
           </button>
@@ -951,6 +995,15 @@ export default function MatchesV4({
       )}
     </div>
   );
+  // phone: a fixed bar inside an animated (transformed) section is placed
+  // relative to that section, so it goes to <body>
+  const exBar =
+    exBarEl && phone && typeof document !== "undefined"
+      ? createPortal(
+          <div className="mq4p mq4m mq4mt-portal">{exBarEl}</div>,
+          document.body,
+        )
+      : exBarEl;
   const exSheet = (
     <Dialog open={exOpen} onOpenChange={(o) => !o && setExOpen(false)}>
       <SwipeSheet
@@ -1043,7 +1096,7 @@ export default function MatchesV4({
             type="button"
             className="mq4p-btn is-green"
             disabled={exList.length < 2}
-            onClick={m.handleCreateExpress}
+            onClick={createExpress}
           >
             Створити запис · {exOdds.toFixed(2).replace(".", ",")}
           </button>
