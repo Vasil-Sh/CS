@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#3a6cf0"/>
-  <g transform="translate(4,4)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7"/>
-    <path d="m22 3-8.6 8.6a.5.5 0 0 1-.7 0L9.4 8.4a.5.5 0 0 0-.7 0L2 15"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>MatchIQ</title><rect width="256" height="256" rx="58" fill="#3A6CF0"/><path fill="#FFFFFF" fill-rule="evenodd" d="M53 96H53A18 18 0 0 1 71 114V172A18 18 0 0 1 53 190H53A18 18 0 0 1 35 172V114A18 18 0 0 1 53 96zM79 128a65 65 0 1 0 130 0a65 65 0 1 0 -130 0zM115 128a29 29 0 1 0 58 0a29 29 0 1 0 -58 0z"/><path fill="#3DDC84" d="M151.27 164.73L191.27 204.73A18 18 0 0 0 216.73 179.27L176.73 139.27A18 18 0 0 0 151.27 164.73zM32 62a21 21 0 1 0 42 0a21 21 0 1 0 -42 0z"/></svg>

@@ -3,6 +3,7 @@
 // (макет: «Профіль v4 · Main» хедер, «Меню акаунта і вихід», «Мобільна · меню відкрите»)
 // ═══════════════════════════════════════════
 
+import { IqMark } from "@/components/brand/IqMark";
 import UserAvatar from "@/components/UserAvatar";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -288,20 +289,7 @@ function Brand() {
       aria-label="MatchIQ — до матчів"
     >
       <span className="mq4s-brand-mark">
-        <svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7" />
-          <path d="m22 3-8.6 8.6a.5.5 0 0 1-.7 0L9.4 8.4a.5.5 0 0 0-.7 0L2 15" />
-        </svg>
+        <IqMark small />
       </span>
       <span>MatchIQ</span>
     </Link>
