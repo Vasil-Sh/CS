@@ -42,8 +42,9 @@ import {
   tsOf,
   whenOf,
 } from "./journalV4Model";
-import { knownLogo, useLogoVersion } from "./teamLogos";
+import { knownLogo, useLogosFor, useLogoVersion } from "./teamLogos";
 import { proxyLogoUrl } from "@/lib/logoProxy";
+import { LogoImg } from "@/components/ui/logo-img";
 
 const X = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -67,35 +68,44 @@ const initials = (s: string) =>
     .slice(0, 2)
     .toUpperCase() || "?";
 
-function Logo({
+export function Logo({
   own,
   name,
   game,
+  pick,
 }: {
   own?: string | null;
   name: string;
   game?: string | null;
+  pick?: boolean;
 }) {
   useLogoVersion();
-  const list = [knownLogo(name, game), proxyLogoUrl(own, game)].filter(
-    (u, i, a): u is string => !!u && a.indexOf(u) === i,
-  );
-  const sig = list.join("|");
-  const [bad, setBad] = useState(0);
-  useEffect(() => setBad(0), [sig]);
-  const src = list[bad];
-  return src ? (
-    <img
-      className="mq4j-logo"
-      src={src}
-      alt=""
-      onError={() => setBad((n) => n + 1)}
-    />
-  ) : (
-    <span className="mq4j-logo is-txt" aria-hidden="true">
-      {initials(name)}
+  const list = [knownLogo(name, game), proxyLogoUrl(own, game)];
+  return (
+    <span className={`mq4j-logo${pick ? " is-pick" : ""}`}>
+      <LogoImg
+        urls={list}
+        className="mq4j-logo-i"
+        fallback={
+          <span className="mq4j-logo-t" aria-hidden="true">
+            {initials(name)}
+          </span>
+        }
+      />
     </span>
   );
+}
+
+/** Which side of a single the record is on: 0, 1, or -1 when unclear. */
+export function pickSide(b: Bet): number {
+  const [a, c] = teamsOf(b);
+  const p = (pickOf(b) || "").toLowerCase();
+  if (c && p.includes(c.toLowerCase()) && !p.includes(a.toLowerCase()))
+    return 1;
+  if (a && p.includes(a.toLowerCase())) return 0;
+  if (/(^|\s)(п|w)2\b/i.test(p)) return 1;
+  if (/(^|\s)(п|w)1\b/i.test(p)) return 0;
+  return -1;
 }
 
 /** One team's logo (the side the record is on, in «Стислий список»). */
@@ -122,10 +132,52 @@ export function Logos({ b, big }: { b: Bet; big?: boolean }) {
     );
   }
   const [a, c] = teamsOf(b);
+  const side = pickSide(b);
   return (
     <span className={`mq4j-logos${big ? " is-big" : ""}`} aria-hidden="true">
-      <Logo own={b.logoTeam1} name={a} game={b.game} />
-      <Logo own={b.logoTeam2} name={c} game={b.game} />
+      <Logo own={b.logoTeam1} name={a} game={b.game} pick={side === 0} />
+      <Logo own={b.logoTeam2} name={c} game={b.game} pick={side === 1} />
+    </span>
+  );
+}
+
+/** Both teams of one express event, the picked one outlined. */
+export function EvLogos({
+  match,
+  sel,
+  game,
+}: {
+  match: string;
+  sel?: string;
+  game?: string | null;
+}) {
+  const [a = "", c = ""] = (match || "").split(/\s+(?:vs\.?|—|–|-)\s+/i);
+  const games = game ? [game] : ["CS2", "Dota2"];
+  useLogosFor(
+    games.flatMap((g) =>
+      [a, c].filter(Boolean).map((name) => ({ name, game: g })),
+    ),
+  );
+  const p = (sel || "").toLowerCase();
+  const urls = (n: string) => games.map((g) => knownLogo(n, g));
+  const side =
+    c && p.includes(c.toLowerCase())
+      ? 1
+      : a && p.includes(a.toLowerCase())
+        ? 0
+        : -1;
+  if (!a) return null;
+  return (
+    <span className="mq4j-logos" aria-hidden="true">
+      {[a, c].filter(Boolean).map((n, i) => (
+        <span key={i} className={`mq4j-logo${side === i ? " is-pick" : ""}`}>
+          <LogoImg
+            urls={urls(n)}
+            className="mq4j-logo-i"
+            fallback={<span className="mq4j-logo-t">{initials(n)}</span>}
+          />
+        </span>
+      ))}
     </span>
   );
 }
@@ -275,6 +327,7 @@ export function JournalDetail(p: DetailProps) {
           <span className="mq4j-lab">Події експресу</span>
           {events.map((e, i) => (
             <span key={i} className="mq4j-d-evr">
+              <EvLogos match={e.match} sel={e.selection} game={b.game} />
               <span>
                 <b>{e.match}</b>
                 <span className="mq4j-mut">
@@ -577,6 +630,7 @@ export function JournalDetailSheet(
               </div>
               {events.map((e, i) => (
                 <span key={i} className="mq4j-s-evr">
+                  <EvLogos match={e.match} sel={e.selection} game={b.game} />
                   <span>
                     <b>{e.match}</b>
                     <span className="mq4j-mut">

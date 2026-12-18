@@ -1,6 +1,7 @@
 // «Додати запис» v4: small presentational pieces.
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
 import { absoluteApiUrl, proxyLogoUrl } from "@/lib/logoProxy";
+import { useState } from "react";
 import { LogoImg } from "@/components/ui/logo-img";
 import { initials, TONE_COLOR, type Check } from "./addV4Model";
 
@@ -365,3 +366,48 @@ export const Ico = {
     </svg>
   ),
 };
+
+/** «Перевірки пройдено · деталі»: opens and closes smoothly, the arrow turns. */
+export function ChecksFold({
+  tone,
+  label,
+  list,
+}: {
+  tone: "ok" | "warn" | "bad";
+  label: string;
+  list: Check[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`mq4ad-pchk is-${tone}${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="mq4ad-pchk-s"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <i aria-hidden="true">{tone === "ok" ? Ico.check : "!"}</i>
+        {label} · {open ? "сховати" : "деталі"}
+        <svg
+          className="mq4ad-pchk-ar"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M6 13l6 6 6-6" />
+        </svg>
+      </button>
+      <div className="mq4ad-pchk-b" inert={!open || undefined}>
+        <div>
+          <Checks list={list} />
+        </div>
+      </div>
+    </div>
+  );
+}

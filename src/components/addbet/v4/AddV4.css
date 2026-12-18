@@ -4561,3 +4561,222 @@ button.mq4ad-bank:hover {
 .mq4ad-lg {
   position: relative;
 }
+
+/* ── правки 5 ── */
+.mq4ad-clrdlg .mq4t-dlg-body {
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.mq4ad-clr-d {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #aab0bd;
+}
+.mq4ad-clrdlg .mq4p-btn.is-danger.is-solid {
+  background: #e5533f;
+  border: 0;
+  color: #fff;
+}
+.mq4ad-pmkt.is-ev {
+  width: 100%;
+  margin-top: 4px;
+}
+/* експрес на телефоні: список матчів лишається й після першої події */
+.mq4ad-elist.is-ph2 {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 4px;
+}
+.mq4ad-elist-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 2px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.mq4ad-elist-h > span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mut2);
+}
+.mq4ad-erow2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 2px 12px;
+  border-top: 1px solid #dde0e6;
+}
+.mq4ad-erow2-t {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mq4ad-erow2-t .mq4ad-mrow-t {
+  flex: 1;
+  min-width: 0;
+}
+.mq4ad-eadd2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mq4ad-eadd2 button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  background: #fff;
+  color: var(--ink);
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.mq4ad-eadd2 button > i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e8efff;
+  color: var(--sel);
+  display: grid;
+  place-items: center;
+}
+.mq4ad-eadd2 button > i svg {
+  width: 12px;
+  height: 12px;
+}
+.mq4ad-eadd2 button > span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq4ad-eadd2 button > b {
+  flex: none;
+  font-size: 13px;
+}
+.mq4ad-eadd2 button:active {
+  transform: scale(0.97);
+}
+.mq4ad-tomt {
+  margin-top: 4px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px dashed #b8c4e8;
+  background: #f4f7ff;
+  color: var(--sel);
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+/* «Новий матч» у експресі: поля не вилазять за картку */
+.mq4ad-nm-2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.mq4ad-nm-2 > *,
+.mq4ad-nm-2 input,
+.mq4ad-nm-2 select {
+  min-width: 0;
+  max-width: 100%;
+}
+.mq4ad-nm-2 input,
+.mq4ad-nm-2 select {
+  width: 100%;
+  box-sizing: border-box;
+}
+/* «Перевірки · деталі»: плавне відкриття/закриття, стрілка вгору-вниз */
+.mq4ad-pchk-s {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font:
+    700 13px Manrope,
+    sans-serif;
+  color: #00a045;
+  text-align: left;
+}
+.mq4ad-pchk-s > i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #00a045;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  flex: none;
+}
+.mq4ad-pchk.is-warn .mq4ad-pchk-s {
+  color: #b07a00;
+}
+.mq4ad-pchk.is-warn .mq4ad-pchk-s > i {
+  background: #e2b94f;
+  color: #1b1e27;
+}
+.mq4ad-pchk.is-bad .mq4ad-pchk-s {
+  color: #d4452c;
+}
+.mq4ad-pchk.is-bad .mq4ad-pchk-s > i {
+  background: #ff6a4d;
+}
+.mq4ad-pchk-ar {
+  flex: none;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mq4ad-pchk.is-open .mq4ad-pchk-ar {
+  transform: rotate(180deg);
+}
+.mq4ad-pchk-b {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.24s ease;
+}
+.mq4ad-pchk.is-open .mq4ad-pchk-b {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.mq4ad-pchk-b > div {
+  overflow: hidden;
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4ad-pchk-b,
+  .mq4ad-pchk-ar {
+    transition: none;
+  }
+}
+.mq4ad-man-r {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.mq4ad-man-r label {
+  min-width: 0;
+}
+.mq4ad-man-r input,
+.mq4ad-man-r select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}

@@ -1,5 +1,5 @@
 // «Матчі» v4 — рядок, логотип, деталі матчу (MtDark / MtMobile / MtMobileDetail).
-import { createContext, useContext } from "react";
+import { createContext, useContext, type CSSProperties } from "react";
 import type { Match } from "@/hooks/useMatches";
 import type { Bet } from "@/types/betting";
 import type { CS2Strategy } from "@/types/strategy";
@@ -130,10 +130,13 @@ export function MatchRow({
   onAdd,
   onNote,
   onExpress,
+  multi,
 }: {
   m: Match;
   info: RowInfo;
   phone?: boolean;
+  /** phone: «Кілька в експрес» is on — a tick instead of «+» */
+  multi?: boolean;
   selected?: boolean;
   onOpen: () => void;
   onAdd: () => void;
@@ -266,10 +269,10 @@ export function MatchRow({
             Нотатка
           </button>
         )}
-        {!phone && (
+        {(!phone || multi) && (
           <button
             type="button"
-            className={`mq4mt-ex${info.inExpress ? " is-on" : ""}`}
+            className={`mq4mt-ex${info.inExpress ? " is-on" : ""}${multi ? " is-multi" : ""}`}
             aria-pressed={info.inExpress}
             aria-label={
               info.inExpress ? "Прибрати з експресу" : "Додати до експресу"
@@ -279,7 +282,7 @@ export function MatchRow({
             {info.inExpress ? "✓" : ""}
           </button>
         )}
-        {m.matchStatus !== "finished" ? (
+        {phone && multi ? null : m.matchStatus !== "finished" ? (
           <button
             type="button"
             className="mq4mt-add"
@@ -303,6 +306,8 @@ export interface Check {
   tone: "ok" | "warn" | "bad";
   title: string;
   text: string;
+  /** a team status: its own colour instead of the tone's */
+  color?: string;
 }
 export function checksFor(
   m: Match,
@@ -357,6 +362,7 @@ export function checksFor(
             : mk.level === "warn"
               ? "warn"
               : "warn",
+      color: mk.color,
       title: `${mk.team} — «${mk.status}»`,
       text:
         mk.notes ||
@@ -562,7 +568,13 @@ export function MatchDetail({
       {checks.length ? (
         <span className="mq4mt-d-checks">
           {checks.map((c, i) => (
-            <span key={i} className={`mq4mt-ck is-${c.tone}`}>
+            <span
+              key={i}
+              className={`mq4mt-ck is-${c.tone}${c.color ? " is-mk" : ""}`}
+              style={
+                c.color ? ({ "--mk": c.color } as CSSProperties) : undefined
+              }
+            >
               <i aria-hidden="true">
                 {c.tone === "ok" ? "✓" : c.tone === "bad" ? "✕" : "!"}
               </i>

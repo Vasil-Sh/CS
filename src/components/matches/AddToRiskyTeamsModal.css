@@ -440,3 +440,211 @@
     animation: none;
   }
 }
+
+/* ── v4: темне вікно «Нотатка до команди» (MtMobileRisk) ── */
+.mq4tn.mq4p-dialog {
+  max-width: 520px;
+  padding: 0;
+}
+.mq4tn-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+.mq4tn .mq4t-dlg-body {
+  gap: 14px;
+  overflow-y: auto;
+}
+.mq4tn-from {
+  display: block;
+  font-size: 12px;
+  color: #9aa1ae;
+  margin-bottom: 2px;
+}
+.mq4tn-teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.mq4tn-team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff0a;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.mq4tn-team.is-on {
+  background: linear-gradient(180deg, #24345e, #1b2645);
+  box-shadow: inset 0 0 0 1.5px #3a6cf0;
+}
+.mq4tn-team > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.mq4tn-team b {
+  font-size: 14px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq4tn-team > span:last-child > span {
+  font-size: 11px;
+  color: #9aa1ae;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq4tn-team:has(input:focus-visible) {
+  outline: 2px solid #3a6cf0;
+  outline-offset: 2px;
+}
+.mq4tn-logo {
+  flex: none;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+.mq4tn-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mq4tn-logo > span {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1b1e27;
+}
+.mq4tn-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.mq4tn-lab {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c7cbd5;
+}
+.mq4tn-lab.is-row {
+  display: flex;
+  justify-content: space-between;
+}
+.mq4tn-lab.is-row > span {
+  font-weight: 500;
+  color: #7d8494;
+}
+.mq4tn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mq4tn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #ffffff0a;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  color: #e6e8ee;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mq4tn-chip > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.mq4tn-chip.is-on {
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--c);
+  color: #fff;
+}
+.mq4tn-chip:has(input:focus-visible),
+.mq4tn-seg label:has(input:focus-visible) {
+  outline: 2px solid #3a6cf0;
+  outline-offset: 2px;
+}
+.mq4tn-hint {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #ffffff0a;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #c7cbd5;
+}
+.mq4tn-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #ffffff0a;
+}
+.mq4tn-seg label {
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #aab0bd;
+  cursor: pointer;
+}
+.mq4tn-seg label.is-on {
+  background: #3a6cf0;
+  color: #fff;
+}
+.mq4tn-note {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border: 0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: #fff;
+  color: #11151f;
+  font:
+    500 14px/1.45 Manrope,
+    system-ui,
+    sans-serif;
+  outline: none;
+}
+.mq4tn-note:focus-visible {
+  box-shadow: 0 0 0 3px #3a6cf066;
+}
+.mq4tn-scope {
+  font-size: 11px;
+  color: #7d8494;
+}
+.mq4tn .mq4t-dlg-foot .mq4p-btn {
+  gap: 8px;
+}
