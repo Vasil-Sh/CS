@@ -2969,3 +2969,14 @@ span.mq4s-mode {
     height: 42px;
   }
 }
+/* «Прив’язати» на жовтій картці: темна кнопка під текстом, без зеленого світіння */
+.mq4s-without.is-phone {
+  align-items: flex-start;
+}
+.mq4s-without.is-phone .mq4p-btn {
+  margin-left: 54px;
+  background: #171a21;
+  color: #fff;
+  border: 0;
+  box-shadow: none;
+}

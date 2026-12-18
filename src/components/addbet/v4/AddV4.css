@@ -4780,3 +4780,25 @@ button.mq4ad-bank:hover {
   min-width: 0;
   box-sizing: border-box;
 }
+/* iOS: поле дати має власну ширину — притискаємо до колонки */
+.mq4ad-man-r input[type="date"],
+.mq4ad-nm-2 input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  text-align: left;
+}
+.mq4ad-man-r input[type="date"]::-webkit-date-and-time-value,
+.mq4ad-nm-2 input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+/* «Усі ринки»: рядок вкладок карт не стискається тілом шторки */
+.mq4ad-mdlg .mq4ad-mtabs {
+  flex: none;
+  min-height: 52px;
+  box-sizing: border-box;
+}
+.mq4ad-mdlg .mq4ad-mtabs button {
+  flex: 1 0 auto;
+  height: 42px;
+}

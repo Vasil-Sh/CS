@@ -31,6 +31,59 @@ const nice = (n: number) =>
   new Intl.NumberFormat("uk-UA").format(Math.round(n));
 
 /* ── Банк: графік ── */
+/** The days where the bank changes, each change eased in over `k` days
+ *  so a single day's result does not draw a vertical wall. */
+function keyPoints(vs: number[], k: number): [number, number][] {
+  const out: [number, number][] = [[0, vs[0]]];
+  for (let i = 1; i < vs.length; i++) {
+    if (vs[i] === vs[i - 1]) continue;
+    const from = Math.max(out[out.length - 1][0], i - k);
+    if (from > out[out.length - 1][0]) out.push([from, vs[i - 1]]);
+    out.push([i, vs[i]]);
+  }
+  const last = vs.length - 1;
+  if (out[out.length - 1][0] < last) out.push([last, vs[last]]);
+  return out;
+}
+
+/** Monotone cubic (Fritsch–Carlson): smooth, never overshoots the data. */
+function smoothPath(p: number[][]): string {
+  const n = p.length;
+  if (n < 2) return "";
+  const f = (v: number) => v.toFixed(1);
+  if (n === 2)
+    return `M${f(p[0][0])},${f(p[0][1])} L${f(p[1][0])},${f(p[1][1])}`;
+  const d: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++)
+    d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0] || 1));
+  m.push(d[0]);
+  for (let i = 1; i < n - 1; i++)
+    m.push(d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
+  m.push(d[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) {
+      m[i] = 0;
+      m[i + 1] = 0;
+      continue;
+    }
+    const a = m[i] / d[i];
+    const b = m[i + 1] / d[i];
+    const h = a * a + b * b;
+    if (h > 9) {
+      const t = 3 / Math.sqrt(h);
+      m[i] = t * a * d[i];
+      m[i + 1] = t * b * d[i];
+    }
+  }
+  let s = `M${f(p[0][0])},${f(p[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const dx = (p[i + 1][0] - p[i][0]) / 3;
+    s += ` C${f(p[i][0] + dx)},${f(p[i][1] + m[i] * dx)} ${f(p[i + 1][0] - dx)},${f(p[i + 1][1] - m[i + 1] * dx)} ${f(p[i + 1][0])},${f(p[i + 1][1])}`;
+  }
+  return s;
+}
+
 export function BankChart({
   bank,
   cur,
@@ -53,7 +106,12 @@ export function BankChart({
   const H = 230;
   const x = (i: number) => (i / (pts.length - 1)) * W;
   const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
-  const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`);
+  const curve = smoothPath(
+    keyPoints(
+      pts.map((p) => p.v),
+      Math.max(2, Math.round(pts.length * 0.06)),
+    ).map(([i, v]) => [x(i), y(v)]),
+  );
   const ticks = [0.8, 0.4, 0].map((f) => lo + (hi - lo) * (1 - f));
   const idx = (t: number) =>
     Math.max(0, Math.min(pts.length - 1, Math.round((t - pts[0].t) / DAY)));
@@ -120,13 +178,10 @@ export function BankChart({
             vectorEffect="non-scaling-stroke"
           />
         ))}
+        <path d={`${curve} L${W},${H} L0,${H} Z`} fill="url(#mq4a-bg)" />
         <path
-          d={`M0,${H} L${line.join(" L")} L${W},${H} Z`}
-          fill="url(#mq4a-bg)"
-        />
-        <polyline
           className="mq4a-bline"
-          points={line.join(" ")}
+          d={curve}
           fill="none"
           stroke="#3ddc84"
           strokeWidth="2.4"
