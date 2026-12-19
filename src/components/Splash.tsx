@@ -5,8 +5,10 @@ import { useDocumentBackground } from "@/hooks/useDocumentBackground";
 export default function Splash() {
   useDocumentBackground("#070c18");
   return (
+    // «is-still»: no entrance animation — it sits under the boot overlay from index.html,
+    // and two splashes animating differently showed as a doubled loader
     <div
-      className="mq-splash"
+      className="mq-splash is-still"
       role="status"
       aria-label="MatchIQ завантажується"
     >

@@ -16,6 +16,8 @@ import {
 } from "@/components/public-profile/publicProfileModel";
 import { useDocumentBackground } from "@/hooks/useDocumentBackground";
 import UserAvatar from "@/components/UserAvatar";
+import { LogoImg } from "@/components/ui/logo-img";
+import { proxyLogoUrl } from "@/lib/logoProxy";
 import { readPrefs } from "@/components/profile/v4/profileV4Model";
 import "./PublicProfileV4.css";
 
@@ -354,7 +356,20 @@ export default function PublicProfile() {
               onClick={share}
             >
               <span className="pp4-share-i" aria-hidden="true">
-                {copied ? "✓" : "↗"}
+                {copied ? (
+                  "✓"
+                ) : (
+                  <svg viewBox="0 0 16 16" width="15" height="15">
+                    <path
+                      d="M8 10V2.5M5 5.2 8 2.3l3 2.9M3 8.5V13h10V8.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
               </span>
               {copied ? "Скопійовано" : "Поділитися"}
             </button>
@@ -425,11 +440,6 @@ export default function PublicProfile() {
                 </button>
               ))}
             </div>
-            {stats && stats.completedBets > 0 && stats.completedBets < 30 && (
-              <span className="pp4-small">
-                Мала вибірка · {stats.completedBets} розрахованих
-              </span>
-            )}
           </div>
 
           <div
@@ -694,20 +704,41 @@ export default function PublicProfile() {
                               : "";
                         return (
                           <li key={`${b.date}-${i}`} className="pp4-row">
-                            <span className="pp4-avs" aria-hidden="true">
-                              <span>
-                                {initials(
-                                  b.team1 ||
-                                    b.match.split(/\s+vs\.?\s+|\s+—\s+/i)[0],
-                                )}
+                            {/^експрес/i.test(b.match) ? (
+                              <span
+                                className="pp4-avs is-ex"
+                                aria-hidden="true"
+                              >
+                                <span>
+                                  ×{/[—-]\s*(\d+)/.exec(b.match)?.[1] || "N"}
+                                </span>
                               </span>
-                              <span>
-                                {initials(
-                                  b.team2 ||
-                                    b.match.split(/\s+vs\.?\s+|\s+—\s+/i)[1],
-                                )}
+                            ) : (
+                              <span className="pp4-avs" aria-hidden="true">
+                                {[1, 2].map((n) => {
+                                  const name =
+                                    (n === 1 ? b.team1 : b.team2) ||
+                                    b.match.split(/\s+vs\.?\s+|\s+—\s+/i)[
+                                      n - 1
+                                    ] ||
+                                    "";
+                                  return (
+                                    <span key={n}>
+                                      <LogoImg
+                                        urls={[
+                                          proxyLogoUrl(
+                                            n === 1 ? b.logoTeam1 : b.logoTeam2,
+                                            b.game,
+                                          ),
+                                        ]}
+                                        className="pp4-av-i"
+                                        fallback={initials(name)}
+                                      />
+                                    </span>
+                                  );
+                                })}
                               </span>
-                            </span>
+                            )}
                             <span className="pp4-row-t">
                               <b>
                                 {b.team1 && b.team2 ? (

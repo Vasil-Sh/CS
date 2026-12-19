@@ -130,6 +130,7 @@ export function MatchRow({
   onAdd,
   onNote,
   onExpress,
+  onPin,
   multi,
 }: {
   m: Match;
@@ -142,6 +143,8 @@ export function MatchRow({
   onAdd: () => void;
   onNote: () => void;
   onExpress: () => void;
+  /** star: add to / remove from favourites (pinned on top) */
+  onPin?: () => void;
 }) {
   const live = m.matchStatus === "live";
   const t = tsOf(m);
@@ -261,6 +264,20 @@ export function MatchRow({
         </span>
       )}
       <span className="mq4mt-r-a" onClick={(e) => e.stopPropagation()}>
+        {onPin && !(phone && multi) && (
+          <button
+            type="button"
+            className={`mq4mt-fav${info.pinned ? " is-on" : ""}`}
+            aria-pressed={info.pinned}
+            aria-label={info.pinned ? "Прибрати з обраних" : "В обрані"}
+            title={info.pinned ? "Прибрати з обраних" : "В обрані"}
+            onClick={onPin}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" />
+            </svg>
+          </button>
+        )}
         {!phone && (
           <button type="button" className="mq4mt-note" onClick={onNote}>
             Нотатка

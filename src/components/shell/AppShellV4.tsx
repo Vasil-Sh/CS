@@ -421,14 +421,23 @@ export default function AppShellV4({
   );
 
   // Позиція синьої смужки в нижній панелі: 0–1 — розділи, 2 — «+», 3–4 — решта.
+  // «Додати запис» is the «+» in the middle of the bar
+  const onAdd =
+    pathname.startsWith("/app/my-bets") &&
+    !NAV.find((x) => x.k === "jr")!.match(pathname, search);
   const barIndex = menuOpen
     ? -1
-    : (() => {
-        const at = BAR.findIndex((k) =>
-          NAV.find((x) => x.k === k)!.match(pathname, search),
-        );
-        return at < 0 ? -1 : at < 2 ? at : at + 1;
-      })();
+    : onAdd
+      ? 2
+      : (() => {
+          const at = BAR.findIndex((k) =>
+            NAV.find((x) => x.k === k)!.match(pathname, search),
+          );
+          return at < 0 ? -1 : at < 2 ? at : at + 1;
+        })();
+  // a screen that is not in the bottom bar is reached through the menu — mark the menu button
+  const inMenu =
+    pathname.startsWith("/app/") && !onAdd && barIndex < 0 && !menuOpen;
   // off: the indicator fades where it was, instead of sliding to the first tab
   const lastBar = useRef(0);
   if (barIndex >= 0) lastBar.current = barIndex;
@@ -486,7 +495,7 @@ export default function AppShellV4({
         <div className="mq4s-right" ref={accRef}>
           <button
             type="button"
-            className="mq4s-round mq4s-burger"
+            className={`mq4s-round mq4s-burger${inMenu ? " is-here" : ""}`}
             aria-label={t.menu}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
@@ -580,7 +589,8 @@ export default function AppShellV4({
         <Link
           to="/app/my-bets?tab=add"
           aria-label={t.add}
-          className="mq4s-plus-link"
+          className={`mq4s-plus-link${onAdd ? " is-on" : ""}`}
+          aria-current={onAdd ? "page" : undefined}
         >
           <span className="mq4s-plus">
             <ShellIcon k="plus" size={22} />

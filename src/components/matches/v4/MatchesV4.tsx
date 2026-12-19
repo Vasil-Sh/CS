@@ -298,8 +298,8 @@ export default function MatchesV4({
   const togglePin = (id: string) => {
     const on = pins.includes(id);
     setPins(on ? pins.filter((x) => x !== id) : [...pins, id]);
-    toast.success(on ? "Матч відкріплено" : "Матч закріплено", {
-      description: on ? undefined : "Він тепер угорі розкладу.",
+    toast.success(on ? "Прибрано з обраних" : "Додано в обрані", {
+      description: on ? undefined : "Матч тепер угорі розкладу.",
       duration: 3000,
     });
   };
@@ -332,6 +332,7 @@ export default function MatchesV4({
       onAdd={() => m.handleAddToBets(x)}
       onNote={() => onNote(x)}
       onExpress={() => toggleEx(x)}
+      onPin={() => togglePin(x.id)}
       multi={multi && x.matchStatus !== "finished"}
     />
   );
