@@ -185,6 +185,10 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
                 !nearMe(i) && (
                   <span className={`mq4g-bar-ms is-${b.state}`}>{b.mark}</span>
                 )}
+              {i === N - 1 && !on && b.state !== "cur" && (
+                // the target sits on the last bar, not floating above the chart
+                <span className="mq4g-flag">⚑ {uah(l.target)}</span>
+              )}
               {b.state === "cur" && (
                 <>
                   <span className="mq4g-me" />
@@ -196,7 +200,6 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
             </button>
           );
         })}
-        <span className="mq4g-flag">⚑ {uah(l.target)}</span>
       </div>
       {info && (
         <span className="mq4g-binfo" aria-live="polite">

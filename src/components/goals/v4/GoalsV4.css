@@ -4055,3 +4055,33 @@
   height: 190px;
   margin-top: 30px;
 }
+
+/* ══ Цілі: правки 9 ══ */
+/* «Зробити основною» на телефоні — пігулка, не овал */
+.mq4m .mq4g-star {
+  border-radius: 999px;
+  height: 28px;
+  padding: 0 12px;
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  background: #fff;
+  border-color: #dfe3e9;
+  color: #3a4050;
+  white-space: nowrap;
+}
+/* прапорець цілі стоїть на останньому стовпчику */
+.mq4g-bar .mq4g-flag {
+  top: auto;
+  right: 0;
+  left: auto;
+  bottom: calc(100% + 6px);
+  white-space: nowrap;
+  animation: none;
+  pointer-events: none;
+}
+/* рубежі на телефоні: місце знизу, щоб нижня рамка не обрізалась */
+.mq4g-mss.is-scroll {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}

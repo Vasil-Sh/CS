@@ -208,7 +208,8 @@ export function JournalCompactDialog({
 
   const text = () => {
     const head = `MatchIQ · ${label}: ${netText} · ${wins}/${rows.length - wins}${wr != null ? ` · ${wr}%` : ""}`;
-    const lines = rows.map((b) => {
+    // newest first — the same order as on screen
+    const lines = [...rows].reverse().map((b) => {
       const [me, vs] = sides(b);
       const who = isExpress(b)
         ? `${eventsN(b)} ${eventsW(eventsN(b))}`
@@ -384,7 +385,7 @@ export function JournalCompactDialog({
                 </span>
               )}
               <div className="mq4j-c-list">
-                {rows.map((b) => {
+                {[...rows].reverse().map((b) => {
                   const k = keyOf(b);
                   const [me, vs] = sides(b);
                   const ex = isExpress(b);
@@ -399,8 +400,16 @@ export function JournalCompactDialog({
                       <span className="mq4j-c-line">
                         <i
                           className={b.result === "Win" ? "is-w" : "is-l"}
-                          aria-hidden="true"
-                        />
+                          aria-label={b.result === "Win" ? "Виграш" : "Програш"}
+                        >
+                          <svg viewBox="0 0 12 12" aria-hidden="true">
+                            {b.result === "Win" ? (
+                              <path d="M2.5 6.3 5 8.6l4.5-5" />
+                            ) : (
+                              <path d="M3.2 3.2l5.6 5.6M8.8 3.2 3.2 8.8" />
+                            )}
+                          </svg>
+                        </i>
                         <b className="mq4j-c-k">КФ: ×{odds2(Number(b.odds))}</b>
                         <span className="mq4j-c-m">{kind(b)}</span>
                         {ex ? <Logos b={b} /> : <TeamLogo b={b} name={me} />}

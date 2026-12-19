@@ -87,6 +87,11 @@ async function bootstrap() {
       document.body.appendChild(overlay);
       const shownFor = performance.now();
       const hide = () => {
+        // the app still shows its own splash under it — swap with no fade, or two loaders cross-fade
+        if (rootEl.querySelector(".mq-splash")) {
+          overlay.remove();
+          return;
+        }
         overlay.style.transition = "opacity .35s ease";
         overlay.style.opacity = "0";
         window.setTimeout(() => overlay.remove(), 400);

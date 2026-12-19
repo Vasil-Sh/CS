@@ -888,3 +888,29 @@
     z-index: 0;
   }
 }
+
+/* ══ Оболонка: правки 9 ══ */
+/* «+» відкритий — кільце навколо кнопки */
+.mq4s-plus-link.is-on .mq4s-plus {
+  box-shadow:
+    0 0 0 3px #070c18,
+    0 0 0 5px #3ddc84;
+}
+/* екран з меню (не з нижньої панелі) — кнопка меню підсвічена */
+.mq4s-burger.is-here {
+  border-color: #3a6cf0;
+  background: #3a6cf024;
+  color: #fff;
+  position: relative;
+}
+.mq4s-burger.is-here::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3a6cf0;
+  box-shadow: 0 0 0 2px #070c18;
+}

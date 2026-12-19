@@ -20,6 +20,8 @@ interface HistoryMatch {
   matchType: string;
   logoTeam1: string | null;
   logoTeam2: string | null;
+  /** real start time; `date` is only the calendar day */
+  startAt?: string | null;
 }
 type Span = "12" | "24" | "72" | "all";
 const SPANS: [Span, string, number][] = [
@@ -56,10 +58,23 @@ function cachedFor(days: number) {
   return best;
 }
 
+/** `date` is a day only ("2026-12-18" or that day's UTC midnight) — read it as a local calendar day */
+const dayOnly = (d: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ""));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : NaN;
+};
+/** when the match was: its start time if the server knows it, else noon of its day */
+const tsH = (h: HistoryMatch) => {
+  const s = h.startAt ? new Date(h.startAt).getTime() : NaN;
+  return Number.isFinite(s) ? s : dayOnly(h.date);
+};
+const hasTime = (h: HistoryMatch) =>
+  !!h.startAt && Number.isFinite(new Date(h.startAt).getTime());
+
 const asMatch = (h: HistoryMatch): Match =>
   ({
     id: h.id,
-    date: h.date,
+    date: hasTime(h) ? String(h.startAt) : h.date,
     team1: String(h.team1 ?? ""),
     team2: String(h.team2 ?? ""),
     game: /dota/i.test(String(h.game ?? "")) ? "Dota2" : "CS2",
@@ -164,7 +179,9 @@ export function MatchesResults({
             : Infinity;
     return (list || [])
       .map((h) => ({ h, m: asMatch(h) }))
-      .filter(({ h }) => now - new Date(h.date).getTime() <= maxAge)
+      .filter(
+        ({ h }) => now - tsH(h) <= maxAge + (hasTime(h) ? 0 : 12 * 3600_000),
+      )
       .filter(
         ({ h }) =>
           game === "all" ||
@@ -172,13 +189,11 @@ export function MatchesResults({
       )
       .map((x) => ({ ...x, rec: recordsNear(x.m, bets) }))
       .filter((x) => !mine || x.rec.length > 0)
-      .sort(
-        (a, b) => new Date(b.h.date).getTime() - new Date(a.h.date).getTime(),
-      );
+      .sort((a, b) => tsH(b.h) - tsH(a.h));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, span, game, mine, bets]);
-  const when = (iso: string) => {
-    const t = new Date(iso).getTime();
+  const when = (h: HistoryMatch) => {
+    const t = tsH(h);
     const k = dayKey(t);
     const d =
       k === dayKey(now)
@@ -189,7 +204,8 @@ export function MatchesResults({
               day: "numeric",
               month: "short",
             });
-    return `${d} ${hhmm(t)}`;
+    // the server keeps only the day for most matches — no made-up «02:00»
+    return hasTime(h) ? `${d} ${hhmm(t)}` : d;
   };
   return (
     <div className="mq4mt-res-v">
@@ -361,11 +377,28 @@ export function MatchesResults({
             const sum = done.reduce((s, b) => s + (Number(b.profit) || 0), 0);
             return (
               <div key={h.id} className="mq4mt-res-c">
-                <span className="mq4a-row">
-                  <b>{when(h.date)}</b>
+                <span className="mq4mt-res-m">
+                  <b>{when(h)}</b>
                   <span className="mq4a-mut">
                     {m.game === "Dota2" ? "Dota 2" : "CS2"} · {m.context}
                   </span>
+                  {rec.length > 0 ? (
+                    <span className={`mq4mt-res-rec${sum < 0 ? " is-r" : ""}`}>
+                      {done.length
+                        ? `запис ${sum > 0 ? "+" : sum < 0 ? "−" : ""}${Math.abs(Math.round(sum))} ₴`
+                        : "запис очікує"}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="mq4mt-res-add"
+                      aria-label={`Запис заднім числом: ${m.team1} — ${m.team2}`}
+                      title="Запис заднім числом"
+                      onClick={() => onAdd(m)}
+                    >
+                      + Запис
+                    </button>
+                  )}
                 </span>
                 <span className="mq4mt-res-s">
                   <span className={w1 ? "is-w" : ""}>
@@ -390,21 +423,6 @@ export function MatchesResults({
                     />
                   </span>
                 </span>
-                {rec.length > 0 ? (
-                  <span className={`mq4mt-res-rec${sum < 0 ? " is-r" : ""}`}>
-                    {done.length
-                      ? `запис ${sum > 0 ? "+" : sum < 0 ? "−" : ""}${Math.abs(Math.round(sum))} ₴`
-                      : "запис очікує результату"}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="mq4mt-res-add"
-                    onClick={() => onAdd(m)}
-                  >
-                    + Запис заднім числом
-                  </button>
-                )}
               </div>
             );
           })

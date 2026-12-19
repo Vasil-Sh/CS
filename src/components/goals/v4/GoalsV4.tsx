@@ -505,7 +505,7 @@ export default function GoalsV4() {
         </span>
         <div className={ph ? "mq4g-mss is-scroll" : "mq4g-mss"}>
           {tiles.slice(0, ph ? 8 : 4).map((m) => (
-            <MilestoneTile key={m.label} m={m} phone={ph} />
+            <MilestoneTile key={m.label} m={m} phone={ph} cur={l.cur} />
           ))}
         </div>
         <div className="mq4g-chance">

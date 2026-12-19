@@ -28,6 +28,7 @@
     @keyframes mqSplashRing { from { opacity: 1; transform: scale(.9); } to { opacity: 0; transform: scale(1.25); } }
     @keyframes mqSplashDraw { to { stroke-dashoffset: 0; } }
     @keyframes mqSplashDot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+    .mq-splash.is-still .mq-splash-in, .mq-splash.is-still .mq-splash-mark svg { animation: none; }
     @media (prefers-reduced-motion: reduce) { .mq-splash * , .mq-splash *::before { animation: none !important; stroke-dashoffset: 0 !important; } }
   </style>
 

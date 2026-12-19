@@ -2963,3 +2963,117 @@
   align-self: center;
   margin-top: 4px;
 }
+/* зірочка «в обрані» в рядку матчу */
+.mq4mt-fav {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid #e3e6eb;
+  background: #fff;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  padding: 0;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.mq4mt-fav svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #9aa1ae;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.mq4mt-fav:hover svg {
+  stroke: #171a21;
+}
+.mq4mt-fav.is-on {
+  border-color: #f0c64a;
+  background: #fff8e1;
+}
+.mq4mt-fav.is-on svg {
+  fill: #f0b429;
+  stroke: #e0a312;
+}
+/* телефон: маленька зірочка над «+», ширину рядка не забирає */
+.mq4m .mq4mt-r {
+  position: relative;
+}
+.mq4m .mq4mt-r .mq4mt-fav {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+}
+.mq4m .mq4mt-r .mq4mt-fav.is-on {
+  background: transparent;
+}
+.mq4m .mq4mt-r .mq4mt-fav svg {
+  width: 17px;
+  height: 17px;
+}
+/* результати: компактний список — рядок «дата · турнір · + Запис», під ним рахунок */
+.mq4mt-res-b {
+  gap: 0;
+  padding: 6px;
+}
+.mq4mt-res-c {
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 0;
+  background: #fff;
+  border-bottom: 1px solid #eef0f4;
+}
+.mq4mt-res-c:first-of-type {
+  border-radius: 18px 18px 0 0;
+}
+.mq4mt-res-c:last-of-type {
+  border-radius: 0 0 18px 18px;
+  border-bottom: 0;
+}
+.mq4mt-res-c:only-of-type {
+  border-radius: 18px;
+}
+.mq4mt-res-m {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.mq4mt-res-m > b {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mq4mt-res-m > .mq4a-mut {
+  flex: 1;
+  min-width: 0;
+}
+.mq4mt-res-m > .mq4mt-res-rec,
+.mq4mt-res-m > .mq4mt-res-add {
+  flex: none;
+  align-self: center;
+}
+.mq4mt-res-m > .mq4mt-res-rec {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.mq4mt-res-m > .mq4mt-res-add {
+  font-size: 12px;
+}
+.mq4mt-res-s {
+  font-size: 14px;
+}
+.mq4mt-res-s > b {
+  font-size: 16px;
+}
+.mq4mt-res-b > .mq4mt-res-more {
+  margin: 8px auto 2px;
+}
