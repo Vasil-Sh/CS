@@ -303,8 +303,6 @@ function JournalV4Body(p: JournalV4Props) {
         .sort((a, b) => tsOf(a) - tsOf(b)),
     [p.bets],
   );
-  const pendingCur = pending.filter((b) => curOf(b) === cur);
-  const inPlay = pendingCur.reduce((s, b) => s + amountOf(b), 0);
 
   const counts: Record<Tab, number> = {
     all: p.bets.length,
@@ -528,8 +526,20 @@ function JournalV4Body(p: JournalV4Props) {
       <span className="mq4j-row">
         <span className="mq4j-h">Очікують результату</span>
         {pending.length > 0 ? (
-          <span className="mq4j-chip is-gold">
-            {pendingCur.length || pending.length} · {money(inPlay, cur)}
+          <span className="mq4j-chip is-pend">
+            {pending.length} ·{" "}
+            {(["UAH", "USD"] as const)
+              .map((c) => ({
+                c,
+                v: pending
+                  .filter((b) => curOf(b) === c)
+                  .reduce((s, b) => s + amountOf(b), 0),
+              }))
+              // the chosen currency first, then the other one if it has records
+              .sort((a, b) => (a.c === cur ? -1 : b.c === cur ? 1 : 0))
+              .filter((x) => x.v > 0)
+              .map((x) => money(x.v, x.c))
+              .join(" + ") || money(0, cur)}
             {phone ? "" : " у грі"}
           </span>
         ) : (

@@ -1,3 +1,5 @@
+import { betAmountIn } from "@/components/mybets/journalModel";
+import type { Bet as BetT } from "@/types/betting";
 import { useState, useEffect, useRef } from "react";
 import { UserDataService } from "@/lib/userDataService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -1065,6 +1067,9 @@ function computeGoalProgress(goal: Goal, betsData: Bet[]): Goal {
 }
 
 function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
+  // stakes in the goal's currency: a $ ladder compares a $ record in dollars, not hryvnias
+  const goalCur = goal.currency === "USD" ? "USD" : "UAH";
+  const stakeIn = (b: Bet) => betAmountIn(b as unknown as BetT, goalCur);
   const minOdds = goal.minOdds || 1.3,
     maxOdds = goal.maxOdds || 5;
   const goalBets = betsData.filter(
@@ -1101,7 +1106,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     for (let bi = 0; bi < sorted.length; bi++) {
       if (used.has(bi)) continue;
       const bet = sorted[bi];
-      const diff = Math.abs((bet.amount || 0) - cs.startAmount);
+      const diff = Math.abs(stakeIn(bet) - cs.startAmount);
       const diffPct = cs.startAmount ? diff / cs.startAmount : 999;
       const tol = bet.goalId ? 0.8 : 0.5;
       if (
@@ -1117,7 +1122,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     }
     if (!bestBet) break;
     used.add(bestIdx);
-    const actual = Math.round((bestBet.amount || 0) * bestBet.odds * 100) / 100;
+    const actual = Math.round(stakeIn(bestBet) * bestBet.odds * 100) / 100;
     const minPlanned =
       cs.minPlannedAmount || Math.round(cs.startAmount * minOdds * 100) / 100;
     steps[si] = {

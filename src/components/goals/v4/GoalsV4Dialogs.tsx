@@ -22,6 +22,7 @@ import {
   ladderVm,
   linkedOf,
   money,
+  stakeOf,
   num,
   odds,
   pct,
@@ -1300,7 +1301,8 @@ export function PendingRecs({ c }: { c: CardVm }) {
     <div className="mq4g-pend">
       {c.pending.slice(0, 3).map((b, i) => {
         const ex = /експрес/i.test(String(b.betType || b.match || ""));
-        const stake = Number(b.amount) || 0;
+        // in the goal's currency: a $ record shows its own dollars, not hryvnias
+        const stake = stakeOf(b, cur === "$" ? "USD" : "UAH");
         const k = Number(b.odds) || 0;
         const l = c.ladder;
         // the ladder counts a step only inside its odds range
@@ -1317,7 +1319,9 @@ export function PendingRecs({ c }: { c: CardVm }) {
               <span className="mq4g-cap">
                 {stake ? `${money(stake, cur)} · ` : ""}
                 {k > 1 ? `коеф. ${odds(k)}` : ""}
-                {stake && k > 1 ? ` · якщо зайде ${money(stake * k, cur)}` : ""}
+                {stake && k > 1
+                  ? ` · якщо зайде +${money(stake * (k - 1), cur)}`
+                  : ""}
               </span>
             </span>
             {out ? (
