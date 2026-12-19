@@ -4131,3 +4131,25 @@
   background: #ffe1db;
   color: #9b2a1b;
 }
+/* крок виграно з коефіцієнтом вищим за ціль — зараховано, але з «!» */
+.mq4g-bar-over {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f0b429;
+  color: #171a21;
+  font:
+    800 10px/14px Manrope,
+    sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.mq4g-pend-r em.is-over,
+.mq4g-plan em.is-over {
+  background: #fff1c7;
+  color: #8a6100;
+}

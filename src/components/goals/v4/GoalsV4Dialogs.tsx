@@ -256,12 +256,16 @@ export function LadderDetails({
                     Крок {b.n} · {M(b.from)} → {M(b.to)}
                   </b>
                   <span className="mq4g-cap">
-                    {b.odds ? `коеф. ${odds(b.odds)} · ` : ""}виграш +
-                    {M(b.to - b.from)}
+                    {b.odds
+                      ? `коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
+                      : ""}
+                    виграш +{M(b.to - b.from)}
                     {b.at ? ` · ${dayMonth(b.at)}` : ""}
                   </span>
                 </span>
-                <em>Виконано</em>
+                <em className={b.over ? "is-over" : ""}>
+                  {b.over ? "! Виконано" : "Виконано"}
+                </em>
               </li>
             );
           if (b.state === "cur")
@@ -1300,7 +1304,8 @@ export function PendingRecs({ c }: { c: CardVm }) {
         const k = Number(b.odds) || 0;
         const l = c.ladder;
         // the ladder counts a step only inside its odds range
-        const out = !!l && k > 1 && (k < l.min - 1e-9 || k > l.max + 1e-9);
+        const out = !!l && k > 1 && k < l.min - 1e-9;
+        const over = !!l && k > l.max + 1e-9;
         return (
           <Link
             key={String(b.id ?? i)}
@@ -1315,20 +1320,26 @@ export function PendingRecs({ c }: { c: CardVm }) {
                 {stake && k > 1 ? ` · якщо зайде ${money(stake * k, cur)}` : ""}
               </span>
             </span>
-            {out ? <em className="is-out">Поза кроком</em> : <em>Очікує</em>}
+            {out ? (
+              <em className="is-out">Поза кроком</em>
+            ) : over ? (
+              <em className="is-over">! Очікує</em>
+            ) : (
+              <em>Очікує</em>
+            )}
           </Link>
         );
       })}
       <span className="mq4g-cap">
-        {c.ladder &&
-        c.pending.some((b) => {
-          const k = Number(b.odds) || 0;
-          return (
-            k > 1 && (k < c.ladder!.min - 1e-9 || k > c.ladder!.max + 1e-9)
-          );
-        })
-          ? `Коефіцієнт поза діапазоном цілі ${odds(c.ladder.min)}–${odds(c.ladder.max)}: такий запис не стане кроком лесенки, а рахуватиметься відхиленням`
-          : "Крок зарахується, коли позначите результат у Журналі"}
+        {(() => {
+          const l = c.ladder;
+          const ks = c.pending.map((b) => Number(b.odds) || 0);
+          if (l && ks.some((k) => k > 1 && k < l.min - 1e-9))
+            return `Коефіцієнт нижчий за ціль (від ${odds(l.min)}): такий запис не стане кроком лесенки`;
+          if (l && ks.some((k) => k > l.max + 1e-9))
+            return `Коефіцієнт вищий за ціль (до ${odds(l.max)}): крок зарахується після виграшу, але буде позначений «!»`;
+          return "Крок зарахується, коли позначите результат у Журналі";
+        })()}
       </span>
     </div>
   );
@@ -1369,12 +1380,16 @@ function PlanList({
                     Крок {b.n} · {M(b.from)} → {M(b.to)}
                   </b>
                   <span className="mq4g-cap">
-                    {b.odds ? `коеф. ${odds(b.odds)} · ` : ""}виграш +
-                    {M(b.to - b.from)}
+                    {b.odds
+                      ? `коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
+                      : ""}
+                    виграш +{M(b.to - b.from)}
                     {b.at ? ` · ${dayMonth(b.at)}` : ""}
                   </span>
                 </span>
-                <em>Виконано</em>
+                <em className={b.over ? "is-over" : ""}>
+                  {b.over ? "! Виконано" : "Виконано"}
+                </em>
               </li>
             );
           if (b.state === "cur")

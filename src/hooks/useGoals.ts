@@ -87,6 +87,8 @@ export interface LadderStep {
   deviation?: number;
   status: "completed" | "current" | "locked";
   completedAt?: string;
+  /** won with odds above the goal's range: counted, but flagged «!» */
+  overOdds?: boolean;
 }
 
 export interface OddsScenario {
@@ -1087,6 +1089,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     actualOdds: undefined,
     deviation: undefined,
     completedAt: undefined,
+    overOdds: undefined,
   }));
   const used = new Set<number>();
 
@@ -1103,8 +1106,8 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       const tol = bet.goalId ? 0.8 : 0.5;
       if (
         diffPct <= tol &&
+        // higher odds than the goal allows still make the step (flagged «!»), lower ones do not
         bet.odds >= minOdds &&
-        bet.odds <= maxOdds &&
         diffPct < bestDiff
       ) {
         bestBet = bet;
@@ -1124,6 +1127,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       actualAmount: actual,
       actualOdds: bestBet.odds,
       deviation: actual - minPlanned,
+      overOdds: bestBet.odds > maxOdds + 1e-9,
     };
     stepIdx = si + 1;
     if (si + 1 < steps.length)
