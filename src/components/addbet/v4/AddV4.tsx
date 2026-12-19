@@ -1436,7 +1436,6 @@ export default function AddV4(p: AddV4Props) {
                 name={t}
                 game={d.game}
                 size={phone ? 40 : 52}
-                dark={!!i}
               />
               <span>
                 <b>{t}</b>
@@ -1527,7 +1526,6 @@ export default function AddV4(p: AddV4Props) {
           name={t}
           game={d.game}
           size={phone ? 34 : 40}
-          dark={!!i}
         />
         <span>
           <span>{phone ? shortTeam(t) : t}</span>
@@ -2466,7 +2464,6 @@ export default function AddV4(p: AddV4Props) {
                       name={t}
                       game={e.game}
                       size={30}
-                      dark={!!k}
                     />
                     <span>
                       <span>{t}</span>
@@ -2519,7 +2516,23 @@ export default function AddV4(p: AddV4Props) {
               <button
                 type="button"
                 className="mq4ad-done-d"
-                onClick={() => setEditEv(null)}
+                onClick={(ev) => {
+                  // the card folds up and the keyboard goes away: keep the card
+                  // where it was instead of jumping to the list below
+                  const card =
+                    ev.currentTarget.closest<HTMLElement>(".mq4ad-ev");
+                  const top = card?.getBoundingClientRect().top ?? null;
+                  (document.activeElement as HTMLElement | null)?.blur?.();
+                  setEditEv(null);
+                  const keep = () => {
+                    if (!card || top == null || !card.isConnected) return;
+                    const dy = card.getBoundingClientRect().top - top;
+                    if (Math.abs(dy) > 2) window.scrollBy({ top: dy });
+                  };
+                  requestAnimationFrame(keep);
+                  // iOS resizes the viewport a moment later, when the keyboard closes
+                  window.setTimeout(keep, 320);
+                }}
               >
                 Готово
               </button>

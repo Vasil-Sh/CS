@@ -442,6 +442,35 @@ export default function AppShellV4({
   const lastBar = useRef(0);
   if (barIndex >= 0) lastBar.current = barIndex;
 
+  // phone keyboard open: the bottom bars would float up over the keyboard and leave
+  // an empty strip — hide them while a text field has focus
+  useEffect(() => {
+    if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+    const typing = (el: EventTarget | null) =>
+      el instanceof HTMLElement &&
+      (el.isContentEditable ||
+        el instanceof HTMLTextAreaElement ||
+        (el instanceof HTMLInputElement &&
+          !/^(checkbox|radio|button|submit|range|color|file)$/.test(el.type)));
+    const root = document.documentElement;
+    const on = (e: FocusEvent) => {
+      if (typing(e.target)) root.setAttribute("data-kb", "");
+    };
+    const off = () => {
+      // focus may move straight to the next field
+      window.setTimeout(() => {
+        if (!typing(document.activeElement)) root.removeAttribute("data-kb");
+      }, 60);
+    };
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => {
+      document.removeEventListener("focusin", on);
+      document.removeEventListener("focusout", off);
+      root.removeAttribute("data-kb");
+    };
+  }, []);
+
   // phone header: clear at the top of the page, solid with a fade once scrolled
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -569,6 +598,7 @@ export default function AppShellV4({
         aria-label={t.bottom}
         style={{ ["--i" as string]: barIndex < 0 ? lastBar.current : barIndex }}
         data-ind={barIndex < 0 ? "off" : "on"}
+        data-on-add={onAdd ? "" : undefined}
       >
         <span className="mq4s-bar-ind" aria-hidden="true" />
         {BAR.slice(0, 2).map((k) => {

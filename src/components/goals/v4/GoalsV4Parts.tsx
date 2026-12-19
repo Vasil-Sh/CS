@@ -162,10 +162,18 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
               className={`mq4g-bar is-${b.state}${on ? " is-sel" : ""}`}
               style={style}
               aria-pressed={on}
-              aria-label={`Крок ${b.n}, ${uah(b.from)}`}
+              aria-label={`Крок ${b.n}, ${uah(b.from)}${b.over ? ", коефіцієнт вищий за ціль" : ""}`}
               onClick={() => setSel(on ? null : b.n)}
             >
               <span className="mq4g-bar-top" />
+              {b.over && (
+                <span
+                  className="mq4g-bar-over"
+                  title="Коефіцієнт вищий за ціль"
+                >
+                  !
+                </span>
+              )}
               {(b.n % every === 0 || b.n === 1 || b.state === "cur") && (
                 <span className={`mq4g-bar-n${dense ? " is-sm" : ""}`}>
                   {b.n}
@@ -206,7 +214,7 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
           <b>
             Крок {info.n} ·{" "}
             {info.state === "done"
-              ? `виграно${info.odds ? ` з коеф. ${odds(info.odds)}` : ""}`
+              ? `виграно${info.odds ? ` з коеф. ${odds(info.odds)}` : ""}${info.over ? " · ! вище цілі" : ""}`
               : info.state === "cur"
                 ? "зараз"
                 : "план"}

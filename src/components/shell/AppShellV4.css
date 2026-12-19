@@ -890,27 +890,53 @@
 }
 
 /* ══ Оболонка: правки 9 ══ */
-/* «+» відкритий — кільце навколо кнопки */
+/* «+» відкритий — зелене кільце ледь пульсує; синя смужка над ним не потрібна */
 .mq4s-plus-link.is-on .mq4s-plus {
-  box-shadow:
-    0 0 0 3px #070c18,
-    0 0 0 5px #3ddc84;
+  animation: mq4sPlusPulse 2.4s ease-in-out infinite;
 }
-/* екран з меню (не з нижньої панелі) — кнопка меню підсвічена */
+@keyframes mq4sPlusPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 3px #070c18,
+      0 0 0 5px #3ddc84cc,
+      0 0 0 5px #3ddc8400;
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px #070c18,
+      0 0 0 5px #3ddc84,
+      0 0 0 11px #3ddc8422;
+  }
+}
+.mq4s-bar[data-on-add] .mq4s-bar-ind {
+  opacity: 0;
+}
+/* екран з меню (не з нижньої панелі) — легка пульсуюча обводка кнопки меню */
 .mq4s-burger.is-here {
-  border-color: #3a6cf0;
-  background: #3a6cf024;
-  color: #fff;
-  position: relative;
+  border-color: #3a6cf0aa;
+  animation: mq4sMenuPulse 2.4s ease-in-out infinite;
 }
-.mq4s-burger.is-here::after {
-  content: "";
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3a6cf0;
-  box-shadow: 0 0 0 2px #070c18;
+@keyframes mq4sMenuPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #3a6cf000;
+  }
+  50% {
+    box-shadow: 0 0 0 5px #3a6cf033;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4s-plus-link.is-on .mq4s-plus,
+  .mq4s-burger.is-here {
+    animation: none;
+  }
+}
+/* відкрита клавіатура на телефоні: нижня панель і смуга збереження ховаються */
+html[data-kb] .mq4s-bar,
+html[data-kb] .mq4ad-pbar,
+html[data-kb] .mq4mt-portal .mq4mt-exbar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
