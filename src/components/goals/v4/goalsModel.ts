@@ -1,6 +1,7 @@
 // Цілі v4 — розрахунки для екрана (макети GlDark / GlMobile / GlEmpty).
 import type { Goal, GoalType } from "@/hooks/useGoals";
 import type { Bet } from "@/types/betting";
+import { betAmountIn, betProfitIn } from "@/components/mybets/journalModel";
 import {
   checkBet,
   involves,
@@ -105,12 +106,14 @@ export const MIN_SAMPLE = 30;
 /* ── Linked records ── */
 const settledOf = (bs: Bet[]) =>
   bs.filter((b) => b.result === "Win" || b.result === "Loss");
-const stakeOf = (b: Bet) => Number(b.amount) || 0;
-const profitOf = (b: Bet) =>
+type BetCur = "USD" | "UAH";
+/** Stake in the goal's currency: a $ goal counts a $ record in its own dollars. */
+export const stakeOf = (b: Bet, cur: BetCur = "UAH") => betAmountIn(b, cur);
+const profitOf = (b: Bet, cur: BetCur = "UAH") =>
   b.result === "Win"
-    ? Number(b.profit) || (Number(b.odds) - 1) * stakeOf(b)
+    ? (betProfitIn(b, cur) ?? 0) || (Number(b.odds) - 1) * stakeOf(b, cur)
     : b.result === "Loss"
-      ? -stakeOf(b)
+      ? -stakeOf(b, cur)
       : 0;
 
 export interface Linked {
@@ -123,14 +126,15 @@ export interface Linked {
 }
 export function linkedOf(goal: Goal, bets: Bet[]): Linked {
   const all = bets.filter((b) => b.goalId === goal.id);
+  const gc: BetCur = goal.currency === "USD" ? "USD" : "UAH";
   const st = settledOf(all);
   const wins = st.filter((b) => b.result === "Win").length;
   return {
     all,
     settled: st.length,
     wins,
-    profit: st.reduce((s, b) => s + profitOf(b), 0),
-    staked: st.reduce((s, b) => s + stakeOf(b), 0),
+    profit: st.reduce((s, b) => s + profitOf(b, gc), 0),
+    staked: st.reduce((s, b) => s + stakeOf(b, gc), 0),
     avgOdds: st.length
       ? st.reduce((s, b) => s + (Number(b.odds) || 0), 0) / st.length
       : 0,

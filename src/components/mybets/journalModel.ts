@@ -64,3 +64,23 @@ export function csvCell(value: unknown) {
     '"'
   );
 }
+
+/** The stake in a given currency: a $ record keeps its own dollars, a ₴ record its hryvnias. */
+export function betAmountIn(bet: Bet, cur: "USD" | "UAH"): number {
+  const rate = Number(bet.exchangeRate) || 0;
+  if (cur === "USD") {
+    if (bet.currency === "USD") return journalAmount(bet) ?? 0;
+    return rate > 0 ? Number(bet.amount) / rate : Number(bet.amount) || 0;
+  }
+  // ₴: a $ record's `amount` is already converted to hryvnias
+  return Number(bet.amount) || 0;
+}
+/** Profit in a given currency (null while pending). */
+export function betProfitIn(bet: Bet, cur: "USD" | "UAH"): number | null {
+  if (bet.result === "Pending") return null;
+  if (cur === "USD" && bet.currency === "USD") return journalProfit(bet);
+  const p = Number(bet.profit);
+  if (!Number.isFinite(p)) return null;
+  const rate = Number(bet.exchangeRate) || 0;
+  return cur === "USD" && rate > 0 ? p / rate : p;
+}

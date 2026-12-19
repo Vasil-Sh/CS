@@ -3503,3 +3503,33 @@
   border-color: #4a505c;
   box-shadow: 0 0 0 2px rgba(74, 80, 92, 0.18);
 }
+/* «Очікують результату»: лічильник — тихий бурштиновий, не жовта плашка */
+.mq4j-chip.is-pend {
+  background: #f3d58a1a;
+  color: #f3d58a;
+  border: 1px solid #f3d58a40;
+  font-variant-numeric: tabular-nums;
+}
+/* запис, що чекає результату, — легка пульсуюча обводка */
+.mq4j-prow {
+  box-shadow: 0 0 0 1px #f3d58a33;
+  animation: mq4jPendPulse 2.6s ease-in-out infinite;
+}
+@keyframes mq4jPendPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px #f3d58a2e,
+      0 0 0 0 #f3d58a00;
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px #f3d58a80,
+      0 0 0 4px #f3d58a1a;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4j-prow {
+    animation: none;
+  }
+}
