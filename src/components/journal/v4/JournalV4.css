@@ -3512,20 +3512,20 @@
 }
 /* запис, що чекає результату, — легка пульсуюча обводка */
 .mq4j-prow {
-  box-shadow: 0 0 0 1px #f3d58a33;
+  box-shadow: 0 0 0 1px #3a6cf04d;
   animation: mq4jPendPulse 2.6s ease-in-out infinite;
 }
 @keyframes mq4jPendPulse {
   0%,
   100% {
     box-shadow:
-      0 0 0 1px #f3d58a2e,
-      0 0 0 0 #f3d58a00;
+      0 0 0 1px #3a6cf04d,
+      0 0 0 0 #3a6cf000;
   }
   50% {
     box-shadow:
-      0 0 0 1px #f3d58a80,
-      0 0 0 4px #f3d58a1a;
+      0 0 0 1px #5b86f5cc,
+      0 0 0 4px #3a6cf026;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -41,6 +41,7 @@ import {
   type Mark,
 } from "./matchesV4Model";
 import {
+  DataCredit,
   Logo,
   MatchDetail,
   MatchRow,
@@ -1300,6 +1301,7 @@ export default function MatchesV4({
           <div className="mq4p mq4m mq4t mq4mt">
             {resultsView}
             <p className="mq4t-foot">{FOOT}</p>
+            <DataCredit />
           </div>
         </TourLogos.Provider>
       </LogoVersion.Provider>
@@ -1311,6 +1313,7 @@ export default function MatchesV4({
           <div className="mq4p mq4t mq4mt">
             {resultsView}
             <p className="mq4t-foot">{FOOT}</p>
+            <DataCredit />
           </div>
         </TourLogos.Provider>
       </LogoVersion.Provider>
@@ -1375,6 +1378,7 @@ export default function MatchesV4({
               {body}
             </section>
             <p className="mq4t-foot">{FOOT}</p>
+            <DataCredit />
             {exBar}
             {exSheet}
             <Dialog open={fOpen} onOpenChange={(o) => !o && setFOpen(false)}>
@@ -1528,6 +1532,7 @@ export default function MatchesV4({
             </div>
           </section>
           <p className="mq4t-foot">{FOOT}</p>
+          <DataCredit />
           {exBar}
         </div>
       </TourLogos.Provider>

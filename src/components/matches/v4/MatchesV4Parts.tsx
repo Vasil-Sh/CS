@@ -692,3 +692,28 @@ export function MatchDetail({
     </div>
   );
 }
+
+/** Liquipedia's data is CC BY-SA 3.0 — the licence requires crediting the source wherever matches are shown. */
+export function DataCredit() {
+  return (
+    <p className="mq4t-foot mq4mt-credit">
+      Дані матчів:{" "}
+      <a
+        href="https://liquipedia.net/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Liquipedia
+      </a>{" "}
+      (
+      <a
+        href="https://creativecommons.org/licenses/by-sa/3.0/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        CC BY-SA 3.0
+      </a>
+      )
+    </p>
+  );
+}

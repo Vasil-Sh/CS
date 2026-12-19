@@ -4,7 +4,7 @@ import { api } from "@/lib/apiClient";
 import { absoluteApiUrl } from "@/lib/logoProxy";
 import type { Match } from "@/hooks/useMatches";
 import type { Bet } from "@/types/betting";
-import { Logo } from "./MatchesV4Parts";
+import { DataCredit, Logo } from "./MatchesV4Parts";
 import { dayKey, hhmm, recordsFor } from "./matchesV4Model";
 
 interface HistoryMatch {
@@ -442,6 +442,7 @@ export function MatchesResults({
         Записи без результату з цих матчів можна закрити в Журналі — рахунок
         підставимо.
       </p>
+      <DataCredit />
     </div>
   );
 }

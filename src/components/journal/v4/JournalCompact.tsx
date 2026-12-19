@@ -101,7 +101,7 @@ function sides(b: Bet): [string, string] {
 export function JournalCompactDialog({
   open,
   bets,
-  cur: cur0,
+  // `cur` (the journal's currency) is no longer the default: the list opens on ₴ + $
   phone,
   onClose,
 }: {
@@ -111,18 +111,30 @@ export function JournalCompactDialog({
   phone?: boolean;
   onClose: () => void;
 }) {
-  const [period, setPeriod] = useState<Period>("week");
-  const [cur, setCur] = useState<CurSel>(cur0);
+  // opens on everything: all time, ₴ and $ together
+  const [period, setPeriod] = useState<Period>("all");
+  const [cur, setCur] = useState<CurSel>("ALL");
   const [month, setMonth] = useState("");
   const [copied, setCopied] = useState(false);
-  const [openEx, setOpenEx] = useState<string | null>(null);
+  // every express is unfolded; the «−» folds one
+  const [foldedEx, setFoldedEx] = useState<Set<string>>(() => new Set());
+  const exOpen = (k: string) => !foldedEx.has(k);
+  const toggleEx = (k: string) =>
+    setFoldedEx((s) => {
+      const n = new Set(s);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (open) {
-      setCur(cur0);
+      setCur("ALL");
+      setPeriod("all");
+      setFoldedEx(new Set());
       setCopied(false);
     }
-  }, [open, cur0]);
+  }, [open]);
   const done = useMemo(
     () =>
       bets
@@ -391,11 +403,11 @@ export function JournalCompactDialog({
                   const ex = isExpress(b);
                   const pr = profitOf(b) ?? 0;
                   const events =
-                    ex && openEx === k ? parseExpressEvents(b.betType) : [];
+                    ex && exOpen(k) ? parseExpressEvents(b.betType) : [];
                   return (
                     <div
                       key={k}
-                      className={`mq4j-c-r${openEx === k ? " is-open" : ""}`}
+                      className={`mq4j-c-r${ex && exOpen(k) ? " is-open" : ""}`}
                     >
                       <span className="mq4j-c-line">
                         <i
@@ -426,11 +438,11 @@ export function JournalCompactDialog({
                           <button
                             type="button"
                             className="mq4j-c-x"
-                            aria-expanded={openEx === k}
+                            aria-expanded={exOpen(k)}
                             aria-label="Події експресу"
-                            onClick={() => setOpenEx(openEx === k ? null : k)}
+                            onClick={() => toggleEx(k)}
                           >
-                            {openEx === k ? "−" : "+"}
+                            {exOpen(k) ? "−" : "+"}
                           </button>
                         )}
                       </span>

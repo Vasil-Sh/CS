@@ -1072,12 +1072,31 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   const stakeIn = (b: Bet) => betAmountIn(b as unknown as BetT, goalCur);
   const minOdds = goal.minOdds || 1.3,
     maxOdds = goal.maxOdds || 5;
+  // A lost record of this ladder: «strict» — the ladder is over (failed);
+  // «soft» — it starts again from step 1, so only wins after the last loss count.
+  const ts = (b: Bet) => new Date(b.date).getTime() || 0;
+  const losses = betsData
+    .filter((b) => b.goalId === goal.id && b.result === "Loss")
+    .sort((a, b) => ts(a) - ts(b));
+  const strict = goal.ladderMode === "strict";
+  const cut = strict
+    ? losses.length
+      ? ts(losses[0])
+      : Infinity
+    : losses.length
+      ? ts(losses[losses.length - 1])
+      : -Infinity;
+  const inPlay = (b: Bet) => (strict ? ts(b) <= cut : ts(b) > cut);
   const goalBets = betsData.filter(
-    (b) => b.goalId === goal.id && b.result === "Win",
+    (b) => b.goalId === goal.id && b.result === "Win" && inPlay(b),
   );
   const oddsBets = betsData.filter(
     (b) =>
-      !b.goalId && b.result === "Win" && b.odds >= minOdds && b.odds <= maxOdds,
+      !b.goalId &&
+      b.result === "Win" &&
+      b.odds >= minOdds &&
+      b.odds <= maxOdds &&
+      inPlay(b),
   );
   const allBets = [...goalBets, ...oddsBets].filter(
     (b, i, a) => a.findIndex((x) => x === b) === i,
@@ -1153,6 +1172,8 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     minOdds,
   );
   const done = currentBank >= (goal.targetLadderAmount || 100000);
+  // strict ladder: the first lost record ends it
+  const lost = strict && losses.length > 0 && !done;
 
   if (stepIdx > 0 && stepIdx < steps.length && remaining > 0) {
     let running = currentBank;
@@ -1179,8 +1200,12 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     totalSteps: stepIdx + remaining,
     currentBank,
     steps,
-    status: done ? "completed" : "active",
-    isPrimary: done ? false : goal.isPrimary,
-    completedAt: done ? new Date().toISOString() : undefined,
+    status: done ? "completed" : lost ? "failed" : "active",
+    isPrimary: done || lost ? false : goal.isPrimary,
+    completedAt: done
+      ? new Date().toISOString()
+      : lost
+        ? new Date(cut).toISOString()
+        : undefined,
   };
 }
