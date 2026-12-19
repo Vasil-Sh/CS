@@ -23,6 +23,87 @@ import "./PublicProfileV4.css";
 
 /** Макет «Профіль v4 · публічний профіль» (+ «не знайдено» / «приховано»). */
 
+/**
+ * Win share as a ring of segments: one per settled bet (up to 40), wins first.
+ * Each segment lights up in turn; the win part glows, the losses stay muted.
+ */
+function WinRing({
+  wins,
+  losses,
+  rate,
+}: {
+  wins: number;
+  losses: number;
+  rate: number | null;
+}) {
+  const n = wins + losses;
+  const R = 46;
+  const C = 2 * Math.PI * R;
+  const seg = n > 0 && n <= 40;
+  // round caps stick out by half the stroke on each side: leave room for them
+  const round = n <= 16;
+  const gap = round ? 9 + 5 : 2;
+  const arcs = seg
+    ? Array.from({ length: n }, (_, i) => ({
+        win: i < wins,
+        len: Math.max(1, C / n - gap),
+        off: -(C / n) * i - (round ? 4.5 + 2.5 : 1),
+      }))
+    : [];
+  const share = n ? wins / n : 0;
+  return (
+    <span
+      className="pp4-ring is-seg"
+      role="img"
+      aria-label={`Виграшів ${wins} із ${n}`}
+    >
+      <svg viewBox="0 0 112 112" aria-hidden="true">
+        <circle className="pp4-ring-tr" cx="56" cy="56" r={R} />
+        {seg ? (
+          arcs.map((a, i) => (
+            <circle
+              key={i}
+              className={`${a.win ? "is-w" : "is-l"}${round ? "" : " is-butt"}`}
+              cx="56"
+              cy="56"
+              r={R}
+              strokeDasharray={`${a.len} ${C - a.len}`}
+              strokeDashoffset={a.off}
+              style={{
+                animationDelay: `${0.12 + i * Math.min(0.12, 1.2 / n)}s`,
+              }}
+            />
+          ))
+        ) : n ? (
+          <>
+            <circle
+              className="is-l is-cont"
+              cx="56"
+              cy="56"
+              r={R}
+              strokeDasharray={`${C} 0`}
+            />
+            <circle
+              className="is-w is-cont"
+              cx="56"
+              cy="56"
+              r={R}
+              strokeDasharray={`${C * share} ${C}`}
+            />
+          </>
+        ) : null}
+      </svg>
+      <span>
+        <b>
+          {formatNumber(rate, 0)}
+          {rate !== null && "%"}
+        </b>
+        <small>{n ? `${wins} із ${n}` : "виграшів"}</small>
+      </span>
+    </span>
+  );
+}
+
 const initials = (name?: string) => {
   const words = (name || "")
     .split(/[\s_.-]+/)
@@ -470,20 +551,11 @@ export default function PublicProfile() {
                       </span>
                     </div>
                     <div className="pp4-form-body">
-                      <span
-                        className="pp4-ring"
-                        style={{
-                          ["--p" as string]: `${winRate ?? 0}`,
-                        }}
-                      >
-                        <span>
-                          <b>
-                            {formatNumber(winRate, 0)}
-                            {winRate !== null && "%"}
-                          </b>
-                          <small>виграшів</small>
-                        </span>
-                      </span>
+                      <WinRing
+                        wins={stats.wins}
+                        losses={stats.losses}
+                        rate={winRate}
+                      />
                       <div className="pp4-wl">
                         <div>
                           <span className="pp4-wl-h">

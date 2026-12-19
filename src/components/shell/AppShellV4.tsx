@@ -569,6 +569,7 @@ export default function AppShellV4({
         aria-label={t.bottom}
         style={{ ["--i" as string]: barIndex < 0 ? lastBar.current : barIndex }}
         data-ind={barIndex < 0 ? "off" : "on"}
+        data-on-add={onAdd ? "" : undefined}
       >
         <span className="mq4s-bar-ind" aria-hidden="true" />
         {BAR.slice(0, 2).map((k) => {
