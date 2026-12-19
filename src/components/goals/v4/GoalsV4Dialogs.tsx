@@ -1298,6 +1298,9 @@ export function PendingRecs({ c }: { c: CardVm }) {
         const ex = /експрес/i.test(String(b.betType || b.match || ""));
         const stake = Number(b.amount) || 0;
         const k = Number(b.odds) || 0;
+        const l = c.ladder;
+        // the ladder counts a step only inside its odds range
+        const out = !!l && k > 1 && (k < l.min - 1e-9 || k > l.max + 1e-9);
         return (
           <Link
             key={String(b.id ?? i)}
@@ -1312,12 +1315,20 @@ export function PendingRecs({ c }: { c: CardVm }) {
                 {stake && k > 1 ? ` · якщо зайде ${money(stake * k, cur)}` : ""}
               </span>
             </span>
-            <em>Очікує</em>
+            {out ? <em className="is-out">Поза кроком</em> : <em>Очікує</em>}
           </Link>
         );
       })}
       <span className="mq4g-cap">
-        Крок зарахується, коли позначите результат у Журналі
+        {c.ladder &&
+        c.pending.some((b) => {
+          const k = Number(b.odds) || 0;
+          return (
+            k > 1 && (k < c.ladder!.min - 1e-9 || k > c.ladder!.max + 1e-9)
+          );
+        })
+          ? `Коефіцієнт поза діапазоном цілі ${odds(c.ladder.min)}–${odds(c.ladder.max)}: такий запис не стане кроком лесенки, а рахуватиметься відхиленням`
+          : "Крок зарахується, коли позначите результат у Журналі"}
       </span>
     </div>
   );

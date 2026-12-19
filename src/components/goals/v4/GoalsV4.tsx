@@ -384,7 +384,11 @@ export default function GoalsV4() {
             {g.paused
               ? "Ціль на паузі"
               : l
-                ? c.pending.length
+                ? c.pending.some(
+                    (b) =>
+                      Number(b.odds) >= l.min - 1e-9 &&
+                      Number(b.odds) <= l.max + 1e-9,
+                  )
                   ? `Крок ${Math.min(l.done + 1, l.total)} · ставку зроблено`
                   : `Наступна ставка · крок ${Math.min(l.done + 1, l.total)}`
                 : "До цілі"}
