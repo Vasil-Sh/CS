@@ -309,6 +309,8 @@ export interface CardVm {
   pace: { icon: string; text: string; tone: Tone };
   next: string | null;
   recs: number;
+  /** linked records still waiting for a result, newest first */
+  pending: Bet[];
   devs: number;
   ladder?: LadderVm;
 }
@@ -322,7 +324,17 @@ export function cardVm(goal: Goal, bets: Bet[], devs: number): CardVm {
   const kind = TYPE_LABEL[goal.type];
   const left = daysLeft(goal.deadline);
   const term = goal.deadline ? `до ${dayMonth(goal.deadline)}` : "без терміну";
-  const base = { goal, kind, name: goal.name, recs: L.all.length, devs };
+  const pending = L.all
+    .filter((b) => b.result === "Pending")
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const base = {
+    goal,
+    kind,
+    name: goal.name,
+    recs: L.all.length,
+    pending,
+    devs,
+  };
   const paused = goal.paused
     ? {
         icon: "❚❚",

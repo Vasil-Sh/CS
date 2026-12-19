@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Link } from "react-router-dom";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { Goal } from "@/hooks/useGoals";
 import type { Bet } from "@/types/betting";
@@ -276,13 +277,17 @@ export function LadderDetails({
                     {num(l.afterMin)} – {M(l.afterMax)}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="mq4p-btn is-green"
-                  onClick={onAdd}
-                >
-                  + Додати запис
-                </button>
+                {c.pending.length ? (
+                  <PendingRecs c={c} />
+                ) : (
+                  <button
+                    type="button"
+                    className="mq4p-btn is-green"
+                    onClick={onAdd}
+                  >
+                    + Додати запис
+                  </button>
+                )}
               </li>
             );
           if (!planShown.includes(b)) return null;
@@ -1284,6 +1289,40 @@ export function GoalDetailsPage({
   );
 }
 
+/** The current step already has a record: show it (waiting for a result) instead of «+ Додати запис». */
+export function PendingRecs({ c }: { c: CardVm }) {
+  const cur = c.ladder?.cur ?? "₴";
+  return (
+    <div className="mq4g-pend">
+      {c.pending.slice(0, 3).map((b, i) => {
+        const ex = /експрес/i.test(String(b.betType || b.match || ""));
+        const stake = Number(b.amount) || 0;
+        const k = Number(b.odds) || 0;
+        return (
+          <Link
+            key={String(b.id ?? i)}
+            to={`/app/my-bets?tab=records&goalId=${encodeURIComponent(String(c.goal.id))}`}
+            className="mq4g-pend-r"
+          >
+            <span>
+              <b>{ex ? "Експрес" : b.match || "Запис"}</b>
+              <span className="mq4g-cap">
+                {stake ? `${money(stake, cur)} · ` : ""}
+                {k > 1 ? `коеф. ${odds(k)}` : ""}
+                {stake && k > 1 ? ` · якщо зайде ${money(stake * k, cur)}` : ""}
+              </span>
+            </span>
+            <em>Очікує</em>
+          </Link>
+        );
+      })}
+      <span className="mq4g-cap">
+        Крок зарахується, коли позначите результат у Журналі
+      </span>
+    </div>
+  );
+}
+
 /** «План кроків» on its own (the phone page). */
 function PlanList({
   c,
@@ -1342,14 +1381,18 @@ function PlanList({
                     </span>
                   </span>
                 </span>
-                {!c.goal.paused && (
-                  <button
-                    type="button"
-                    className="mq4p-btn is-green"
-                    onClick={onAdd}
-                  >
-                    + Додати запис
-                  </button>
+                {c.pending.length ? (
+                  <PendingRecs c={c} />
+                ) : (
+                  !c.goal.paused && (
+                    <button
+                      type="button"
+                      className="mq4p-btn is-green"
+                      onClick={onAdd}
+                    >
+                      + Додати запис
+                    </button>
+                  )
                 )}
               </li>
             );

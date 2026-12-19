@@ -19,6 +19,7 @@ import {
   GoalPauseDialog,
   GoalResultDialog,
   GoalRulesDialog,
+  PendingRecs,
 } from "./GoalsV4Dialogs";
 import {
   SORTS,
@@ -383,7 +384,9 @@ export default function GoalsV4() {
             {g.paused
               ? "Ціль на паузі"
               : l
-                ? `Наступна ставка · крок ${Math.min(l.done + 1, l.total)}`
+                ? c.pending.length
+                  ? `Крок ${Math.min(l.done + 1, l.total)} · ставку зроблено`
+                  : `Наступна ставка · крок ${Math.min(l.done + 1, l.total)}`
                 : "До цілі"}
           </span>
           {!inPhone && <span className="mq4g-next-g">{g.name}</span>}
@@ -445,6 +448,9 @@ export default function GoalsV4() {
             >
               <Play /> Продовжити ціль
             </button>
+          ) : l && c.pending.length ? (
+            // the step's bet is already recorded — show it, not another «+»
+            <PendingRecs c={c} />
           ) : (
             <button
               type="button"
