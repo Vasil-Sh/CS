@@ -932,3 +932,11 @@
     animation: none;
   }
 }
+/* відкрита клавіатура на телефоні: нижня панель і смуга збереження ховаються */
+html[data-kb] .mq4s-bar,
+html[data-kb] .mq4ad-pbar,
+html[data-kb] .mq4mt-portal .mq4mt-exbar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
