@@ -4802,3 +4802,12 @@ button.mq4ad-bank:hover {
   flex: 1 0 auto;
   height: 42px;
 }
+/* примітка про ризикову команду — у кольорі її статусу з «Ризиків» */
+.mq4ad-note[style*="--st"] {
+  background: color-mix(in srgb, var(--st) 12%, #fff);
+  color: color-mix(in srgb, var(--st) 70%, #171a21);
+  box-shadow: inset 3px 0 0 var(--st);
+}
+.mq4ad-note[style*="--st"] b {
+  color: color-mix(in srgb, var(--st) 85%, #171a21);
+}

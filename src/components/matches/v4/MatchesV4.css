@@ -3005,7 +3005,8 @@
 .mq4m .mq4mt-r .mq4mt-fav {
   position: absolute;
   top: 8px;
-  right: 12px;
+  /* по центру над «+»: відступ рядка 12 + (40 − 28) / 2 */
+  right: 18px;
   width: 28px;
   height: 28px;
   border: 0;

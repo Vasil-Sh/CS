@@ -152,6 +152,8 @@ export interface LadderBar {
   mark?: string;
   /** won above the goal's max odds — counted, flagged «!» */
   over?: boolean;
+  /** what the step was on */
+  pick?: string;
 }
 export interface Milestone {
   label: string;
@@ -215,6 +217,7 @@ export function ladderVm(goal: Goal, allBets: Bet[]): LadderVm {
       to: Math.min(to, Math.max(target, to)),
       state: i < done ? "done" : i === done ? "cur" : "plan",
       odds: s?.actualOdds,
+      pick: i < done ? s?.pick : undefined,
       at: s?.completedAt,
       over:
         i < done &&

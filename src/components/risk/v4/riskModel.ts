@@ -382,6 +382,13 @@ export function readRiskStatuses(): RiskStatus[] {
   return DEFAULT_STATUSES;
 }
 /** Level of a status by name; old names map to the new scale. */
+/** The status's own colour (as set in «Ризики»), or null if unknown. */
+export function colorOfStatus(name: string | undefined): string | null {
+  const st = readRiskStatuses();
+  const n = migrateStatus(name, st);
+  return st.find((s) => s.name === n)?.color || null;
+}
+
 export function levelOfStatus(name: string | undefined): Level {
   const st = readRiskStatuses();
   const n = migrateStatus(name, st);

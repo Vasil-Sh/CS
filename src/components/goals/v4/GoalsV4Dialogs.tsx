@@ -257,6 +257,9 @@ export function LadderDetails({
                     Крок {b.n} · {M(b.from)} → {M(b.to)}
                   </b>
                   <span className="mq4g-cap">
+                    {b.pick && (
+                      <span className="mq4g-pick">на {b.pick} · </span>
+                    )}
                     {b.odds
                       ? `коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
                       : ""}
@@ -1384,6 +1387,9 @@ function PlanList({
                     Крок {b.n} · {M(b.from)} → {M(b.to)}
                   </b>
                   <span className="mq4g-cap">
+                    {b.pick && (
+                      <span className="mq4g-pick">на {b.pick} · </span>
+                    )}
                     {b.odds
                       ? `коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
                       : ""}
