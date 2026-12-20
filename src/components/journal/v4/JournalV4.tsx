@@ -762,11 +762,6 @@ function JournalV4Body(p: JournalV4Props) {
     );
   };
 
-  const groupSum = (g: ReturnType<typeof groupRows>[number]) =>
-    (Object.entries(g.sums) as [Cur, number][])
-      .map(([c, v]) => money(v, c, true))
-      .join(" · ");
-
   const list = (
     <div className="mq4j-list">
       {!phone && (
@@ -804,14 +799,18 @@ function JournalV4Body(p: JournalV4Props) {
                   ? ` · ${g.rows.length}`
                   : ` · ${g.rows.length} ${recW(g.rows.length)}`}
               </b>
-              <b
-                className={
-                  Object.values(g.sums).some((v) => (v ?? 0) < 0)
-                    ? "is-r"
-                    : "is-g"
-                }
-              >
-                {groupSum(g)}
+              {/* each currency in its own colour: «+2,85 $» green, «−7 500 ₴» red */}
+              <b className="mq4j-gh-s">
+                {(Object.entries(g.sums) as [Cur, number][]).map(
+                  ([c, v], i) => (
+                    <span key={c}>
+                      {i > 0 && <span className="mq4j-gh-dot"> · </span>}
+                      <span className={v < 0 ? "is-r" : v > 0 ? "is-g" : ""}>
+                        {money(v, c, true)}
+                      </span>
+                    </span>
+                  ),
+                )}
               </b>
             </span>
             {g.rows.map(row)}
