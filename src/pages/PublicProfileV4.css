@@ -1303,3 +1303,99 @@
 .pp4-ring.is-seg circle.is-butt {
   stroke-linecap: butt;
 }
+
+/* останні ставки — рядки як у Журналі: логотипи (обрана команда в синій обводці),
+   назва, чип «П1 · команда», праворуч сума кольором результату */
+.pp4-rows {
+  gap: 0;
+  border: 1px solid #eceef2;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.pp4-row.is-j,
+.pp4-row.is-j:nth-child(n) {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  grid-template-areas: "a t m";
+  row-gap: 0;
+  gap: 10px;
+  padding: 12px 14px 12px 10px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #eef0f4;
+  background: #fff;
+}
+.pp4-row.is-j:last-child {
+  border-bottom: 0;
+}
+.pp4-row.is-j .pp4-avs > span {
+  width: 30px;
+  height: 30px;
+  border: 2px solid #e3e6eb;
+  background: #fff;
+}
+.pp4-row.is-j .pp4-avs > span.is-pick {
+  border-color: #3a6cf0;
+  position: relative;
+  z-index: 1;
+}
+.pp4-row.is-j .pp4-avs > span.is-other {
+  border-color: #4a505c;
+}
+.pp4-row.is-j .pp4-avs.is-ex > span {
+  width: 40px;
+  border-radius: 10px;
+  border: 0;
+  background: #3a6cf0;
+  color: #fff;
+}
+.pp4-row.is-j .pp4-row-t b {
+  font-size: 15px;
+}
+.pp4-row-c {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pp4-pick {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef0f4;
+  color: #3a4050;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pp4-row-c small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pp4-row.is-j .pp4-amt {
+  grid-area: m;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pp4-row.is-j .pp4-amt small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.pp4-row-c {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.pp4-pick {
+  max-width: 100%;
+}

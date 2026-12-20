@@ -1,4 +1,8 @@
-import { betAmountIn } from "@/components/mybets/journalModel";
+import {
+  betAmountIn,
+  journalExpress,
+  journalSelection,
+} from "@/components/mybets/journalModel";
 import type { Bet as BetT } from "@/types/betting";
 import { useState, useEffect, useRef } from "react";
 import { UserDataService } from "@/lib/userDataService";
@@ -91,6 +95,8 @@ export interface LadderStep {
   completedAt?: string;
   /** won with odds above the goal's range: counted, but flagged «!» */
   overOdds?: boolean;
+  /** what the step was on: the picked team / outcome, or «Експрес · N» */
+  pick?: string;
 }
 
 export interface OddsScenario {
@@ -1066,6 +1072,16 @@ function computeGoalProgress(goal: Goal, betsData: Bet[]): Goal {
   }
 }
 
+/** «HEROIC» for a single, «Експрес · 4» for an express */
+function stepPick(b: BetT): string | undefined {
+  if (journalExpress(b)) {
+    const n = /(\d+)\s*x/i.exec(String(b.betType || b.format || ""))?.[1];
+    return n ? `Експрес · ${n}` : "Експрес";
+  }
+  const p = journalSelection(b);
+  return p && p !== "—" ? p : undefined;
+}
+
 function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   // stakes in the goal's currency: a $ ladder compares a $ record in dollars, not hryvnias
   const goalCur = goal.currency === "USD" ? "USD" : "UAH";
@@ -1114,6 +1130,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     deviation: undefined,
     completedAt: undefined,
     overOdds: undefined,
+    pick: undefined,
   }));
   const used = new Set<number>();
 
@@ -1152,6 +1169,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       actualOdds: bestBet.odds,
       deviation: actual - minPlanned,
       overOdds: bestBet.odds > maxOdds + 1e-9,
+      pick: stepPick(bestBet as unknown as BetT),
     };
     stepIdx = si + 1;
     if (si + 1 < steps.length)

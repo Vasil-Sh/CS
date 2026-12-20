@@ -28,7 +28,7 @@ import type { Bet } from "@/types/betting";
 import type { Goal as FullGoal } from "@/hooks/useGoals";
 import { UserDataService } from "@/lib/userDataService";
 import { calcKellyCriterion } from "@/lib/betCalculations";
-import { levelOfStatus } from "@/components/risk/v4/riskModel";
+import { colorOfStatus, levelOfStatus } from "@/components/risk/v4/riskModel";
 import {
   readSources,
   readTrust,
@@ -1492,7 +1492,16 @@ export default function AddV4(p: AddV4Props) {
             !!x && x.level !== "good" && x.level !== "remind",
         )
         .map((x) => (
-          <span key={x.team} className={`mq4ad-note is-${x.level}`}>
+          <span
+            key={x.team}
+            className={`mq4ad-note is-${x.level}`}
+            // the status's own colour from «Ризики» (e.g. «Раки» red), not a generic yellow
+            style={
+              colorOfStatus(x.status)
+                ? ({ "--st": colorOfStatus(x.status) } as React.CSSProperties)
+                : undefined
+            }
+          >
             <b>
               {shortTeam(x.team)} · {x.status}
             </b>

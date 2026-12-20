@@ -2,7 +2,6 @@ import { IqMark } from "@/components/brand/IqMark";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
-  betDate,
   displayValue,
   formatNumber,
   gameOptions,
@@ -103,6 +102,19 @@ function WinRing({
     </span>
   );
 }
+
+const eventsW = (n: number) =>
+  n % 10 === 1 && n % 100 !== 11
+    ? "подія"
+    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+      ? "події"
+      : "подій";
+const shortDate = (d: string) => {
+  const t = new Date(d);
+  return Number.isNaN(t.getTime())
+    ? ""
+    : t.toLocaleDateString("uk-UA", { day: "2-digit", month: "2-digit" });
+};
 
 const initials = (name?: string) => {
   const words = (name || "")
@@ -768,6 +780,23 @@ export default function PublicProfile() {
                     <ul className="pp4-rows">
                       {shown.map((b, i) => {
                         const p = betPercent(b);
+                        const ex = /^експрес/i.test(b.match);
+                        const exN = Number(
+                          /(\d+)\s*x/i.exec(String(b.betType || ""))?.[1] ||
+                            /[—-]\s*(\d+)/.exec(b.match)?.[1] ||
+                            0,
+                        );
+                        const [m1, m2] = b.match.split(/\s+vs\.?\s+|\s+—\s+/i);
+                        const t1 = b.team1 || m1 || "";
+                        const t2 = b.team2 || m2 || "";
+                        // «Match Winner - Alliance» → «Alliance»
+                        const pick = String(b.betType || "")
+                          .split(" - ")
+                          .slice(1)
+                          .join(" - ")
+                          .trim();
+                        const side =
+                          pick && pick === t1 ? 1 : pick && pick === t2 ? 2 : 0;
                         const st =
                           b.result === "Win"
                             ? "win"
@@ -775,27 +804,32 @@ export default function PublicProfile() {
                               ? "loss"
                               : "";
                         return (
-                          <li key={`${b.date}-${i}`} className="pp4-row">
-                            {/^експрес/i.test(b.match) ? (
+                          <li
+                            key={`${b.date}-${i}`}
+                            className={`pp4-row is-j${st ? ` is-${st}` : ""}`}
+                          >
+                            {ex ? (
                               <span
                                 className="pp4-avs is-ex"
                                 aria-hidden="true"
                               >
-                                <span>
-                                  ×{/[—-]\s*(\d+)/.exec(b.match)?.[1] || "N"}
-                                </span>
+                                <span>×{exN || "N"}</span>
                               </span>
                             ) : (
                               <span className="pp4-avs" aria-hidden="true">
                                 {[1, 2].map((n) => {
-                                  const name =
-                                    (n === 1 ? b.team1 : b.team2) ||
-                                    b.match.split(/\s+vs\.?\s+|\s+—\s+/i)[
-                                      n - 1
-                                    ] ||
-                                    "";
+                                  const name = n === 1 ? t1 : t2;
                                   return (
-                                    <span key={n}>
+                                    <span
+                                      key={n}
+                                      className={
+                                        side === n
+                                          ? "is-pick"
+                                          : side
+                                            ? "is-other"
+                                            : ""
+                                      }
+                                    >
                                       <LogoImg
                                         urls={[
                                           proxyLogoUrl(
@@ -813,36 +847,42 @@ export default function PublicProfile() {
                             )}
                             <span className="pp4-row-t">
                               <b>
-                                {b.team1 && b.team2 ? (
+                                {ex ? (
+                                  `Експрес · ${exN ? `${exN} ${eventsW(exN)}` : "кілька подій"}`
+                                ) : t1 && t2 ? (
                                   <>
-                                    <span>{b.team1}</span> —{" "}
-                                    <span>{b.team2}</span>
+                                    <span>{t1}</span> vs <span>{t2}</span>
                                   </>
                                 ) : (
                                   b.match
                                 )}
                               </b>
-                              <small>
-                                {betDate(b.date)} · {b.game}
-                                {b.betType ? ` · ${b.betType}` : ""}
-                              </small>
-                            </span>
-                            <span className="pp4-odds">
-                              <small>коеф.</small>{" "}
-                              {b.odds.toFixed(2).replace(".", ",")}
-                            </span>
-                            <span className={`pp4-st${st ? ` is-${st}` : ""}`}>
-                              {resultLabel(b.result)}
+                              <span className="pp4-row-c">
+                                <span className="pp4-pick">
+                                  {ex
+                                    ? "Експрес"
+                                    : pick
+                                      ? `${side === 1 ? "П1 · " : side === 2 ? "П2 · " : ""}${pick}`
+                                      : b.game}
+                                </span>
+                                <small>
+                                  {shortDate(b.date)} · коеф.{" "}
+                                  {b.odds.toFixed(2).replace(".", ",")}
+                                </small>
+                              </span>
                             </span>
                             <span
                               className={`pp4-amt${p !== null && p > 0 ? " is-green" : p !== null && p < 0 ? " is-red" : ""}`}
+                              aria-label={resultLabel(b.result)}
                             >
-                              {pct(p)}
-                              {b.profit !== null && (
-                                <small>
+                              {b.profit !== null ? (
+                                <>
                                   {signedNumber(Math.round(b.profit))}{" "}
                                   {b.currency === "USD" ? "$" : "₴"}
-                                </small>
+                                  <small>{pct(p)}</small>
+                                </>
+                              ) : (
+                                resultLabel(b.result)
                               )}
                             </span>
                           </li>

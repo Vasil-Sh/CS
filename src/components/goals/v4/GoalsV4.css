@@ -4153,3 +4153,8 @@
   background: #fff1c7;
   color: #8a6100;
 }
+/* виконаний крок: на кого ставили */
+.mq4g-pick {
+  font-weight: 700;
+  filter: brightness(1.35);
+}
