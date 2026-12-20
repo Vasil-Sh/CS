@@ -847,11 +847,15 @@ export default function PublicProfile() {
                             )}
                             <span className="pp4-row-t">
                               <b>
-                                {ex
-                                  ? `Експрес · ${exN ? `${exN} ${eventsW(exN)}` : "кілька подій"}`
-                                  : t1 && t2
-                                    ? `${t1} vs ${t2}`
-                                    : b.match}
+                                {ex ? (
+                                  `Експрес · ${exN ? `${exN} ${eventsW(exN)}` : "кілька подій"}`
+                                ) : t1 && t2 ? (
+                                  <>
+                                    <span>{t1}</span> vs <span>{t2}</span>
+                                  </>
+                                ) : (
+                                  b.match
+                                )}
                               </b>
                               <span className="pp4-row-c">
                                 <span className="pp4-pick">
