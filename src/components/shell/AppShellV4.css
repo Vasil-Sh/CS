@@ -940,3 +940,7 @@ html[data-kb] .mq4mt-portal .mq4mt-exbar {
   visibility: hidden;
   pointer-events: none;
 }
+/* клавіатура відкрита — і розмиття під нижньою панеллю ховається, інакше над клавіатурою смуга */
+html[data-kb] .mq4s::after {
+  display: none;
+}
