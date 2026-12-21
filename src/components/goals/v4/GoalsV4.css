@@ -4212,3 +4212,63 @@
   color: #171a21;
   border: 1px solid #d7dce4;
 }
+
+/* кільце цілі — як кільце виграшів у публічному профілі */
+.mq4g-ring,
+.mq4m .mq4g-ring {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  background: none;
+  animation: none;
+}
+.mq4g-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.mq4g-ring-arc {
+  animation: mq4gArc 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+@keyframes mq4gArc {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+.mq4g-ring-t {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  color: #171a21;
+}
+.mq4g-ring.is-dark .mq4g-ring-t {
+  color: #fff;
+}
+.mq4g-ring-t > b,
+.mq4m .mq4g-ring .mq4g-ring-t > b {
+  width: auto;
+  height: auto;
+  background: none !important;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mq4g-ring-t > small {
+  font-size: 10.5px;
+  color: #7d8391;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.mq4g-ring.is-dark .mq4g-ring-t > small {
+  color: #aab0bd;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4g-ring-arc {
+    animation: none;
+  }
+}

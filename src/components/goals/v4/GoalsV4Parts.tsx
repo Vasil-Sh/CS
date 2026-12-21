@@ -92,26 +92,50 @@ export function Ring({
   dark?: boolean;
   red?: boolean;
 }) {
-  const deg = Math.max(0, Math.min(p, 1)) * 360;
+  // the same look as the win ring in the public profile: a faded track in the
+  // goal's colour, a round-capped arc, the share big and «5 із 17» under it
+  const q = Math.max(0, Math.min(p, 1));
+  const R = 44;
+  const C = 2 * Math.PI * R;
+  const frac = /^(\d+)\s*\/\s*(\d+)$/.exec(label.trim());
+  const big = frac ? `${Math.round(q * 100)}%` : label;
+  const small = frac ? `${frac[1]} із ${frac[2]}` : null;
   return (
     <span
-      className="mq4g-ring"
+      className={`mq4g-ring${dark ? " is-dark" : ""}`}
       role="img"
       aria-label={aria}
-      style={{
-        // the empty part of the ring is the goal's own colour, faded — a plain
-        // light grey vanished on the white card at 0 %
-        background: `conic-gradient(${color} ${deg}deg, ${track(color, dark)} 0)`,
-      }}
     >
-      <b
-        style={{
-          background: dark ? "#171a21" : "#fff",
-          color: red ? "#c23a26" : undefined,
-        }}
+      <svg viewBox="0 0 104 104" aria-hidden="true">
+        <circle
+          cx="52"
+          cy="52"
+          r={R}
+          fill="none"
+          stroke={track(color, dark)}
+          strokeWidth="10"
+        />
+        {q > 0 && (
+          <circle
+            className="mq4g-ring-arc"
+            cx="52"
+            cy="52"
+            r={R}
+            fill="none"
+            stroke={color}
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeDasharray={`${Math.max(0.001, q * C)} ${C}`}
+          />
+        )}
+      </svg>
+      <span
+        className="mq4g-ring-t"
+        style={red ? { color: "#c23a26" } : undefined}
       >
-        {label}
-      </b>
+        <b>{big}</b>
+        {small && <small>{small}</small>}
+      </span>
     </span>
   );
 }
