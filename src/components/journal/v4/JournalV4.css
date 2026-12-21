@@ -3588,3 +3588,82 @@
   background-size: 8px;
   z-index: 2;
 }
+
+/* «Очікують результату» порожньо — світла картка, як порожній стан «Матчів» */
+.mq4j-none.is-done.is-full {
+  margin-top: 4px;
+  padding: 20px 16px 16px;
+  border-radius: 20px;
+  background: #eef0f4;
+  color: #5b6170;
+  font-size: 13px;
+  gap: 8px;
+}
+.mq4j-none.is-done.is-full b {
+  color: #171a21;
+  font-size: 17px;
+}
+.mq4j-none.is-full .mq4j-none-i {
+  width: 46px;
+  height: 46px;
+  background: #fff;
+  color: #16a34a;
+}
+.mq4j-none.is-full em {
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mq4j-none.is-full em.is-g {
+  color: #0a8a3d;
+}
+.mq4j-none.is-full em.is-r {
+  color: #c2412c;
+}
+.mq4j-none-main {
+  align-self: stretch;
+  height: 46px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.mq4j-none-two {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mq4j-none-two a {
+  height: 42px;
+  border-radius: 999px;
+  background: #fff;
+  color: #171a21;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.mq4j-none-main:hover {
+  background: #15913f;
+}
+.mq4j-none-two a:hover {
+  background: #f7f8fa;
+}
+.mq4j-none.is-full a.mq4j-none-main {
+  color: #fff;
+}
+.mq4j-none.is-full .mq4j-none-two a {
+  color: #171a21;
+}
+.mq4j-chip.is-pend.is-zero {
+  background: #3ddc8424;
+  color: #3ddc84;
+  border-color: #3ddc8440;
+}

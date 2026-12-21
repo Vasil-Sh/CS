@@ -16,6 +16,7 @@ import {
   summary,
   teamsOf,
   tsOf,
+  createdOf,
   whenOf,
   winsW,
   amountOf,
@@ -303,6 +304,15 @@ function JournalV4Body(p: JournalV4Props) {
         .sort((a, b) => tsOf(a) - tsOf(b)),
     [p.bets],
   );
+  // the newest settled record — shown in the empty «Очікують результату» block
+  const lastDone = useMemo(
+    () =>
+      p.bets
+        .filter((b) => b.result === "Win" || b.result === "Loss")
+        .sort((a, b) => tsOf(b) - tsOf(a) || createdOf(b) - createdOf(a))[0],
+    [p.bets],
+  );
+  const lastP = lastDone ? profitOf(lastDone) : null;
 
   const counts: Record<Tab, number> = {
     all: p.bets.length,
@@ -543,13 +553,15 @@ function JournalV4Body(p: JournalV4Props) {
             {phone ? "" : " у грі"}
           </span>
         ) : (
-          <span className="mq4j-chip is-gold is-zero">0</span>
+          <span className="mq4j-chip is-pend is-zero">0</span>
         )}
       </span>
       {pending.length === 0 ? (
-        <span className="mq4j-none is-done" role="status">
+        // like the matches' empty state: icon, title, the last result, one main
+        // action and two quieter ones
+        <div className="mq4j-none is-done is-full" role="status">
           <span className="mq4j-none-i" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <path
                 d="m5 12.5 4.5 4.5L19 7.5"
                 stroke="currentColor"
@@ -560,8 +572,33 @@ function JournalV4Body(p: JournalV4Props) {
             </svg>
           </span>
           <b>Усі результати позначено</b>
-          <span>Нові записи з’являться тут, поки матч не завершиться.</span>
-        </span>
+          <span>
+            Нові записи з’являться тут, поки матч не завершиться.
+            {lastDone && (
+              <>
+                {" "}
+                Останній: {lastDone.match}
+                {lastP != null && (
+                  <>
+                    {" · "}
+                    <em
+                      className={lastP > 0 ? "is-g" : lastP < 0 ? "is-r" : ""}
+                    >
+                      {money(lastP, curOf(lastDone), true)}
+                    </em>
+                  </>
+                )}
+              </>
+            )}
+          </span>
+          <Link to="/app/my-bets?tab=add" className="mq4j-none-main">
+            + Новий запис
+          </Link>
+          <span className="mq4j-none-two">
+            <Link to="/app/matches">Матчі сьогодні →</Link>
+            <Link to="/app/matches?view=results">Результати</Link>
+          </span>
+        </div>
       ) : (
         <div className="mq4j-plist">
           {pending.slice(0, 3).map((b) => {

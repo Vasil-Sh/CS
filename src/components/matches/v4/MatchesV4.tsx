@@ -126,7 +126,17 @@ export default function MatchesV4({
   const [multi, setMulti] = useState(false);
   const [more, setMore] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
-  const [view, setView] = useState<"list" | "results">("list");
+  // «/app/matches?view=results» opens the results straight away (from the journal)
+  const [view, setView] = useState<"list" | "results">(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("view") ===
+        "results"
+        ? "results"
+        : "list";
+    } catch {
+      return "list";
+    }
+  });
   const [skipNext, setSkipNext] = useState<string[]>(() => {
     try {
       return JSON.parse(sessionStorage.getItem("mt_skip_next") || "[]");
