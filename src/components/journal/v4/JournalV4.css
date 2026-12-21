@@ -3577,3 +3577,14 @@
   border-radius: 50%;
   overflow: hidden;
 }
+/* значок ✓ / × менший і винесений за край логотипа, як на картці «Поділитися» */
+.mq4j-logos.is-win .mq4j-logo.is-pick::after,
+.mq4j-logos.is-loss .mq4j-logo.is-pick::after {
+  top: -6px;
+  right: -7px;
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+  background-size: 8px;
+  z-index: 2;
+}
