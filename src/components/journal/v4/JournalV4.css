@@ -3510,27 +3510,46 @@
   border: 1px solid #f3d58a40;
   font-variant-numeric: tabular-nums;
 }
-/* запис, що чекає результату, — легка пульсуюча обводка */
-.mq4j-prow {
-  box-shadow: 0 0 0 1px #3a6cf04d;
-  animation: mq4jPendPulse 2.6s ease-in-out infinite;
+/* запис, що чекає результату, — по контуру повільно біжить синій відблиск */
+@property --mq4j-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
-@keyframes mq4jPendPulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px #3a6cf04d,
-      0 0 0 0 #3a6cf000;
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px #5b86f5cc,
-      0 0 0 4px #3a6cf026;
+.mq4j-prow {
+  position: relative;
+  isolation: isolate;
+}
+.mq4j-prow::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--mq4j-sweep),
+    #3a6cf000 0deg,
+    #3a6cf0 50deg,
+    #3a6cf000 110deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: mq4jPendSweep 3.2s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+@keyframes mq4jPendSweep {
+  to {
+    --mq4j-sweep: 360deg;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mq4j-prow {
+  .mq4j-prow::before {
     animation: none;
+    background: #3a6cf04d;
   }
 }
 .mq4j-gh-dot {
@@ -3666,4 +3685,58 @@
   background: #3ddc8424;
   color: #3ddc84;
   border-color: #3ddc8440;
+}
+
+/* «Очікують результату» із записами — та сама світла картка, що й порожній стан */
+.mq4j-pbox {
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 20px;
+  background: #eef0f4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mq4j-pbox .mq4j-prow {
+  background: #fff;
+}
+.mq4j-pbox .mq4j-pinfo {
+  color: #171a21;
+}
+.mq4j-pbox .mq4j-pinfo .mq4j-mut {
+  color: #5b6170;
+}
+.mq4j-pbox .mq4j-hint {
+  color: #2f5bd3;
+}
+.mq4j-pbox .mq4j-logo:not(.is-pick) {
+  border-color: #fff;
+}
+.mq4j-pbox .mq4j-pact .is-win {
+  background: #16a34a;
+}
+.mq4j-pbox .mq4j-pact .is-hint {
+  box-shadow: 0 0 0 2px #16a34a55;
+}
+.mq4m .mq4j-pbox .mq4j-pact .is-loss {
+  background: #fde8e4;
+  color: #c2412c;
+}
+.mq4j-pbox .mq4j-pfoot {
+  margin-top: 0;
+}
+.mq4j-pbox .mq4p-btn.is-white {
+  background: #16a34a;
+  color: #fff;
+}
+.mq4j-pbox .mq4p-btn.is-white:hover {
+  background: #15913f;
+}
+.mq4j-pbox .mq4p-btn.is-outline {
+  background: #fff;
+  border: 0;
+  color: #171a21;
+}
+.mq4j-pbox .mq4p-btn.is-outline:hover {
+  background: #f7f8fa;
 }

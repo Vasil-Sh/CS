@@ -600,97 +600,98 @@ function JournalV4Body(p: JournalV4Props) {
           </span>
         </div>
       ) : (
-        <div className="mq4j-plist">
-          {pending.slice(0, 3).map((b) => {
-            const hint = b.id ? p.resultHints[String(b.id)] : undefined;
-            return (
-              <div key={keyOf(b)} className="mq4j-prow">
-                <button
-                  type="button"
-                  className="mq4j-pinfo"
-                  onClick={() => open(b)}
-                >
-                  <Logos b={b} />
-                  <span>
-                    <b>{matchTitle(b)}</b>
-                    <span className="mq4j-mut">
-                      {phone
-                        ? `${whenOf(b)} · ${money(amountOf(b), curOf(b))} × ${odds2(Number(b.odds))}`
-                        : `${pickOf(b)} · ${whenOf(b)}`}
-                    </span>
-                    {hint && (
-                      <span className="mq4j-hint">
-                        Рахунок {hint.score} —{" "}
-                        {hint.result === "Win"
-                          ? "схоже на виграш"
-                          : "схоже на програш"}
+        // light card like the empty state, rows white on it
+        <div className="mq4j-pbox">
+          <div className="mq4j-plist">
+            {pending.slice(0, 3).map((b) => {
+              const hint = b.id ? p.resultHints[String(b.id)] : undefined;
+              return (
+                <div key={keyOf(b)} className="mq4j-prow">
+                  <button
+                    type="button"
+                    className="mq4j-pinfo"
+                    onClick={() => open(b)}
+                  >
+                    <Logos b={b} />
+                    <span>
+                      <b>{matchTitle(b)}</b>
+                      <span className="mq4j-mut">
+                        {phone
+                          ? `${whenOf(b)} · ${money(amountOf(b), curOf(b))} × ${odds2(Number(b.odds))}`
+                          : `${pickOf(b)} · ${whenOf(b)}`}
                       </span>
-                    )}
+                      {hint && (
+                        <span className="mq4j-hint">
+                          Рахунок {hint.score} —{" "}
+                          {hint.result === "Win"
+                            ? "схоже на виграш"
+                            : "схоже на програш"}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  <span className="mq4j-pact">
+                    <button
+                      type="button"
+                      className={`is-win${hint?.result === "Win" ? " is-hint" : ""}`}
+                      aria-label={`${matchTitle(b)}: виграш`}
+                      disabled={!!busy}
+                      onClick={() => void mark(b, "Win")}
+                    >
+                      {busy === `${keyOf(b)}:Win` ? (
+                        <i className="mq4j-spin" />
+                      ) : phone ? (
+                        "✓"
+                      ) : (
+                        "Виграш"
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className={`is-loss${hint?.result === "Loss" ? " is-hint" : ""}`}
+                      aria-label={`${matchTitle(b)}: програш`}
+                      disabled={!!busy}
+                      onClick={() => void mark(b, "Loss")}
+                    >
+                      {busy === `${keyOf(b)}:Loss` ? (
+                        <i className="mq4j-spin" />
+                      ) : phone ? (
+                        "✕"
+                      ) : (
+                        "Програш"
+                      )}
+                    </button>
                   </span>
-                </button>
-                <span className="mq4j-pact">
-                  <button
-                    type="button"
-                    className={`is-win${hint?.result === "Win" ? " is-hint" : ""}`}
-                    aria-label={`${matchTitle(b)}: виграш`}
-                    disabled={!!busy}
-                    onClick={() => void mark(b, "Win")}
-                  >
-                    {busy === `${keyOf(b)}:Win` ? (
-                      <i className="mq4j-spin" />
-                    ) : phone ? (
-                      "✓"
-                    ) : (
-                      "Виграш"
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    className={`is-loss${hint?.result === "Loss" ? " is-hint" : ""}`}
-                    aria-label={`${matchTitle(b)}: програш`}
-                    disabled={!!busy}
-                    onClick={() => void mark(b, "Loss")}
-                  >
-                    {busy === `${keyOf(b)}:Loss` ? (
-                      <i className="mq4j-spin" />
-                    ) : phone ? (
-                      "✕"
-                    ) : (
-                      "Програш"
-                    )}
-                  </button>
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {pending.length > 0 && (
-        <span className="mq4j-pfoot">
-          {!phone && (
+                </div>
+              );
+            })}
+          </div>
+          <span className="mq4j-pfoot">
+            {!phone && (
+              <button
+                type="button"
+                className="mq4p-btn is-outline"
+                onClick={() => {
+                  setTab("Pending");
+                  document
+                    .getElementById("mq4j-board")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                {pending.length > 3
+                  ? `Ще ${pending.length - 3} · показати в списку`
+                  : "Показати в списку"}
+              </button>
+            )}
             <button
               type="button"
-              className="mq4p-btn is-outline"
-              onClick={() => {
-                setTab("Pending");
-                document
-                  .getElementById("mq4j-board")
-                  ?.scrollIntoView({ behavior: "smooth" });
-              }}
+              className="mq4p-btn is-white"
+              onClick={() => setMarkAll(true)}
             >
-              {pending.length > 3
-                ? `Ще ${pending.length - 3} · показати в списку`
-                : "Показати в списку"}
+              Позначити всі
             </button>
-          )}
-          <button
-            type="button"
-            className="mq4p-btn is-white"
-            onClick={() => setMarkAll(true)}
-          >
-            Позначити всі
-          </button>
-        </span>
+          </span>
+        </div>
       )}
     </section>
   );
