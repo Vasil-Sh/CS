@@ -207,6 +207,16 @@ interface StoredGoal {
   currentBank?: number;
   targetLadderAmount?: number;
   currency?: string;
+  _backendId?: string;
+  currentStep?: number;
+  status?: string;
+  steps?: {
+    step: number;
+    status?: string;
+    completedAt?: string;
+    actualOdds?: number;
+    actualAmount?: number;
+  }[];
 }
 
 export interface DetailProps {
@@ -250,7 +260,36 @@ function goalOf(username: string, id?: string): StoredGoal | null {
   if (!id) return null;
   const goals =
     UserDataService.getUserData<StoredGoal[]>(username, "goals", []) || [];
-  return goals.find((g) => String(g.id) === String(id)) || null;
+  // a record may carry the goal's backend id as well as its local one
+  return (
+    goals.find(
+      (g) => String(g.id) === String(id) || String(g._backendId) === String(id),
+    ) || null
+  );
+}
+
+/** Which ladder step this record was: a played step matched by date and
+ *  odds, or the current step while the record waits for its result. */
+function ladderStepOf(g: StoredGoal, b: Bet): number | null {
+  if (g.type !== "ladder" || !g.steps?.length) return null;
+  const k = Number(b.odds) || 0;
+  // same date and odds can repeat across steps — the payout tells them apart
+  const pay = amountOf(b) * k;
+  const near = (x?: number) =>
+    !!x && !!pay && Math.abs(x - pay) <= Math.max(0.02, pay * 0.01);
+  const played = g.steps.filter(
+    (s) =>
+      s.status === "completed" &&
+      s.completedAt === b.date &&
+      Math.abs((s.actualOdds ?? 0) - k) < 1e-6,
+  );
+  const hit =
+    played.find((s) => near(s.actualAmount)) ||
+    (played.length === 1 ? played[0] : undefined);
+  if (hit) return hit.step;
+  if (b.result === "Pending" || (b.result === "Loss" && g.status === "failed"))
+    return (g.currentStep ?? 0) + 1;
+  return null;
 }
 
 function sourceOf(username: string, b: Bet) {
@@ -719,10 +758,31 @@ export function JournalDetailSheet(
             {goal && (
               <span>
                 <span>Ціль</span>
-                <b className={pr != null && pr > 0 ? "is-g" : ""}>
-                  {pr != null && pr > 0
-                    ? `${money(pr, c, true)} до цілі`
-                    : goal.name}
+                <b className="mq4j-s-goal">
+                  {goal.name}
+                  {(() => {
+                    const n = ladderStepOf(goal, b);
+                    const add =
+                      pr != null && pr !== 0 && b.result !== "Pending"
+                        ? money(pr, c, true)
+                        : "";
+                    if (!n && !add) return null;
+                    return (
+                      <small
+                        className={
+                          pr != null && pr > 0
+                            ? "is-g"
+                            : pr != null && pr < 0
+                              ? "is-r"
+                              : ""
+                        }
+                      >
+                        {[n ? `крок ${n}` : "", add]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    );
+                  })()}
                 </b>
               </span>
             )}
