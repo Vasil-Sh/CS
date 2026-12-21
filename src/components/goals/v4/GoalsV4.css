@@ -4166,15 +4166,35 @@
 }
 .mq4g-co-b {
   align-self: flex-start;
-  height: 32px;
-  padding: 0 14px;
+  height: 34px;
+  padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid #d7dce4;
-  background: #fff;
-  color: #171a21;
+  border: 0;
+  background: #3a6cf0;
+  color: #fff;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 2px 8px #3a6cf040;
+  transition: background-color 0.15s ease;
+}
+.mq4g-co-b:hover {
+  background: #2f5bd3;
+}
+/* у плані кроків кнопка кешауту стоїть у правому верхньому куті поточного кроку */
+.mq4g-plan li.is-cur:has(.mq4g-co-b) {
+  position: relative;
+}
+.mq4g-plan li.is-cur .mq4g-pend-w:first-child .mq4g-co-b {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.mq4g-plan li.is-cur:has(.mq4g-pend-w:first-child .mq4g-co-b) > .mq4g-cur-h,
+.mq4g-plan
+  li.is-cur:has(.mq4g-pend-w:first-child .mq4g-co-b)
+  > span:first-of-type {
+  padding-right: 96px;
 }
 .mq4g-co {
   display: flex;

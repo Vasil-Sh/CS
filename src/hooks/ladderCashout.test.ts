@@ -102,3 +102,40 @@ describe("ladder cash-out", () => {
     expect(g.status).toBe("failed");
   });
 });
+
+describe("strict ladder lost on a later step", () => {
+  it("keeps the steps won before the loss, even if the losing match is dated earlier", () => {
+    const g = computeLadderProgress(goal, [
+      bet({
+        id: 1,
+        date: "2026-12-20",
+        createdAt: "2026-12-20T10:00:00Z",
+        originalAmount: 10,
+        amount: 415,
+        result: "Win",
+      }),
+      bet({
+        id: 2,
+        date: "2026-12-20",
+        createdAt: "2026-12-20T12:00:00Z",
+        originalAmount: 15,
+        amount: 622.5,
+        result: "Win",
+      }),
+      bet({
+        id: 3,
+        date: "2026-12-19",
+        createdAt: "2026-12-20T15:00:00Z",
+        originalAmount: 22.5,
+        amount: 933.75,
+        odds: 1.47,
+        betType: "Match Winner - B",
+        result: "Loss",
+      }),
+    ]);
+    expect(g.status).toBe("failed");
+    expect(g.currentStep).toBe(2);
+    expect(g.currentBank).toBe(22.5);
+    expect(g.steps?.[2].actualOdds).toBe(1.47);
+  });
+});

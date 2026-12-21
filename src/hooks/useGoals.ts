@@ -25,6 +25,7 @@ export interface Bet {
   goalId?: string;
   profit?: number;
   amount?: number;
+  createdAt?: string;
 }
 
 export interface Goal {
@@ -1026,7 +1027,9 @@ function migrateLadderGoal(goal: Goal): Goal {
 }
 
 function computeGoalProgress(goal: Goal, betsData: Bet[]): Goal {
-  if (goal.status !== "active") return goal;
+  // a failed ladder is recounted too, so a stored wrong result gets repaired
+  const failedLadder = goal.type === "ladder" && goal.status === "failed";
+  if (goal.status !== "active" && !failedLadder) return goal;
   switch (goal.type) {
     case "amount": {
       const goalBets = betsData.filter((b) => b.goalId === goal.id);
@@ -1109,21 +1112,25 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   // A lost record of this ladder: «strict» — the ladder is over (failed);
   // «soft» — it starts again from step 1, so only wins after the last loss count.
   const ts = (b: Bet) => new Date(b.date).getTime() || 0;
+  // which record came first: by when it was added, the match date only as a
+  // fallback — the match date of the losing record can be earlier than the
+  // wins before it, which used to wipe the whole ladder
+  const order = (b: Bet) => new Date(b.createdAt || "").getTime() || ts(b);
   // a cash-out closes the record early: whatever came back is the new bank,
   // it is neither a full win nor a lost ladder
   const cashedOut = (b: Bet) => isCashout(b as unknown as BetT);
   const losses = betsData
     .filter((b) => b.goalId === goal.id && b.result === "Loss" && !cashedOut(b))
-    .sort((a, b) => ts(a) - ts(b));
+    .sort((a, b) => order(a) - order(b));
   const strict = goal.ladderMode === "strict";
   const cut = strict
     ? losses.length
-      ? ts(losses[0])
+      ? order(losses[0])
       : Infinity
     : losses.length
-      ? ts(losses[losses.length - 1])
+      ? order(losses[losses.length - 1])
       : -Infinity;
-  const inPlay = (b: Bet) => (strict ? ts(b) <= cut : ts(b) > cut);
+  const inPlay = (b: Bet) => (strict ? order(b) <= cut : order(b) > cut);
   const goalBets = betsData.filter(
     (b) =>
       b.goalId === goal.id && (b.result === "Win" || cashedOut(b)) && inPlay(b),
@@ -1288,6 +1295,16 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     }
   }
 
+  if (lost && steps[stepIdx]) {
+    // the step that was lost: show what it was on and at what odds
+    const lb = losses[0];
+    steps[stepIdx] = {
+      ...steps[stepIdx],
+      actualOdds: lb.odds || undefined,
+      pick: stepPick(lb as unknown as BetT),
+    };
+  }
+
   return {
     ...goal,
     avgOdds: minOdds,
@@ -1300,7 +1317,7 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     completedAt: done
       ? new Date().toISOString()
       : lost
-        ? new Date(cut).toISOString()
+        ? new Date(order(losses[0])).toISOString()
         : undefined,
   };
 }
