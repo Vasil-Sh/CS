@@ -3536,3 +3536,44 @@
 .mq4j-gh-dot {
   color: #9aa1ae;
 }
+
+/* ══ Журнал: правки 10 ══ */
+/* обрана команда — обводка кольором результату й значок ✓ / × (як на картці «Поділитися») */
+.mq4j-logo.is-pick {
+  position: relative;
+  overflow: visible;
+}
+.mq4j-logos.is-win .mq4j-logo.is-pick {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+}
+.mq4j-logos.is-loss .mq4j-logo.is-pick {
+  border-color: #e5533f;
+  box-shadow: 0 0 0 2px rgba(229, 83, 63, 0.22);
+}
+.mq4j-logos.is-win .mq4j-logo.is-pick::after,
+.mq4j-logos.is-loss .mq4j-logo.is-pick::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #16a34a
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.8 6.2 5 8.3l4.2-4.6' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 10px no-repeat;
+  box-sizing: content-box;
+}
+.mq4j-logos.is-loss .mq4j-logo.is-pick::after {
+  background: #e5533f
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.6 3.6l4.8 4.8M8.4 3.6 3.6 8.4' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 10px no-repeat;
+}
+.mq4j-logo.is-pick > .mq4j-logo-i,
+.mq4j-logo.is-pick > .mq4j-logo-t,
+.mq4j-logo.is-pick > * {
+  border-radius: 50%;
+  overflow: hidden;
+}

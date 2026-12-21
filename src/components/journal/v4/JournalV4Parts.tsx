@@ -133,8 +133,14 @@ export function Logos({ b, big }: { b: Bet; big?: boolean }) {
   }
   const [a, c] = teamsOf(b);
   const side = pickSide(b);
+  // the picked team: green ring + ✓ for a win, red + × for a loss, blue while pending
+  const res =
+    b.result === "Win" ? " is-win" : b.result === "Loss" ? " is-loss" : "";
   return (
-    <span className={`mq4j-logos${big ? " is-big" : ""}`} aria-hidden="true">
+    <span
+      className={`mq4j-logos${big ? " is-big" : ""}${res}`}
+      aria-hidden="true"
+    >
       <Logo own={b.logoTeam1} name={a} game={b.game} pick={side === 0} />
       <Logo own={b.logoTeam2} name={c} game={b.game} pick={side === 1} />
     </span>
