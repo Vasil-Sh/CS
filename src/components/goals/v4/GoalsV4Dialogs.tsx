@@ -239,7 +239,7 @@ export function LadderDetails({
       <div className="mq4g-tiles">
         <Tile v={M(l.start)} k="Старт" />
         <Tile v={`${odds(l.min)}–${odds(l.max)}`} k="Коефіцієнти" />
-        <Tile v={l.strict ? "Жорсткий" : "М’який"} k="Після програшу" />
+        <Tile v="Завершиться" k="Після програшу" />
         <Tile
           v={devs}
           k={`${devWord(devs)[0].toUpperCase()}${devWord(devs).slice(1)}`}
@@ -1011,8 +1011,8 @@ export function GoalResultDialog({
             За {days} {dayW(days)} — з {dayMonth(g.createdAt)} по{" "}
             {(dayMonth(g.completedAt) || "сьогодні").replace(/\.$/, "")}.
             {lad && !ok
-              ? lad.strict
-                ? " Жорсткий режим — лесенку закрито."
+              ? g.steps?.[lad.done]?.actualOdds
+                ? " Програш закрив лесенку."
                 : " Ціль завершено вручну."
               : ""}
           </DialogDescription>
@@ -1211,7 +1211,7 @@ export function GoalDetailsPage({
             <div className="mq4g-tiles is-phone">
               <Tile v={money(l.start, l.cur)} k="Старт" />
               <Tile v={`${odds(l.min)}–${odds(l.max)}`} k="Коефіцієнти" />
-              <Tile v={l.strict ? "Жорсткий" : "М’який"} k="Після програшу" />
+              <Tile v="Завершиться" k="Після програшу" />
               <Tile
                 v={devs}
                 k={`${devWord(devs)[0].toUpperCase()}${devWord(devs).slice(1)}`}

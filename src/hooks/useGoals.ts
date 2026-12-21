@@ -1030,6 +1030,11 @@ function computeGoalProgress(goal: Goal, betsData: Bet[]): Goal {
   // a failed ladder is recounted too, so a stored wrong result gets repaired
   const failedLadder = goal.type === "ladder" && goal.status === "failed";
   if (goal.status !== "active" && !failedLadder) return goal;
+  if (failedLadder) {
+    // only a loss keeps it failed; one finished by hand stays as it is
+    const r = computeLadderProgress(goal, betsData);
+    return r.status === "failed" ? r : goal;
+  }
   switch (goal.type) {
     case "amount": {
       const goalBets = betsData.filter((b) => ofGoal(goal, b));
@@ -1132,7 +1137,9 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   const losses = betsData
     .filter((b) => ofGoal(goal, b) && b.result === "Loss" && !cashedOut(b))
     .sort((a, b) => order(a) - order(b));
-  const strict = goal.ladderMode === "strict";
+  // any lost record ends the ladder: it goes to «Завершені» with the lost
+  // step in red (the old «soft» mode that restarted from step 1 is gone)
+  const strict = true;
   const cut = strict
     ? losses.length
       ? order(losses[0])

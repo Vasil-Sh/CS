@@ -294,7 +294,7 @@ export function ladderVm(goal: Goal, allBets: Bet[]): LadderVm {
     estOdds: est,
     ownN: own.length,
     ownWr,
-    strict: goal.ladderMode === "strict",
+    strict: true,
   };
 }
 /** «≈6» of 100: whole numbers, «<1» below one. */
