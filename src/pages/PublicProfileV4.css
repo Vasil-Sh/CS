@@ -1488,3 +1488,13 @@
 .pp4-ring.is-seg circle.is-w.is-cont {
   filter: none;
 }
+.pp4-row.is-j.is-win .pp4-avs > span.is-pick::after,
+.pp4-row.is-j.is-loss .pp4-avs > span.is-pick::after {
+  top: -7px;
+  right: -8px;
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+  background-size: 8px;
+  z-index: 2;
+}
