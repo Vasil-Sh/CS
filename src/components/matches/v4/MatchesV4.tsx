@@ -752,7 +752,23 @@ export default function MatchesV4({
                         </span>
                       </span>
                       <span className="mq4mt-tl-tm">
-                        {shortName(x.team1)} — {shortName(x.team2)}
+                        <span className="mq4mt-tl-lg" aria-hidden="true">
+                          <Logo
+                            src={x.logoTeam1}
+                            name={x.team1}
+                            game={x.game}
+                            size={18}
+                          />
+                          <Logo
+                            src={x.logoTeam2}
+                            name={x.team2}
+                            game={x.game}
+                            size={18}
+                          />
+                        </span>
+                        <span className="mq4mt-tl-nm">
+                          {shortName(x.team1)} — {shortName(x.team2)}
+                        </span>
                       </span>
                       <span className="mq4mt-tl-bd">
                         {recOf(x).length > 0 && <i className="is-y">Є запис</i>}

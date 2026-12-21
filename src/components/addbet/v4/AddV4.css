@@ -4811,3 +4811,28 @@ button.mq4ad-bank:hover {
 .mq4ad-note[style*="--st"] b {
   color: color-mix(in srgb, var(--st) 85%, #171a21);
 }
+/* «Запис додано» на телефоні — з відступами від країв */
+@media (max-width: 640px) {
+  .mq4ad-saved {
+    width: calc(100vw - 32px) !important;
+    max-width: 420px !important;
+    border-radius: 24px !important;
+  }
+}
+/* примітка про ризикову команду: сірий фон, без кольорової смужки; колір статусу — лише в назві */
+.mq4ad-note.is-risk,
+.mq4ad-note.is-risk[style*="--st"] {
+  background: #f1f3f6;
+  color: #3a4050;
+  box-shadow: none;
+  border-left: 0;
+}
+.mq4ad-note.is-risk.is-block b {
+  color: #c2412c;
+}
+.mq4ad-note.is-risk.is-warn b {
+  color: #9a6b00;
+}
+.mq4ad-note.is-risk[style*="--st"] b {
+  color: var(--st);
+}

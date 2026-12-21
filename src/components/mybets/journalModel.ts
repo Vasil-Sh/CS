@@ -84,3 +84,9 @@ export function betProfitIn(bet: Bet, cur: "USD" | "UAH"): number | null {
   const rate = Number(bet.exchangeRate) || 0;
   return cur === "USD" && rate > 0 ? p / rate : p;
 }
+
+/** A record closed early at the bookmaker (cash-out): marked in its notes. */
+export const CASHOUT_MARK = "Кешаут:";
+export function isCashout(bet: Bet): boolean {
+  return String(bet.notes || "").includes(CASHOUT_MARK);
+}

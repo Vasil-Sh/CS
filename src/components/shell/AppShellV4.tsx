@@ -3,6 +3,7 @@
 // (макет: «Профіль v4 · Main» хедер, «Меню акаунта і вихід», «Мобільна · меню відкрите»)
 // ═══════════════════════════════════════════
 
+import { journalProfit } from "@/components/mybets/journalModel";
 import { IqMark } from "@/components/brand/IqMark";
 import UserAvatar from "@/components/UserAvatar";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -366,17 +367,33 @@ export default function AppShellV4({
     }
   })();
   const today = new Date().toISOString().slice(0, 10);
+  // menu bank: ₴ or $ — the switch works only when there is a $ bank / $ records
+  const hasUsd =
+    (bankroll.usd?.initialBank || 0) > 0 ||
+    (bankroll.usd?.currentBank || 0) !== 0 ||
+    bets.some((b) => b.currency === "USD");
+  const [bankCur, setBankCur] = useState<"UAH" | "USD">("UAH");
+  const shownCur = hasUsd ? bankCur : "UAH";
   const todayProfit = useMemo(
     () =>
       bets
         .filter(
           (b) =>
-            b.currency !== "USD" &&
+            (shownCur === "USD"
+              ? b.currency === "USD"
+              : b.currency !== "USD") &&
             b.result !== "Pending" &&
             (b.date || "").slice(0, 10) === today,
         )
-        .reduce((s, b) => s + (Number(b.profit) || 0), 0),
-    [bets, today],
+        .reduce(
+          (s, b) =>
+            s +
+            (shownCur === "USD"
+              ? (journalProfit(b) ?? 0)
+              : Number(b.profit) || 0),
+          0,
+        ),
+    [bets, today, shownCur],
   );
   const pending = bets.filter((b) => b.result === "Pending").length;
   const lastBackup = localStorage.getItem("matchiq_last_backup_date");
@@ -666,12 +683,31 @@ export default function AppShellV4({
             <span>
               <span className="mq4s-dim">{t.bank}</span>
               <b>
-                {new Intl.NumberFormat("uk-UA").format(
-                  Math.round(bankroll.uah.currentBank),
+                {new Intl.NumberFormat("uk-UA", {
+                  maximumFractionDigits: shownCur === "USD" ? 2 : 0,
+                }).format(
+                  shownCur === "USD"
+                    ? bankroll.usd?.currentBank || 0
+                    : Math.round(bankroll.uah.currentBank),
                 )}{" "}
-                ₴
+                {shownCur === "USD" ? "$" : "₴"}
               </b>
             </span>
+            <button
+              type="button"
+              className="mq4s-bankcur"
+              disabled={!hasUsd}
+              aria-label={
+                hasUsd
+                  ? `Показати банк у ${shownCur === "USD" ? "гривнях" : "доларах"}`
+                  : "Банку в іншій валюті немає"
+              }
+              title={hasUsd ? "Змінити валюту" : "Банку в іншій валюті немає"}
+              onClick={() => setBankCur(shownCur === "USD" ? "UAH" : "USD")}
+            >
+              <span className={shownCur === "UAH" ? "is-on" : ""}>₴</span>
+              <span className={shownCur === "USD" ? "is-on" : ""}>$</span>
+            </button>
             <span>
               <span className="mq4s-dim">{t.today}</span>
               <b
@@ -679,7 +715,9 @@ export default function AppShellV4({
                   todayProfit < 0 ? "is-red" : todayProfit > 0 ? "is-green" : ""
                 }
               >
-                {money(todayProfit)}
+                {shownCur === "USD"
+                  ? `${todayProfit > 0 ? "+" : todayProfit < 0 ? "−" : ""}${Math.abs(Math.round(todayProfit * 100) / 100).toLocaleString("uk-UA")} $`
+                  : money(todayProfit)}
               </b>
             </span>
           </div>

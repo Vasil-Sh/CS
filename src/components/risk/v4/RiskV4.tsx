@@ -17,6 +17,7 @@ import {
   words,
   type Level,
   type RiskStatus,
+  curSum,
 } from "./riskModel";
 import {
   ExpChip,
@@ -559,7 +560,9 @@ export default function RiskV4() {
             </span>
           )}
           {v.stats.settled > 0 && (
-            <b className={profitCls(v.stats.profit)}>{uah(v.stats.profit)}</b>
+            <b className={profitCls(curSum(v.stats).sign)}>
+              {curSum(v.stats).text}
+            </b>
           )}
         </span>
       )}
@@ -1371,9 +1374,9 @@ function RiskTable({
             {v.stats.winrate != null ? `${v.stats.winrate}%` : "—"}
           </span>
           <b
-            className={`is-end ${v.stats.settled ? profitCls(v.stats.profit) : ""}`}
+            className={`is-end ${v.stats.settled ? profitCls(curSum(v.stats).sign) : ""}`}
           >
-            {v.stats.settled ? uah(v.stats.profit) : "—"}
+            {v.stats.settled ? curSum(v.stats).text : "—"}
           </b>
           <span className="is-end mq4r-tdate">
             {dayMonth(v.team.since || v.team.addedAt) || "—"}

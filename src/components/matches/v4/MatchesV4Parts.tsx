@@ -147,6 +147,7 @@ export function MatchRow({
   onPin?: () => void;
 }) {
   const live = m.matchStatus === "live";
+  const fin = m.matchStatus === "finished";
   const t = tsOf(m);
   const [a1, a2] = oddsMove(m);
   const fc = sourceForecast(m);
@@ -160,8 +161,10 @@ export function MatchRow({
     const mk = info.marks[i - 1];
     const score = i === 1 ? m.score1 : m.score2;
     const lead = i === 1 ? lead1 : lead2;
+    // finished: the winner is green, the other one muted
+    const res = fin && lead1 !== lead2 ? (lead ? " is-win" : " is-lose") : "";
     return (
-      <span className="mq4mt-tm">
+      <span className={`mq4mt-tm${res}`}>
         <Logo
           src={i === 1 ? m.logoTeam1 : m.logoTeam2}
           name={name}
@@ -181,7 +184,7 @@ export function MatchRow({
           ) : (
             <MarkChip mk={mk} />
           ))}
-        {live && (
+        {(live || fin) && (
           <b className={`mq4mt-sc${lead ? " is-lead" : ""}`}>
             {sc(score) || "0"}
           </b>
@@ -306,9 +309,16 @@ export function MatchRow({
             +
           </button>
         ) : (
-          <b className="mq4mt-fin">
-            {m.score1 ?? "–"}:{m.score2 ?? "–"}
-          </b>
+          <span className="mq4mt-fin">
+            {lead1 || lead2 ? (
+              <>
+                <i aria-hidden="true">✓</i>
+                <b>{lead1 ? m.team1 : m.team2}</b>
+              </>
+            ) : (
+              "Завершено"
+            )}
+          </span>
         )}
       </span>
     </div>

@@ -1399,3 +1399,49 @@
 .pp4-pick {
   max-width: 100%;
 }
+/* кільце виграшів — як у цілях: зелена дуга виграшів на сірій доріжці */
+.pp4-ring.is-seg circle.is-l.is-cont {
+  stroke: #ffffff1f;
+  opacity: 1;
+}
+.pp4-ring.is-seg circle.is-w.is-cont {
+  stroke-linecap: round;
+  animation: pp4Arc 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes pp4Arc {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+/* прибуток у вибраній валюті (перемикач ₴ / $) */
+.pp4-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #ffffff14;
+}
+.pp4-total > span {
+  color: #9aa1ae;
+  font-size: 13px;
+}
+.pp4-total > b {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pp4-total > b.is-green {
+  color: #3ddc84;
+}
+.pp4-total > b.is-red {
+  color: #f2735f;
+}
+/* обрана команда: обводка кольором результату */
+.pp4-row.is-j.is-win .pp4-avs > span.is-pick {
+  border-color: #16a34a;
+}
+.pp4-row.is-j.is-loss .pp4-avs > span.is-pick {
+  border-color: #e5533f;
+}

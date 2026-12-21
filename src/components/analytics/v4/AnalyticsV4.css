@@ -3422,3 +3422,13 @@
   border-radius: 50%;
   background: #f3d58a;
 }
+/* підпис просідання: угорі графіка на темній підкладці — лінія його не перетинає */
+.mq4a-dd-t {
+  bottom: auto;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #0b1120e6;
+  box-shadow: 0 0 0 1px #ff8a7a33;
+  z-index: 2;
+}

@@ -38,7 +38,8 @@ function WinRing({
   const n = wins + losses;
   const R = 46;
   const C = 2 * Math.PI * R;
-  const seg = n > 0 && n <= 40;
+  // like the goal rings: one green arc for the wins over a grey track
+  const seg = false;
   // round caps stick out by half the stroke on each side: leave room for them
   const round = n <= 16;
   const gap = round ? 9 + 5 : 2;
@@ -650,6 +651,36 @@ export default function PublicProfile() {
                     className="pp4-card pp4-kpi"
                     aria-label="Ключові показники"
                   >
+                    {(() => {
+                      // the ₴/$ switch: the total result in the chosen currency
+                      const v = displayValue(
+                        stats.displayProfit,
+                        currency,
+                        data?.exchangeRate ?? null,
+                      );
+                      return (
+                        <div className="pp4-total">
+                          <span>
+                            Прибуток · {activePeriod.label.toLowerCase()}
+                          </span>
+                          <b
+                            className={
+                              v === null
+                                ? ""
+                                : v > 0
+                                  ? "is-green"
+                                  : v < 0
+                                    ? "is-red"
+                                    : ""
+                            }
+                          >
+                            {v === null
+                              ? "—"
+                              : `${signedNumber(Math.round(v))} ${unit}`}
+                          </b>
+                        </div>
+                      );
+                    })()}
                     <dl className="pp4-kpis">
                       <div>
                         <dt>ROI · {activePeriod.label.toLowerCase()}</dt>
