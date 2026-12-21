@@ -3740,3 +3740,23 @@
 .mq4j-pbox .mq4p-btn.is-outline:hover {
   background: #f7f8fa;
 }
+
+/* ціль у деталях запису: назва, під нею крок і внесок */
+.mq4j-s-rows b.mq4j-s-goal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+.mq4j-s-goal small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #aab0bd;
+}
+.mq4j-s-goal small.is-g {
+  color: #3ddc84;
+}
+.mq4j-s-goal small.is-r {
+  color: #ff8a7a;
+}

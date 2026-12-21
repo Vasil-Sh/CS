@@ -905,8 +905,8 @@ export function useGoals() {
       "mybets_data",
       [],
     );
-    const goalBets = betsData.filter(
-      (bet: { goalId?: string }) => bet.goalId === goal.id,
+    const goalBets = betsData.filter((bet: { goalId?: string }) =>
+      ofGoal(goal, bet),
     );
     if (!goalBets.length) return { status: "good", label: "Дотримані" };
     const hasViolation = goalBets.some((bet: { odds: number }) => {
@@ -1032,7 +1032,7 @@ function computeGoalProgress(goal: Goal, betsData: Bet[]): Goal {
   if (goal.status !== "active" && !failedLadder) return goal;
   switch (goal.type) {
     case "amount": {
-      const goalBets = betsData.filter((b) => b.goalId === goal.id);
+      const goalBets = betsData.filter((b) => ofGoal(goal, b));
       const totalProfit = goalBets.reduce((s, b) => {
         if (b.result === "Win")
           return s + (b.profit || (b.odds - 1) * (b.amount || 100));
@@ -1052,7 +1052,7 @@ function computeGoalProgress(goal: Goal, betsData: Bet[]): Goal {
       return computeLadderProgress(goal, betsData);
     case "roi": {
       const gb = betsData.filter(
-        (b) => b.goalId === goal.id && b.result !== "Pending",
+        (b) => ofGoal(goal, b) && b.result !== "Pending",
       );
       if (!gb.length) return { ...goal, currentROI: 0 };
       const stake = gb.reduce((s, b) => s + (b.amount || 100), 0);
@@ -1074,7 +1074,7 @@ function computeGoalProgress(goal: Goal, betsData: Bet[]): Goal {
     }
     case "winrate": {
       const gb = betsData.filter(
-        (b) => b.goalId === goal.id && b.result !== "Pending",
+        (b) => ofGoal(goal, b) && b.result !== "Pending",
       );
       if (!gb.length) return { ...goal, currentWinRate: 0 };
       const wins = gb.filter((b) => b.result === "Win").length;
@@ -1103,6 +1103,16 @@ function stepPick(b: BetT): string | undefined {
   return p && p !== "—" ? p : undefined;
 }
 
+/** A record belongs to a goal by its local id or the goal's backend id. */
+export function ofGoal(
+  g: { id: string; _backendId?: string },
+  b: { goalId?: string },
+): boolean {
+  if (!b.goalId) return false;
+  const id = String(b.goalId);
+  return id === String(g.id) || (!!g._backendId && id === String(g._backendId));
+}
+
 export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   // stakes in the goal's currency: a $ ladder compares a $ record in dollars, not hryvnias
   const goalCur = goal.currency === "USD" ? "USD" : "UAH";
@@ -1120,7 +1130,7 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   // it is neither a full win nor a lost ladder
   const cashedOut = (b: Bet) => isCashout(b as unknown as BetT);
   const losses = betsData
-    .filter((b) => b.goalId === goal.id && b.result === "Loss" && !cashedOut(b))
+    .filter((b) => ofGoal(goal, b) && b.result === "Loss" && !cashedOut(b))
     .sort((a, b) => order(a) - order(b));
   const strict = goal.ladderMode === "strict";
   const cut = strict
@@ -1132,8 +1142,7 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       : -Infinity;
   const inPlay = (b: Bet) => (strict ? order(b) <= cut : order(b) > cut);
   const goalBets = betsData.filter(
-    (b) =>
-      b.goalId === goal.id && (b.result === "Win" || cashedOut(b)) && inPlay(b),
+    (b) => ofGoal(goal, b) && (b.result === "Win" || cashedOut(b)) && inPlay(b),
   );
   const oddsBets = betsData.filter(
     (b) =>

@@ -1,5 +1,6 @@
 // Цілі v4 — розрахунки для екрана (макети GlDark / GlMobile / GlEmpty).
 import type { Goal, GoalType } from "@/hooks/useGoals";
+import { ofGoal } from "@/hooks/useGoals";
 import type { Bet } from "@/types/betting";
 import { betAmountIn, betProfitIn } from "@/components/mybets/journalModel";
 import {
@@ -125,7 +126,7 @@ export interface Linked {
   avgOdds: number;
 }
 export function linkedOf(goal: Goal, bets: Bet[]): Linked {
-  const all = bets.filter((b) => b.goalId === goal.id);
+  const all = bets.filter((b) => ofGoal(goal, b));
   const gc: BetCur = goal.currency === "USD" ? "USD" : "UAH";
   const st = settledOf(all);
   const wins = st.filter((b) => b.result === "Win").length;
@@ -303,7 +304,7 @@ export const of100 = (p: number) =>
 /* ── Today's limit ── */
 export function todayCount(goal: Goal, bets: Bet[]) {
   const t = dayKey(new Date());
-  return bets.filter((b) => b.goalId === goal.id && betDay(b) === t).length;
+  return bets.filter((b) => ofGoal(goal, b) && betDay(b) === t).length;
 }
 
 /* ── Pace ── */
