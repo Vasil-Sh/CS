@@ -139,3 +139,36 @@ describe("strict ladder lost on a later step", () => {
     expect(g.steps?.[2].actualOdds).toBe(1.47);
   });
 });
+
+describe("soft ladder", () => {
+  it("a loss closes it too, keeping the steps won before", () => {
+    const g = computeLadderProgress({ ...goal, ladderMode: "soft" } as Goal, [
+      bet({
+        id: 1,
+        date: "2026-12-20",
+        createdAt: "2026-12-20T10:00:00Z",
+        originalAmount: 10,
+        amount: 415,
+        result: "Win",
+      }),
+      bet({
+        id: 2,
+        date: "2026-12-20",
+        createdAt: "2026-12-20T15:00:00Z",
+        originalAmount: 15,
+        amount: 622.5,
+        result: "Loss",
+      }),
+      bet({
+        id: 3,
+        date: "2026-12-21",
+        createdAt: "2026-12-21T10:00:00Z",
+        originalAmount: 10,
+        amount: 415,
+        result: "Win",
+      }),
+    ]);
+    expect(g.status).toBe("failed");
+    expect(g.currentStep).toBe(1);
+  });
+});

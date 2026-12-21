@@ -58,7 +58,7 @@ const fresh = (type: GoalType, primary: boolean): Form => ({
   start: "",
   min: "1,30",
   max: "2,00",
-  mode: "soft",
+  mode: "strict",
   speed: 1,
   perDay: 5,
   dated: false,
@@ -587,38 +587,10 @@ export function GoalCreateDialog({
                 </label>
               </div>
               {show("odds") && <span className="mq4t-err">{show("odds")}</span>}
-              <div className="mq4t-fl">
-                <span className="mq4t-lab">
-                  Якщо крок програно <b>*</b>
-                </span>
-                <div className="mq4g-modes" role="radiogroup">
-                  {(
-                    [
-                      [
-                        "soft",
-                        "М’який",
-                        "Продовжити зі стартової суми, пройдені кроки зберігаються",
-                      ],
-                      ["strict", "Жорсткий", "Почати лесенку заново з кроку 1"],
-                    ] as const
-                  ).map(([k, l, d]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      role="radio"
-                      aria-checked={f.mode === k}
-                      className={f.mode === k ? "is-on" : ""}
-                      onClick={() => set({ mode: k })}
-                    >
-                      <span className="mq4g-rad" />
-                      <span>
-                        <b>{l}</b>
-                        <span className="mq4g-cap">{d}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <span className="mq4g-cap">
+                Програш на будь-якому кроці завершує лесенку — вона піде в
+                «Завершені», а «Ще раз» запустить нову.
+              </span>
               {rulesBox}
               <div className="mq4g-box">
                 <span className="mq4g-row">
