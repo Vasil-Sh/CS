@@ -1009,7 +1009,7 @@ export function GoalResultDialog({
           </DialogTitle>
           <DialogDescription className="mq4g-cap">
             За {days} {dayW(days)} — з {dayMonth(g.createdAt)} по{" "}
-            {dayMonth(g.completedAt) || "сьогодні"}.
+            {(dayMonth(g.completedAt) || "сьогодні").replace(/\.$/, "")}.
             {lad && !ok
               ? lad.strict
                 ? " Жорсткий режим — лесенку закрито."
