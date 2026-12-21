@@ -1,5 +1,8 @@
+import { GOALS_RECALC_EVENT } from "@/lib/cashout";
 import {
   betAmountIn,
+  betProfitIn,
+  isCashout,
   journalExpress,
   journalSelection,
 } from "@/components/mybets/journalModel";
@@ -97,6 +100,10 @@ export interface LadderStep {
   overOdds?: boolean;
   /** what the step was on: the picked team / outcome, or «Експрес · N» */
   pick?: string;
+  /** closed early at the bookmaker: `actualAmount` is what came back */
+  cashout?: boolean;
+  /** this step restarted from a smaller bank after a cash-out */
+  afterCashout?: boolean;
 }
 
 export interface OddsScenario {
@@ -523,6 +530,17 @@ export function useGoals() {
     setGoals(updated);
     UserDataService.setUserDataSync(currentUser, "goals", updated);
   };
+
+  // a cash-out (or anything else that settles a record outside the journal) asks for a recount
+  const recalcRef = useRef(updateGoalsProgress);
+  recalcRef.current = updateGoalsProgress;
+  useEffect(() => {
+    const on = () => {
+      void recalcRef.current();
+    };
+    window.addEventListener(GOALS_RECALC_EVENT, on);
+    return () => window.removeEventListener(GOALS_RECALC_EVENT, on);
+  }, []);
 
   const handleManualUpdate = () => {
     setIsUpdating(true);
@@ -1082,7 +1100,7 @@ function stepPick(b: BetT): string | undefined {
   return p && p !== "—" ? p : undefined;
 }
 
-function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
+export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   // stakes in the goal's currency: a $ ladder compares a $ record in dollars, not hryvnias
   const goalCur = goal.currency === "USD" ? "USD" : "UAH";
   const stakeIn = (b: Bet) => betAmountIn(b as unknown as BetT, goalCur);
@@ -1091,8 +1109,11 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   // A lost record of this ladder: «strict» — the ladder is over (failed);
   // «soft» — it starts again from step 1, so only wins after the last loss count.
   const ts = (b: Bet) => new Date(b.date).getTime() || 0;
+  // a cash-out closes the record early: whatever came back is the new bank,
+  // it is neither a full win nor a lost ladder
+  const cashedOut = (b: Bet) => isCashout(b as unknown as BetT);
   const losses = betsData
-    .filter((b) => b.goalId === goal.id && b.result === "Loss")
+    .filter((b) => b.goalId === goal.id && b.result === "Loss" && !cashedOut(b))
     .sort((a, b) => ts(a) - ts(b));
   const strict = goal.ladderMode === "strict";
   const cut = strict
@@ -1104,7 +1125,8 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       : -Infinity;
   const inPlay = (b: Bet) => (strict ? ts(b) <= cut : ts(b) > cut);
   const goalBets = betsData.filter(
-    (b) => b.goalId === goal.id && b.result === "Win" && inPlay(b),
+    (b) =>
+      b.goalId === goal.id && (b.result === "Win" || cashedOut(b)) && inPlay(b),
   );
   const oddsBets = betsData.filter(
     (b) =>
@@ -1122,6 +1144,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   );
 
   let stepIdx = 0;
+  let bank = goal.startAmount || 0;
   const steps: LadderStep[] = (goal.steps || []).map((s, i) => ({
     ...s,
     status: i === 0 ? ("current" as const) : ("locked" as const),
@@ -1158,7 +1181,54 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
     }
     if (!bestBet) break;
     used.add(bestIdx);
-    const actual = Math.round(stakeIn(bestBet) * bestBet.odds * 100) / 100;
+    const co = cashedOut(bestBet);
+    const actual = co
+      ? Math.max(
+          0,
+          Math.round(
+            (stakeIn(bestBet) +
+              (betProfitIn(bestBet as unknown as BetT, goalCur) ?? 0)) *
+              100,
+          ) / 100,
+        )
+      : Math.round(stakeIn(bestBet) * bestBet.odds * 100) / 100;
+    if (co && actual < cs.startAmount - 1e-9) {
+      // cashed out for less than the stake: go back to the step this money buys
+      let back = si;
+      while (back > 0 && steps[back].startAmount > actual + 1e-9) back--;
+      for (let k = back + 1; k < steps.length; k++)
+        steps[k] = {
+          ...steps[k],
+          status: "locked",
+          actualAmount: undefined,
+          actualOdds: undefined,
+          deviation: undefined,
+          completedAt: undefined,
+          overOdds: undefined,
+          pick: undefined,
+          cashout: undefined,
+          afterCashout: undefined,
+        };
+      steps[back] = {
+        ...steps[back],
+        startAmount: actual,
+        minPlannedAmount: Math.round(actual * minOdds * 100) / 100,
+        maxPlannedAmount: Math.round(actual * maxOdds * 100) / 100,
+        status: "current",
+        actualAmount: undefined,
+        actualOdds: undefined,
+        deviation: undefined,
+        completedAt: undefined,
+        overOdds: undefined,
+        pick: undefined,
+        cashout: undefined,
+        afterCashout: true,
+      };
+      stepIdx = back;
+      bank = actual;
+      si = back - 1; // the loop moves on to `back` again, now with the smaller stake
+      continue;
+    }
     const minPlanned =
       cs.minPlannedAmount || Math.round(cs.startAmount * minOdds * 100) / 100;
     steps[si] = {
@@ -1170,8 +1240,10 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       deviation: actual - minPlanned,
       overOdds: bestBet.odds > maxOdds + 1e-9,
       pick: stepPick(bestBet as unknown as BetT),
+      cashout: co || undefined,
     };
     stepIdx = si + 1;
+    bank = actual;
     if (si + 1 < steps.length)
       steps[si + 1] = {
         ...steps[si + 1],
@@ -1182,8 +1254,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       };
   }
 
-  const prevActual = stepIdx > 0 ? steps[stepIdx - 1]?.actualAmount : undefined;
-  const currentBank = prevActual != null ? prevActual : goal.startAmount || 0;
+  const currentBank = bank;
   const remaining = calculateRemainingSteps(
     currentBank,
     goal.targetLadderAmount || 100000,
@@ -1193,7 +1264,12 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   // strict ladder: the first lost record ends it
   const lost = strict && losses.length > 0 && !done;
 
-  if (stepIdx > 0 && stepIdx < steps.length && remaining > 0) {
+  if (
+    (stepIdx > 0 || currentBank !== (goal.startAmount || 0)) &&
+    stepIdx < steps.length &&
+    remaining > 0
+  ) {
+    const keep = steps[stepIdx];
     let running = currentBank;
     const totalNew = stepIdx + remaining;
     steps.splice(stepIdx);
@@ -1206,6 +1282,7 @@ function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
         minPlannedAmount: minP,
         maxPlannedAmount: maxP,
         status: i === stepIdx ? "current" : "locked",
+        afterCashout: i === stepIdx ? keep?.afterCashout : undefined,
       });
       running = Math.round(running * minOdds * 100) / 100;
     }

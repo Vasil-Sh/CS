@@ -154,6 +154,10 @@ export interface LadderBar {
   over?: boolean;
   /** what the step was on */
   pick?: string;
+  /** closed early (cash-out) */
+  cashout?: boolean;
+  /** restarted from a smaller bank after a cash-out */
+  afterCashout?: boolean;
 }
 export interface Milestone {
   label: string;
@@ -218,6 +222,8 @@ export function ladderVm(goal: Goal, allBets: Bet[]): LadderVm {
       state: i < done ? "done" : i === done ? "cur" : "plan",
       odds: s?.actualOdds,
       pick: i < done ? s?.pick : undefined,
+      cashout: i < done ? !!s?.cashout : undefined,
+      afterCashout: i === done ? !!s?.afterCashout : undefined,
       at: s?.completedAt,
       over:
         i < done &&

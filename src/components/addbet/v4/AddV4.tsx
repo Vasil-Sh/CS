@@ -1494,7 +1494,7 @@ export default function AddV4(p: AddV4Props) {
         .map((x) => (
           <span
             key={x.team}
-            className={`mq4ad-note is-${x.level}`}
+            className={`mq4ad-note is-risk is-${x.level}`}
             // the status's own colour from «Ризики» (e.g. «Раки» red), not a generic yellow
             style={
               colorOfStatus(x.status)

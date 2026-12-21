@@ -8,6 +8,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { cashOutBet } from "@/lib/cashout";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { Goal } from "@/hooks/useGoals";
 import type { Bet } from "@/types/betting";
@@ -261,7 +264,7 @@ export function LadderDetails({
                       <span className="mq4g-pick">на {b.pick} · </span>
                     )}
                     {b.odds
-                      ? `коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
+                      ? `${b.cashout ? "кешаут · " : ""}коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
                       : ""}
                     виграш +{M(b.to - b.from)}
                     {b.at ? ` · ${dayMonth(b.at)}` : ""}
@@ -279,6 +282,7 @@ export function LadderDetails({
                 <span>
                   <b>
                     Крок {b.n} · ставка {M(b.from)}
+                    {b.afterCashout ? " · після кешауту" : ""}
                   </b>
                   <span className="mq4g-cap">
                     коеф. {odds(l.min)} – {odds(l.max)} · після виграшу{" "}
@@ -1300,6 +1304,33 @@ export function GoalDetailsPage({
 /** The current step already has a record: show it (waiting for a result) instead of «+ Додати запис». */
 export function PendingRecs({ c }: { c: CardVm }) {
   const cur = c.ladder?.cur ?? "₴";
+  const { user } = useAuth();
+  // cash-out: the record was closed early at the bookmaker for a smaller sum
+  const [coId, setCoId] = useState<string | null>(null);
+  const [coVal, setCoVal] = useState("");
+  const [coBusy, setCoBusy] = useState(false);
+  const saveCashout = async (b: Bet) => {
+    const v = Number(coVal.replace(",", ".").replace(/\s/g, ""));
+    if (!Number.isFinite(v) || v < 0) {
+      toast.error("Вкажіть суму, яку повернув букмекер");
+      return;
+    }
+    setCoBusy(true);
+    try {
+      await cashOutBet(user?.username || "", b, v);
+      toast.success("Кешаут записано", {
+        description: c.ladder
+          ? "Лесенку перераховано від суми, що повернулась."
+          : undefined,
+      });
+      setCoId(null);
+      setCoVal("");
+    } catch {
+      toast.error("Не вдалося зберегти кешаут");
+    } finally {
+      setCoBusy(false);
+    }
+  };
   return (
     <div className="mq4g-pend">
       {c.pending.slice(0, 3).map((b, i) => {
@@ -1312,29 +1343,80 @@ export function PendingRecs({ c }: { c: CardVm }) {
         const out = !!l && k > 1 && k < l.min - 1e-9;
         const over = !!l && k > l.max + 1e-9;
         return (
-          <Link
-            key={String(b.id ?? i)}
-            to={`/app/my-bets?tab=records&goalId=${encodeURIComponent(String(c.goal.id))}`}
-            className="mq4g-pend-r"
-          >
-            <span>
-              <b>{ex ? "Експрес" : b.match || "Запис"}</b>
-              <span className="mq4g-cap">
-                {stake ? `${money(stake, cur)} · ` : ""}
-                {k > 1 ? `коеф. ${odds(k)}` : ""}
-                {stake && k > 1
-                  ? ` · якщо зайде +${money(stake * (k - 1), cur)}`
-                  : ""}
+          <div key={String(b.id ?? i)} className="mq4g-pend-w">
+            <Link
+              to={`/app/my-bets?tab=records&goalId=${encodeURIComponent(String(c.goal.id))}`}
+              className="mq4g-pend-r"
+            >
+              <span>
+                <b>{ex ? "Експрес" : b.match || "Запис"}</b>
+                <span className="mq4g-cap">
+                  {stake ? `${money(stake, cur)} · ` : ""}
+                  {k > 1 ? `коеф. ${odds(k)}` : ""}
+                  {stake && k > 1
+                    ? ` · якщо зайде +${money(stake * (k - 1), cur)}`
+                    : ""}
+                </span>
               </span>
-            </span>
-            {out ? (
-              <em className="is-out">Поза кроком</em>
-            ) : over ? (
-              <em className="is-over">! Очікує</em>
+              {out ? (
+                <em className="is-out">Поза кроком</em>
+              ) : over ? (
+                <em className="is-over">! Очікує</em>
+              ) : (
+                <em>Очікує</em>
+              )}
+            </Link>
+            {coId === String(b.id) ? (
+              <form
+                className="mq4g-co"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void saveCashout(b);
+                }}
+              >
+                <label>
+                  <span>
+                    Скільки повернув букмекер,{" "}
+                    {b.currency === "USD" ? "$" : "₴"}
+                  </span>
+                  <input
+                    inputMode="decimal"
+                    autoFocus
+                    value={coVal}
+                    placeholder={
+                      stake ? String(Math.round(stake * 100) / 100) : "0"
+                    }
+                    onChange={(e) => setCoVal(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="mq4p-btn is-green"
+                  disabled={coBusy}
+                >
+                  Зберегти
+                </button>
+                <button
+                  type="button"
+                  className="mq4p-btn is-outline"
+                  onClick={() => setCoId(null)}
+                >
+                  Скасувати
+                </button>
+              </form>
             ) : (
-              <em>Очікує</em>
+              <button
+                type="button"
+                className="mq4g-co-b"
+                onClick={() => {
+                  setCoId(String(b.id));
+                  setCoVal("");
+                }}
+              >
+                Кешаут
+              </button>
             )}
-          </Link>
+          </div>
         );
       })}
       <span className="mq4g-cap">
@@ -1345,7 +1427,7 @@ export function PendingRecs({ c }: { c: CardVm }) {
             return `Коефіцієнт нижчий за ціль (від ${odds(l.min)}): такий запис не стане кроком лесенки`;
           if (l && ks.some((k) => k > l.max + 1e-9))
             return `Коефіцієнт вищий за ціль (до ${odds(l.max)}): крок зарахується після виграшу, але буде позначений «!»`;
-          return "Крок зарахується, коли позначите результат у Журналі";
+          return "Крок зарахується, коли позначите результат у Журналі. Закрили раніше в букмекера — натисніть «Кешаут»: лесенка перерахується від суми, що повернулась";
         })()}
       </span>
     </div>
@@ -1391,7 +1473,7 @@ function PlanList({
                       <span className="mq4g-pick">на {b.pick} · </span>
                     )}
                     {b.odds
-                      ? `коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
+                      ? `${b.cashout ? "кешаут · " : ""}коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
                       : ""}
                     виграш +{M(b.to - b.from)}
                     {b.at ? ` · ${dayMonth(b.at)}` : ""}
@@ -1410,6 +1492,7 @@ function PlanList({
                   <span>
                     <b>
                       Крок {b.n} · ставка {M(b.from)}
+                      {b.afterCashout ? " · після кешауту" : ""}
                     </b>
                     <span className="mq4g-cap">
                       коеф. {odds(l.min)} – {odds(l.max)} · після виграшу{" "}

@@ -3087,3 +3087,62 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+/* шкала вечора: логотипи команд поруч із назвами */
+.mq4mt-tl-tm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mq4mt-tl-lg {
+  flex: none;
+  display: inline-flex;
+}
+.mq4mt-tl-lg > * + * {
+  margin-left: -5px;
+}
+.mq4mt-tl-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* завершені: переможець зеленим, рахунок біля назв, праворуч «✓ переможець» */
+.mq4mt-tm.is-win .mq4mt-tm-n {
+  color: #0a8a3d;
+}
+.mq4mt-tm.is-lose .mq4mt-tm-n {
+  color: #8a909c;
+  font-weight: 600;
+}
+.mq4mt-tm.is-lose .mq4mt-sc {
+  color: #8a909c;
+}
+.mq4mt-fin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  max-width: 160px;
+  white-space: nowrap;
+}
+.mq4mt-fin b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #0a8a3d;
+}
+.mq4mt-fin i {
+  font-style: normal;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #d9f5e4;
+  color: #0a8a3d;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.mq4m .mq4mt-fin b {
+  display: none;
+}

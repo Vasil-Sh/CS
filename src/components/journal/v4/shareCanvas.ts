@@ -262,12 +262,39 @@ function pair(
   avatar(ctx, under.img, under.name, under.x, cy, r, under.dark);
   avatar(ctx, top.img, top.name, top.x, cy, r, top.dark, ring);
   if (dot) {
+    // a badge on the picked team: ✓ for a win, × for a loss, plain for pending
+    const bx = top.x + r * 0.74;
+    const by = cy - r * 0.74;
+    const br = Math.max(7, r * 0.42);
     ctx.beginPath();
-    ctx.arc(top.x + r * 0.72, cy - r * 0.72, 5.5, 0, Math.PI * 2);
+    ctx.arc(bx, by, br + 2, 0, Math.PI * 2);
     fill(ctx, "#fff");
     ctx.beginPath();
-    ctx.arc(top.x + r * 0.72, cy - r * 0.72, 4, 0, Math.PI * 2);
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
     fill(ctx, ring);
+    const mark =
+      ring === TONE.Win.dot ? "win" : ring === TONE.Loss.dot ? "loss" : "";
+    if (mark) {
+      ctx.save();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = Math.max(1.8, br * 0.3);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      const k = br * 0.45;
+      if (mark === "win") {
+        ctx.moveTo(bx - k, by + 0.05 * br);
+        ctx.lineTo(bx - k * 0.25, by + k * 0.8);
+        ctx.lineTo(bx + k, by - k * 0.7);
+      } else {
+        ctx.moveTo(bx - k * 0.8, by - k * 0.8);
+        ctx.lineTo(bx + k * 0.8, by + k * 0.8);
+        ctx.moveTo(bx + k * 0.8, by - k * 0.8);
+        ctx.lineTo(bx - k * 0.8, by + k * 0.8);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }
 

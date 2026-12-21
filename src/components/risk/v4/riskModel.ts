@@ -1,4 +1,5 @@
 // Ризиковані команди v4 — статуси, умови, теги, тимчасові статуси, статистика з журналу.
+import { journalProfit } from "@/components/mybets/journalModel";
 import type { Bet } from "@/types/betting";
 import type { RiskyTeam as BaseTeam } from "@/data/riskyTeams";
 import { teamNamesMatch } from "@/lib/riskyTeamsMatcher";
@@ -243,6 +244,8 @@ export interface TeamStats {
   settled: number;
   wins: number;
   profit: number;
+  /** the result in each record's own currency: $ records in dollars, ₴ in hryvnias */
+  byCur: { UAH: number; USD: number; hasUSD: boolean; hasUAH: boolean };
   winrate: number | null;
   on: Bet[];
   onProfit: number;
@@ -253,6 +256,19 @@ export interface TeamStats {
   last: ("W" | "L" | "P")[];
   lastAt: string | null;
 }
+/** «+12 $», «+847 ₴» or «+847 ₴ · +12 $» — never $ bets shown as hryvnias */
+export function curSum(st: TeamStats): { text: string; sign: number } {
+  const f = (v: number, u: string) =>
+    `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(
+      Math.round(v * (u === "$" ? 100 : 1)) / (u === "$" ? 100 : 1),
+    ).toLocaleString("uk-UA")} ${u}`;
+  const parts: string[] = [];
+  if (st.byCur.hasUAH || !st.byCur.hasUSD) parts.push(f(st.byCur.UAH, "₴"));
+  if (st.byCur.hasUSD) parts.push(f(st.byCur.USD, "$"));
+  const sign = Math.sign(st.byCur.UAH || st.byCur.USD);
+  return { text: parts.join(" · "), sign };
+}
+
 export function teamStats(t: Team, all: Bet[]): TeamStats {
   const bets = all
     .filter((b) => involves(b, t))
@@ -268,6 +284,16 @@ export function teamStats(t: Team, all: Bet[]): TeamStats {
     settled: st.length,
     wins,
     profit: st.reduce((s, b) => s + profitOf(b), 0),
+    byCur: {
+      UAH: st
+        .filter((b) => b.currency !== "USD")
+        .reduce((s, b) => s + profitOf(b), 0),
+      USD: st
+        .filter((b) => b.currency === "USD")
+        .reduce((s, b) => s + (journalProfit(b) ?? 0), 0),
+      hasUSD: st.some((b) => b.currency === "USD"),
+      hasUAH: st.some((b) => b.currency !== "USD"),
+    },
     winrate: st.length ? Math.round((wins / st.length) * 100) : null,
     on,
     onProfit: on.reduce((s, b) => s + profitOf(b), 0),

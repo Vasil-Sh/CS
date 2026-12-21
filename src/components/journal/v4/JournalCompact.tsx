@@ -25,6 +25,7 @@ import {
   settled,
   teamsOf,
   tsOf,
+  createdOf,
   type Cur,
 } from "./journalV4Model";
 
@@ -139,7 +140,8 @@ export function JournalCompactDialog({
     () =>
       bets
         .filter((b) => settled(b) && (cur === "ALL" || curOf(b) === cur))
-        .sort((a, b) => tsOf(a) - tsOf(b)),
+        // same day: the one added later is newer (dates carry no time)
+        .sort((a, b) => tsOf(a) - tsOf(b) || createdOf(a) - createdOf(b)),
     [bets, cur],
   );
   const months = useMemo(() => {

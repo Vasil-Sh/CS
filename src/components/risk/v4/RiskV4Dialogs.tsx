@@ -37,6 +37,7 @@ import {
   type RiskStatus,
   type Team,
   type When,
+  curSum,
 } from "./riskModel";
 import {
   ExpChip,
@@ -420,8 +421,8 @@ export function TeamFormDialog({
                     <>
                       {" "}
                       ·{" "}
-                      <span className={profitCls(st.profit)}>
-                        {uah(st.profit)}
+                      <span className={profitCls(curSum(st).sign)}>
+                        {curSum(st).text}
                       </span>
                     </>
                   ) : null}
