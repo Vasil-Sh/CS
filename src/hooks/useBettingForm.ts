@@ -982,7 +982,7 @@ export function useBettingForm({
     }
     if (n > MAX_CONFIDENCE) {
       setFormData((prev) => ({ ...prev, confidence: String(MAX_CONFIDENCE) }));
-      toast.warning(`⚠️ Максимум ${MAX_CONFIDENCE}%`);
+      toast.warning(`Максимум ${MAX_CONFIDENCE}%`);
       return;
     }
     if (n < 1) {
@@ -1166,7 +1166,7 @@ export function useBettingForm({
         /* the caller shows its own toast */
       } else if (finalGoalId)
         toast.success(
-          `✅ Запис прив'язано до цілі "${activeGoals.find((g) => g.id === finalGoalId)?.name}"`,
+          `Запис прив'язано до цілі «${activeGoals.find((g) => g.id === finalGoalId)?.name}»`,
         );
       else if (mark)
         toast.success("Запис збережено з позначкою «всупереч правилам»");

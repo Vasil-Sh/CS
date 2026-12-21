@@ -1260,7 +1260,7 @@ export function useMatches() {
         next.delete(matchId);
       } else {
         if (next.size >= 10) {
-          toast.error("⚠️ Максимум 10 матчів");
+          toast.error("Максимум 10 матчів");
           return prev;
         }
         next.add(matchId);
@@ -1277,7 +1277,7 @@ export function useMatches() {
   const handleCreateExpress = useCallback(() => {
     const selected = matches.filter((m) => selectedMatchIds.has(m.id));
     if (selected.length < 2) {
-      toast.error("⚠️ Мінімум 2 матчі");
+      toast.error("Мінімум 2 матчі");
       return;
     }
     navigate("/app/my-bets", {
