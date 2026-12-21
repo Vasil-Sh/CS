@@ -1027,21 +1027,24 @@ export function GoalResultDialog({
                   {(best / (lad.start || 1)).toFixed(1).replace(".", ",")}
                 </span>
               </span>
-              <div className="mq4g-rb2">
-                {lad.bars.slice(0, Math.min(lad.total, 12)).map((b, i, a) => (
-                  <button
-                    key={b.n}
-                    type="button"
-                    className={`is-${b.n === failStep ? "fail" : b.state}${sel === b.n ? " is-sel" : ""}`}
-                    style={{
-                      height: `${20 + (80 * i) / Math.max(a.length - 1, 1)}%`,
-                    }}
-                    aria-label={`Крок ${b.n}`}
-                    onClick={() => setSel(b.n)}
-                  >
-                    <span>{b.n}</span>
-                  </button>
-                ))}
+              <div className="mq4g-rb2 is-played">
+                {/* only the steps that were played: the last one, lost, in red */}
+                {lad.bars
+                  .slice(Math.max(0, failStep - 12), failStep)
+                  .map((b, i, a) => (
+                    <button
+                      key={b.n}
+                      type="button"
+                      className={`is-${b.n === failStep ? "fail" : b.state}${sel === b.n ? " is-sel" : ""}`}
+                      style={{
+                        height: `${30 + (70 * (i + 1)) / a.length}%`,
+                      }}
+                      aria-label={`Крок ${b.n}`}
+                      onClick={() => setSel(b.n)}
+                    >
+                      <span>{b.n}</span>
+                    </button>
+                  ))}
               </div>
               <span className="mq4g-cap is-c">
                 Натисніть на крок, щоб побачити ставку
@@ -1302,7 +1305,14 @@ export function GoalDetailsPage({
 }
 
 /** The current step already has a record: show it (waiting for a result) instead of «+ Додати запис». */
-export function PendingRecs({ c }: { c: CardVm }) {
+export function PendingRecs({
+  c,
+  cashout = true,
+}: {
+  c: CardVm;
+  /** the goal card's own block shows the record only; cash-out lives in the step plan */
+  cashout?: boolean;
+}) {
   const cur = c.ladder?.cur ?? "₴";
   const { user } = useAuth();
   // cash-out: the record was closed early at the bookmaker for a smaller sum
@@ -1404,7 +1414,7 @@ export function PendingRecs({ c }: { c: CardVm }) {
                   Скасувати
                 </button>
               </form>
-            ) : (
+            ) : !cashout ? null : (
               <button
                 type="button"
                 className="mq4g-co-b"
@@ -1427,7 +1437,9 @@ export function PendingRecs({ c }: { c: CardVm }) {
             return `Коефіцієнт нижчий за ціль (від ${odds(l.min)}): такий запис не стане кроком лесенки`;
           if (l && ks.some((k) => k > l.max + 1e-9))
             return `Коефіцієнт вищий за ціль (до ${odds(l.max)}): крок зарахується після виграшу, але буде позначений «!»`;
-          return "Крок зарахується, коли позначите результат у Журналі. Закрили раніше в букмекера — натисніть «Кешаут»: лесенка перерахується від суми, що повернулась";
+          return cashout
+            ? "Крок зарахується, коли позначите результат у Журналі. Закрили раніше в букмекера — натисніть «Кешаут»: лесенка перерахується від суми, що повернулась"
+            : "Крок зарахується, коли позначите результат у Журналі";
         })()}
       </span>
     </div>
