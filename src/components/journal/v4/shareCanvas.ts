@@ -262,7 +262,7 @@ function pair(
   avatar(ctx, under.img, under.name, under.x, cy, r, under.dark);
   avatar(ctx, top.img, top.name, top.x, cy, r, top.dark, ring);
   if (dot) {
-    // a badge on the picked team: ✓ for a win, × for a loss, plain for pending
+    // a badge on the picked team: ✓ for a win, × for a loss, a clock for pending
     const bx = top.x + r * 0.74;
     const by = cy - r * 0.74;
     const br = Math.max(7, r * 0.42);
@@ -292,6 +292,23 @@ function pair(
         ctx.moveTo(bx + k * 0.8, by - k * 0.8);
         ctx.lineTo(bx - k * 0.8, by + k * 0.8);
       }
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // pending: the blue circle stays as the clock face, white inside,
+      // blue hands
+      ctx.beginPath();
+      ctx.arc(bx, by, br * 0.72, 0, Math.PI * 2);
+      fill(ctx, "#fff");
+      ctx.save();
+      ctx.strokeStyle = ring;
+      ctx.lineWidth = Math.max(1.6, br * 0.2);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(bx, by - br * 0.44);
+      ctx.lineTo(bx, by);
+      ctx.lineTo(bx + br * 0.32, by + br * 0.2);
       ctx.stroke();
       ctx.restore();
     }
