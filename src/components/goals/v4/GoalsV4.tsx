@@ -450,7 +450,7 @@ export default function GoalsV4() {
             </button>
           ) : l && c.pending.length ? (
             // the step's bet is already recorded — show it, not another «+»
-            <PendingRecs c={c} />
+            <PendingRecs c={c} cashout={false} />
           ) : (
             <button
               type="button"
