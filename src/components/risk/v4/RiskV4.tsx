@@ -554,6 +554,12 @@ export default function RiskV4() {
           {v.stats.n > 0 && (
             <span className="mq4r-ft-n">
               {v.stats.n} {betWord(v.stats.n)}
+              {/* which side: a bet on the opponent shows here too */}
+              {v.stats.on.length === v.stats.n
+                ? " на них"
+                : v.stats.on.length === 0
+                  ? " проти них"
+                  : ` · ${v.stats.on.length} на них`}
               {phone && v.team.since && v.stats.after.length === 0
                 ? " · до позначки"
                 : ""}

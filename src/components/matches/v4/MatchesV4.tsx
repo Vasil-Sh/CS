@@ -742,6 +742,17 @@ export default function MatchesV4({
                       style={{ left: `${p}%` }}
                     />
                   )}
+                  {/* the card had to move right of its time: an elbow line
+                      runs from the card down and back along the axis to it */}
+                  {lane >= 0 && off && (
+                    <span
+                      className={`mq4mt-tl-lead ${tone(x)}${lane ? " is-hi" : ""}`}
+                      style={{
+                        left: `${p}%`,
+                        width: `${left - p + Math.min(4, cw / 5)}%`,
+                      }}
+                    />
+                  )}
                   {lane >= 0 && (
                     <button
                       type="button"

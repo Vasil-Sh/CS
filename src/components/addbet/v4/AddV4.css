@@ -4836,3 +4836,8 @@ button.mq4ad-bank:hover {
 .mq4ad-note.is-risk[style*="--st"] b {
   color: var(--st);
 }
+
+/* сума Келлі — знак валюти не переноситься окремо */
+.mq4ad-est-k b {
+  white-space: nowrap;
+}

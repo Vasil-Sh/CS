@@ -295,7 +295,7 @@ export default function TelegramV4() {
         <header className="mq4m-top mq4t-mtop">
           <span>
             <h1>Telegram</h1>
-            <p>звідки прогнози і чи варто слухати</p>
+            <p>Звідки прогнози і чи варто слухати</p>
           </span>
           <button
             type="button"
@@ -323,7 +323,6 @@ export default function TelegramV4() {
           <PhoneEmpty onAdd={() => openAdd()} onHow={() => setHow(true)} />
         ) : (
           <>
-            <PhonePayoff sum={sum} onAssign={() => setAssign(true)} />
             {vm.feed ? (
               <FeedLive
                 phone
@@ -442,6 +441,8 @@ export default function TelegramV4() {
                 Мало даних — до 20 записів, попередньо — 20–50, надійно — 50+.
               </span>
             </section>
+            {/* the payoff comparison sits last: feed and groups come first */}
+            <PhonePayoff sum={sum} onAssign={() => setAssign(true)} />
           </>
         )}
         <p className="mq4t-foot">

@@ -109,7 +109,13 @@ export default function MyBets() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [searchText, setSearchText] = useState(searchParams.get("q") || "");
-  const [currencyMode, setCurrencyMode] = useState<"UAH" | "USD">("UAH");
+  const [currencyMode, setCurrencyModeRaw] = useState<"UAH" | "USD">("UAH");
+  // the journal opens in the currency most records are in, until you switch
+  const curPicked = useRef(false);
+  const setCurrencyMode = (c: "UAH" | "USD") => {
+    curPicked.current = true;
+    setCurrencyModeRaw(c);
+  };
   // dualBank now comes from DataProvider (single source of truth)
   const dualBank = dataProvider.bankroll;
 
@@ -581,6 +587,12 @@ export default function MyBets() {
     setActiveTab("add");
     window.scrollTo({ top: 0 });
   };
+
+  useEffect(() => {
+    if (curPicked.current || !recentBets.length) return;
+    const usd = recentBets.filter((b) => b.currency === "USD").length;
+    setCurrencyModeRaw(usd > recentBets.length - usd ? "USD" : "UAH");
+  }, [recentBets]);
 
   // ── UI ──
   const tabs = [

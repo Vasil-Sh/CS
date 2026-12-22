@@ -1656,7 +1656,7 @@ export default function AddV4(p: AddV4Props) {
       </span>
       <span className="mq4ad-stk">
         <input
-          className={`mq4ad-big${overBank ? " is-bad" : ""}`}
+          className={`mq4ad-big${phone ? " is-c" : ""}${overBank ? " is-bad" : ""}`}
           inputMode="decimal"
           value={d.stake}
           placeholder="0"
