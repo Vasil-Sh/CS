@@ -78,13 +78,19 @@ async function bootstrap() {
     if (boot) {
       const overlay = boot.cloneNode(true) as HTMLElement;
       overlay.id = "mq-boot";
-      // копія не повторює вхідну анімацію — лише «дихання» й крапки
-      overlay
-        .querySelectorAll<HTMLElement>(".mq-splash-in, .mq-splash-mark svg")
-        .forEach((el) => {
-          el.style.animation = "none";
-        });
       document.body.appendChild(overlay);
+      // the copy carries on the «Збірка» from where the first paint is, so the
+      // logo does not start assembling again
+      try {
+        const from = (boot as HTMLElement).getAnimations({ subtree: true });
+        const to = overlay.getAnimations({ subtree: true });
+        to.forEach((a, i) => {
+          const t = from[i]?.currentTime;
+          if (t != null) a.currentTime = t;
+        });
+      } catch {
+        /* older browsers: the copy simply plays from the start */
+      }
       const shownFor = performance.now();
       const hide = () => {
         // the app still shows its own splash under it — swap with no fade, or two loaders cross-fade
@@ -96,7 +102,8 @@ async function bootstrap() {
         overlay.style.opacity = "0";
         window.setTimeout(() => overlay.remove(), 400);
       };
-      window.setTimeout(hide, Math.max(0, 1200 - shownFor));
+      // long enough for the logo to finish assembling (~1,3 s)
+      window.setTimeout(hide, Math.max(0, 1500 - shownFor));
     }
     const root = createRoot(rootEl);
     root.render(
