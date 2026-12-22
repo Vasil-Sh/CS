@@ -42,8 +42,9 @@ export default class ErrorBoundary extends Component<
       if (this.props.fallback) return this.props.fallback;
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#f3f3f3] p-8">
-          <div className="text-center max-w-md">
+        <div className="min-h-screen flex items-center justify-center p-6">
+          {/* a white card: on dark screens the dark title was invisible */}
+          <div className="text-center max-w-md bg-white rounded-3xl p-6">
             <div className="p-6 bg-[#FEE2E2] rounded-3xl inline-block mb-6">
               <AlertTriangle
                 className="h-14 w-14 text-red-600"
