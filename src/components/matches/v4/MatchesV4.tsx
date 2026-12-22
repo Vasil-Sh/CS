@@ -680,9 +680,19 @@ export default function MatchesV4({
         <span>
           <span className="mq4a-lab">Ваш вечір у матчах</span>
           <span className="mq4a-mut">
-            {phone
-              ? `${evening.ev.length} ${evening.ev.length === 1 ? "подія" : "подій"} · гортайте шкалу вбік →`
-              : "ваші команди, прогнози груп і записи — на одній шкалі часу"}
+            {(() => {
+              // honest count: all matches on the scale, yours, live now
+              const n = evening.ev.length;
+              const mine = evening.ev.filter(isMine).length;
+              const parts = [
+                `${n} ${n % 10 === 1 && n % 100 !== 11 ? "матч" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "матчі" : "матчів"}`,
+                `${mine} ${mine === 1 ? "ваш" : "ваших"}`,
+                ...(liveNow.length ? [`${liveNow.length} наживо`] : []),
+              ];
+              return phone
+                ? `${parts.join(" · ")} · гортайте вбік →`
+                : `${parts.join(" · ")} · сірі точки — інші матчі`;
+            })()}
           </span>
         </span>
         {
@@ -728,6 +738,24 @@ export default function MatchesV4({
                 ))}
               </button>
             )}
+            {/* every other match of the evening: a small grey dot, tap → match */}
+            {evening.ev
+              .filter(
+                (x) =>
+                  x.matchStatus !== "live" &&
+                  !placed.some((q) => q.x.id === x.id),
+              )
+              .map((x) => (
+                <button
+                  key={`o-${x.id}`}
+                  type="button"
+                  className="mq4mt-tl-odot"
+                  style={{ left: `${pos(tsOf(x))}%` }}
+                  title={`${hhmm(tsOf(x))} · ${x.team1} — ${x.team2}`}
+                  aria-label={`${hhmm(tsOf(x))} · ${x.team1} — ${x.team2}`}
+                  onClick={() => setSel(x.id)}
+                />
+              ))}
             {placed.map(({ x, p, left, lane, off }) => {
               const mk = marksOf(x).filter(Boolean) as Mark[];
               return (

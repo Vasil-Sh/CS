@@ -3171,3 +3171,26 @@
 .mq4mt-tl-lead.is-r {
   border-color: #ff8a7a99;
 }
+
+/* решта матчів вечора — малі сірі точки на осі */
+.mq4mt-tl-odot {
+  position: absolute;
+  bottom: 19px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #6b7180;
+  cursor: pointer;
+  z-index: 1;
+}
+.mq4mt-tl-odot::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.mq4mt-tl-odot:hover {
+  background: #c7ccd6;
+}
