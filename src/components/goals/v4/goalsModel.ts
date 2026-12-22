@@ -556,7 +556,15 @@ const readRiskyTeams = (): RiskyTeamLite[] => {
 };
 
 export function discipline(goals: Goal[], bets: Bet[]): Discipline {
-  const byId = new Map(goals.map((g) => [g.id, g]));
+  // by the local id or the backend one, always as text: a stored id can be a
+  // number, and looking it up by its text form used to crash the screen
+  const byId = new Map<string, Goal>();
+  for (const g of goals) {
+    if (g._backendId) byId.set(String(g._backendId), g);
+  }
+  for (const g of goals) byId.set(String(g.id), g);
+  const goalFor = (b: Bet) =>
+    b.goalId ? byId.get(String(b.goalId)) : undefined;
   const today = new Date();
   const keys: string[] = [];
   for (let i = 13; i >= 0; i--) {
@@ -566,7 +574,7 @@ export function discipline(goals: Goal[], bets: Bet[]): Discipline {
   }
   const inWin = new Set(keys);
   const linked = bets.filter((b) => {
-    const g = b.goalId ? byId.get(b.goalId) : null;
+    const g = goalFor(b);
     return g && !g.paused && inWin.has(betDay(b));
   });
   const statuses = readRiskStatuses();
@@ -590,13 +598,16 @@ export function discipline(goals: Goal[], bets: Bet[]): Discipline {
     if (!prev || prev.day <= day) last[k] = { day, bet: b, goal: g, text };
   };
   // the daily limit: the bets past the limit on a day are the deviations
-  const perDayGoal = new Map<string, Bet[]>();
+  const perDayGoal = new Map<string, { g: Goal; list: Bet[] }>();
   for (const b of linked) {
-    const k = `${b.goalId}|${betDay(b)}`;
-    (perDayGoal.get(k) || perDayGoal.set(k, []).get(k)!).push(b);
+    const g = goalFor(b);
+    if (!g) continue;
+    const k = `${g.id}|${betDay(b)}`;
+    const slot = perDayGoal.get(k);
+    if (slot) slot.list.push(b);
+    else perDayGoal.set(k, { g, list: [b] });
   }
-  for (const [k, list] of perDayGoal) {
-    const g = byId.get(k.split("|")[0])!;
+  for (const { g, list } of perDayGoal.values()) {
     const lim = g.betsPerDay || 0;
     if (lim > 0 && list.length > lim)
       list
@@ -606,7 +617,8 @@ export function discipline(goals: Goal[], bets: Bet[]): Discipline {
         );
   }
   for (const b of linked) {
-    const g = byId.get(b.goalId!)!;
+    const g = goalFor(b);
+    if (!g) continue;
     const o = Number(b.odds) || 0;
     const lo = g.minOdds,
       hi = g.type === "ladder" || g.type === "winrate" ? g.maxOdds : undefined;

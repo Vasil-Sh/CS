@@ -403,22 +403,20 @@ export function useGoals() {
           // backend ids while local goals are keyed by their frontend id.
           const localMap = new Map<string, Goal>();
           for (const lg of localGoals) {
-            localMap.set(lg.id, lg);
+            localMap.set(String(lg.id), lg);
             const bid = (lg as { _backendId?: string })._backendId;
-            if (bid) localMap.set(bid, lg);
+            if (bid) localMap.set(String(bid), lg);
           }
           const mapped = apiGoals.map((g) => {
             const bc = (g.config || {}) as Record<string, unknown>;
             const local =
-              localMap.get(g.id) ||
+              localMap.get(String(g.id)) ||
               localMap.get(String(bc.id ?? "")) ||
               undefined;
             const base: Goal = {
               ...(bc as Record<string, unknown>),
-              id:
-                (local?.id as string | undefined) ||
-                (bc.id as string | undefined) ||
-                g.id,
+              // always text: the saved config can hold a numeric id
+              id: String(local?.id || bc.id || g.id),
               type: g.type as GoalType,
               name: (local?.name as string | undefined) || g.name,
               targetAmount: g.type === "amount" ? Number(g.target) : undefined,
