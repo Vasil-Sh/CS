@@ -3815,3 +3815,10 @@
 .mq4j-insight b {
   color: #d0402c;
 }
+
+.mq4j-insight b.is-g {
+  color: #0a8a3c;
+}
+.mq4j-insight b.is-r {
+  color: #d0402c;
+}

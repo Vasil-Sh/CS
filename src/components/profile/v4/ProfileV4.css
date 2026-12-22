@@ -2944,3 +2944,19 @@ button.mq4p-bar:active {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* телефон: пауза після програшів живе в стратегії — посилання, не перемикач */
+.mq4m-tiltlink {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  background: #16a34a26;
+  color: #3ddc84;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
