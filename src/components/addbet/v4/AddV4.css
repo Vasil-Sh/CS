@@ -4841,3 +4841,31 @@ button.mq4ad-bank:hover {
 .mq4ad-est-k b {
   white-space: nowrap;
 }
+
+/* телефон, крок 2: банк після виграшу, беззбитковість, історія з командою */
+.mq4ad-pextra {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 12px;
+  color: #5b6170;
+}
+.mq4ad-pextra > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mq4ad-pextra b {
+  color: #171a21;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mq4ad-pextra b.is-g {
+  color: #0a8a3c;
+}
+.mq4ad-pextra b.is-r {
+  color: #d0402c;
+}

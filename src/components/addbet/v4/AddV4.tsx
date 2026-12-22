@@ -3261,6 +3261,30 @@ export default function AddV4(p: AddV4Props) {
                   </span>
                 </span>
               </span>
+              {/* what the phone ticket used to hold: bank after a win, the
+                  break-even rate and the history with this team */}
+              {okNums && (
+                <span className="mq4ad-pextra">
+                  {bank > 0 && (
+                    <span>
+                      Банк після виграшу <b>{moneyR(bank + profit, C)}</b>
+                    </span>
+                  )}
+                  {breakeven > 0 && (
+                    <span>
+                      Беззбитковість <b>{Math.round(breakeven)}%</b>
+                    </span>
+                  )}
+                  {hist && (
+                    <span>
+                      Історія з {shortTeam(d.selection)}{" "}
+                      <b className={hist.sum >= 0 ? "is-g" : "is-r"}>
+                        {hist.wins} з {hist.total} · {signed(hist.sum)}
+                      </b>
+                    </span>
+                  )}
+                </span>
+              )}
               {evBox}
               <span className="mq4ad-psep" />
               {checks.length > 0 && (
@@ -3339,64 +3363,7 @@ export default function AddV4(p: AddV4Props) {
               {noteField}
             </>,
           )}
-        {matchReady ? (
-          <details className="mq4ad-ptk">
-            <summary>
-              <span>
-                <span className="mq4ad-lab">Квиток запису · деталі</span>
-                <b>Ординар · 1 подія</b>
-                <span className="mq4ad-cap2">
-                  {stake > 0
-                    ? `${moneyR(stake, C)} × ${odds > 1 ? o2(odds) : "—"}`
-                    : "сума не вказана"}
-                  {okNums ? ` · виплата ${moneyR(payout, C)}` : ""}
-                  <br />
-                  {tone === "ok" ? "Перевірки пройдено" : "Є попередження"}
-                </span>
-              </span>
-              <span className="mq4ad-st is-warn">Очікує</span>
-              <i className="mq4p-round">{Ico.down}</i>
-            </summary>
-            <div className="mq4ad-ptk-b">
-              {ticketPair}
-              <span className="mq4ad-tk-p">
-                Прогноз: <b>{pickTxt || "—"}</b>
-              </span>
-              <span className="mq4ad-tk-t">
-                <span>
-                  <b>{okNums && bank ? moneyR(bank + profit, C) : "—"}</b>
-                  <span>Банк після виграшу</span>
-                </span>
-                <span>
-                  <b>{breakeven ? `${Math.round(breakeven)}%` : "—"}</b>
-                  <span>Беззбитковість</span>
-                </span>
-              </span>
-              {hist && (
-                <span className="mq4ad-tk-sec">
-                  <span className="mq4ad-tk-hh">
-                    <span className="mq4ad-lab">
-                      Історія з {shortTeam(d.selection)}
-                    </span>
-                    <b className={hist.sum >= 0 ? "is-g" : "is-r"}>
-                      {hist.wins} з {hist.total} · {signed(hist.sum)}
-                    </b>
-                  </span>
-                </span>
-              )}
-            </div>
-          </details>
-        ) : (
-          <aside className="mq4ad-tk is-ph">
-            {ticketEmpty}
-            <div className="mq4ad-save">
-              <button type="button" className="mq4ad-savebtn" disabled>
-                Зберегти запис
-              </button>
-              <span className="mq4ad-save-h">Спершу оберіть матч</span>
-            </div>
-          </aside>
-        )}
+        {/* the phone has no ticket block: everything it showed is in step 2 */}
       </>
     );
     const exBody = (
