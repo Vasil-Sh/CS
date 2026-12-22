@@ -3760,3 +3760,58 @@
 .mq4j-s-goal small.is-r {
   color: #ff8a7a;
 }
+
+/* деталі запису, «Якщо зайде»: підписи чорні, сума зелена */
+.mq4j-s-res.is-pend {
+  color: #171a21;
+}
+.mq4j-s-res.is-pend > span > span {
+  opacity: 1;
+}
+.mq4j-s-res.is-pend > span:first-child b {
+  color: #0a8a3c;
+}
+/* ціль — назва, крок і внесок в один рядок */
+.mq4j-s-rows b.mq4j-s-goal {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+/* джерело: Telegram | назва групи, з перегородками */
+.mq4j-s-rows > span.is-src {
+  justify-content: flex-start;
+  align-items: center;
+}
+.mq4j-s-src {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+.mq4j-s-src b {
+  padding-left: 12px;
+  margin-left: 12px;
+  border-left: 1px solid #ffffff24;
+  text-align: left;
+  white-space: nowrap;
+}
+.mq4j-s-src b.is-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  font-weight: 500;
+  color: #d7dce4;
+}
+
+/* «Без запису … ви були б у …» — біла картка без жовтої смужки */
+.mq4j-insight {
+  background: #fff;
+  border-left: 0;
+  padding: 10px 14px;
+  color: #171a21;
+}
+.mq4j-insight b {
+  color: #d0402c;
+}

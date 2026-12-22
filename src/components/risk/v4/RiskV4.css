@@ -2825,3 +2825,52 @@ button.mq4r-chip:hover {
 .mq4r-chipbtn:active {
   transform: scale(0.97);
 }
+
+/* телефон, «Потребує уваги» — біла картка */
+.mq4r-matt {
+  background: #fff;
+  border-color: transparent;
+  color: #171a21;
+}
+.mq4r-matt .mq4t-lab {
+  color: #171a21;
+}
+.mq4r-matt .mq4t-cap {
+  color: #5b6170;
+}
+.mq4r-matt .mq4r-pager {
+  color: #5b6170;
+}
+.mq4r-matt .mq4r-pager button {
+  border-color: #d7dce4;
+  color: #171a21;
+}
+.mq4r-matt .mq4r-matt-card .mq4r-att {
+  background: #fdecea;
+  border-color: #f2b8ae;
+}
+.mq4r-matt .mq4r-att-t b {
+  color: #171a21;
+}
+.mq4r-matt .mq4r-sug {
+  background: #f4f6f9;
+  border-color: transparent;
+}
+.mq4r-matt .mq4r-sug-t {
+  color: #5b6170;
+}
+.mq4r-matt .mq4r-sug-b button {
+  border-color: #d7dce4;
+  color: #171a21;
+}
+.mq4r-matt .mq4r-sug-b button.is-p {
+  border-color: var(--go);
+  color: #fff;
+}
+.mq4r-matt .mq4r-soon {
+  border-color: #d7dce4;
+  color: #5b6170;
+}
+.mq4r-matt .mq4r-soon b {
+  color: #171a21;
+}

@@ -296,6 +296,20 @@ function sourceOf(username: string, b: Bet) {
   return b.id && readSources(username)[String(b.id)] ? "Telegram" : "";
 }
 
+/** The Telegram group the record came from, by name. */
+function sourceGroupOf(username: string, b: Bet): string {
+  const id = b.id ? readSources(username)[String(b.id)] : "";
+  if (!id) return "";
+  const groups =
+    UserDataService.getUserData<
+      { id: string; name: string; _backendId?: string }[]
+    >(username, "tg_groups", []) || [];
+  const g = groups.find(
+    (x) => String(x.id) === String(id) || String(x._backendId) === String(id),
+  );
+  return g?.name || "";
+}
+
 /** Web: the right-hand panel (JournalWide). */
 export function JournalDetail(p: DetailProps) {
   const { b } = p;
@@ -738,7 +752,7 @@ export function JournalDetailSheet(
                   </b>
                 </span>
                 <span>
-                  <span>виплата</span>
+                  <span>Виплата</span>
                   <b>
                     {b.result === "Loss"
                       ? money(0, c)
@@ -787,9 +801,14 @@ export function JournalDetailSheet(
               </span>
             )}
             {src && (
-              <span>
+              <span className="is-src">
                 <span>Джерело</span>
-                <b>{src}</b>
+                <span className="mq4j-s-src">
+                  <b>{src}</b>
+                  {sourceGroupOf(p.username, b) && (
+                    <b className="is-name">{sourceGroupOf(p.username, b)}</b>
+                  )}
+                </span>
               </span>
             )}
             {tags.map((t, i) => (

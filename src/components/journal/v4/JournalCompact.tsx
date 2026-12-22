@@ -117,9 +117,9 @@ export function JournalCompactDialog({
   const [cur, setCur] = useState<CurSel>("ALL");
   const [month, setMonth] = useState("");
   const [copied, setCopied] = useState(false);
-  // every express is unfolded; the «−» folds one
+  // expresses start folded; the «+» unfolds one (the set holds the open ones)
   const [foldedEx, setFoldedEx] = useState<Set<string>>(() => new Set());
-  const exOpen = (k: string) => !foldedEx.has(k);
+  const exOpen = (k: string) => foldedEx.has(k);
   const toggleEx = (k: string) =>
     setFoldedEx((s) => {
       const n = new Set(s);

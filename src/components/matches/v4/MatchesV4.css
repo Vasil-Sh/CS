@@ -3146,3 +3146,28 @@
 .mq4m .mq4mt-fin b {
   display: none;
 }
+
+/* «Далі» чи ★-матч, зсунутий праворуч від свого часу: лінія-коліно до точки */
+.mq4mt-tl-lead {
+  position: absolute;
+  bottom: 22px;
+  height: 22px;
+  border-right: 1px solid #8fb3ff99;
+  border-bottom: 1px solid #8fb3ff99;
+  border-bottom-right-radius: 8px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 1;
+}
+.mq4mt-tl-lead.is-hi {
+  height: 118px;
+}
+.mq4m .mq4mt-tl-lead.is-hi {
+  height: 90px;
+}
+.mq4mt-tl-lead.is-y {
+  border-color: #f3d58a99;
+}
+.mq4mt-tl-lead.is-r {
+  border-color: #ff8a7a99;
+}

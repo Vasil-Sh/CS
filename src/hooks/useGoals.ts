@@ -101,6 +101,8 @@ export interface LadderStep {
   overOdds?: boolean;
   /** what the step was on: the picked team / outcome, or «Експрес · N» */
   pick?: string;
+  /** the game of the record the step was on — for the team logo */
+  pickGame?: string;
   /** closed early at the bookmaker: `actualAmount` is what came back */
   cashout?: boolean;
   /** this step restarted from a smaller bank after a cash-out */
@@ -1263,6 +1265,7 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       deviation: actual - minPlanned,
       overOdds: bestBet.odds > maxOdds + 1e-9,
       pick: stepPick(bestBet as unknown as BetT),
+      pickGame: (bestBet as { game?: string }).game,
       cashout: co || undefined,
     };
     stepIdx = si + 1;
@@ -1318,6 +1321,7 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       ...steps[stepIdx],
       actualOdds: lb.odds || undefined,
       pick: stepPick(lb as unknown as BetT),
+      pickGame: (lb as { game?: string }).game,
     };
   }
 

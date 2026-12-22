@@ -35,6 +35,8 @@ import {
   type CardVm,
 } from "./goalsModel";
 import { Ico, LadderChart, TypeIco } from "./GoalsV4Parts";
+import { Logo } from "@/components/journal/v4/JournalV4Parts";
+import { useLogosFor } from "@/components/journal/v4/teamLogos";
 
 const Check = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
@@ -261,11 +263,19 @@ export function LadderDetails({
                   </b>
                   <span className="mq4g-cap">
                     {b.pick && (
-                      <span className="mq4g-pick">на {b.pick} · </span>
+                      <span className="mq4g-pick">
+                        <PickLogo name={b.pick} game={b.pickGame} />
+                        на {b.pick} ·{" "}
+                      </span>
                     )}
-                    {b.odds
-                      ? `${b.cashout ? "кешаут · " : ""}коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
-                      : ""}
+                    {b.odds && (
+                      <>
+                        {b.cashout ? "кешаут · " : ""}
+                        <span className="mq4g-nw">коеф. {odds(b.odds)}</span>
+                        {b.over ? " · вище цілі" : ""}
+                        {" · "}
+                      </>
+                    )}
                     виграш +{M(b.to - b.from)}
                     {b.at ? ` · ${dayMonth(b.at)}` : ""}
                   </span>
@@ -1305,6 +1315,18 @@ export function GoalDetailsPage({
 }
 
 /** The current step already has a record: show it (waiting for a result) instead of «+ Додати запис». */
+/** The picked team's logo before «на …» in a step; none for an express. */
+function PickLogo({ name, game }: { name: string; game?: string }) {
+  const ex = /^Експрес/.test(name);
+  useLogosFor(ex ? [] : [{ name, game }]);
+  if (ex) return null;
+  return (
+    <span className="mq4g-plogo">
+      <Logo name={name} game={game} />
+    </span>
+  );
+}
+
 export function PendingRecs({
   c,
   cashout = true,
@@ -1482,11 +1504,19 @@ function PlanList({
                   </b>
                   <span className="mq4g-cap">
                     {b.pick && (
-                      <span className="mq4g-pick">на {b.pick} · </span>
+                      <span className="mq4g-pick">
+                        <PickLogo name={b.pick} game={b.pickGame} />
+                        на {b.pick} ·{" "}
+                      </span>
                     )}
-                    {b.odds
-                      ? `${b.cashout ? "кешаут · " : ""}коеф. ${odds(b.odds)}${b.over ? " · вище цілі" : ""} · `
-                      : ""}
+                    {b.odds && (
+                      <>
+                        {b.cashout ? "кешаут · " : ""}
+                        <span className="mq4g-nw">коеф. {odds(b.odds)}</span>
+                        {b.over ? " · вище цілі" : ""}
+                        {" · "}
+                      </>
+                    )}
                     виграш +{M(b.to - b.from)}
                     {b.at ? ` · ${dayMonth(b.at)}` : ""}
                   </span>

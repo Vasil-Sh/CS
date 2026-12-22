@@ -43,8 +43,15 @@ export function FeedLive({
   const navigate = useNavigate();
   const byKey = new Map(views.map((v) => [v.key, v]));
   const hidden = new Set(skipped);
+  // a forecast is for a match that is about to start: once it has a result,
+  // or is older than 12 hours, the match is over and it leaves the feed
+  const fresh = (p: FeedItem) =>
+    !p.result &&
+    !p.ourResult &&
+    Date.now() - (new Date(p.postedAt).getTime() || 0) < 12 * 3600_000;
   const all = feed.filter(
     (p) =>
+      fresh(p) &&
       !hidden.has(feedId(p)) &&
       byKey.has(p.groupKey) &&
       (game === "all" || !p.game || p.game === game),
