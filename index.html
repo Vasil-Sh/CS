@@ -13,7 +13,9 @@
   <!-- Dark first paint + splash until the app mounts (no white flash on open) -->
   <style>
     html { background: #070c18; }
-    .mq-splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #070c18; font-family: Manrope, system-ui, sans-serif; }
+    .mq-splash { position: fixed; inset: 0 0 -160px 0; padding-bottom: 160px; z-index: 9999; display: grid; place-items: center; background: #070c18; font-family: Manrope, system-ui, sans-serif; }
+    /* while the boot splash is up, the app's bottom bar stays hidden (on iOS it peeked out under it, with the default tabs) */
+    html.mq-booting .mq4s-bar { visibility: hidden; }
     .mq-splash-in { display: flex; flex-direction: column; align-items: center; gap: 22px; animation: mqSplashIn .5s cubic-bezier(.2,.8,.2,1) both; }
     .mq-splash-mark { position: relative; width: 126px; height: 126px; border-radius: 36px; background: #3a6cf0; overflow: hidden; box-shadow: 0 0 0 1px #ffffff1f inset, 0 24px 70px #3a6cf066; animation: mqSplashGlow 1.8s ease-in-out infinite; }
     .mq-splash-mark::before { content: ""; position: absolute; inset: -15px; border-radius: 48px; border: 1px solid #3a6cf055; animation: mqSplashRing 1.8s ease-out infinite; }

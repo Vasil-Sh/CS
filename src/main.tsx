@@ -79,6 +79,7 @@ async function bootstrap() {
       const overlay = boot.cloneNode(true) as HTMLElement;
       overlay.id = "mq-boot";
       document.body.appendChild(overlay);
+      document.documentElement.classList.add("mq-booting");
       // the copy carries on the «Збірка» from where the first paint is, so the
       // logo does not start assembling again
       try {
@@ -94,13 +95,17 @@ async function bootstrap() {
       const shownFor = performance.now();
       const hide = () => {
         // the app still shows its own splash under it — swap with no fade, or two loaders cross-fade
-        if (rootEl.querySelector(".mq-splash")) {
+        const done = () => {
           overlay.remove();
+          document.documentElement.classList.remove("mq-booting");
+        };
+        if (rootEl.querySelector(".mq-splash")) {
+          done();
           return;
         }
         overlay.style.transition = "opacity .35s ease";
         overlay.style.opacity = "0";
-        window.setTimeout(() => overlay.remove(), 400);
+        window.setTimeout(done, 400);
       };
       // long enough for the logo to finish assembling (~1,3 s)
       window.setTimeout(hide, Math.max(0, 1500 - shownFor));
