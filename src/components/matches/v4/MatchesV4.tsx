@@ -1,3 +1,5 @@
+import { journalProfit } from "@/components/mybets/journalModel";
+import type { Bet as JBet } from "@/types/betting";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 // «Матчі» v4 — MtDark / MtWide / MtMobile / MtMobileFilter / MtMobileExpress / MtMobileDetail.
@@ -505,10 +507,22 @@ export default function MatchesV4({
                 const r = g.done
                   .flatMap(recOf)
                   .filter((b) => b.result !== "Pending");
-                const s = r.reduce((a, b) => a + (Number(b.profit) || 0), 0);
-                return r.length
-                  ? `ваші записи ${s > 0 ? "+" : ""}${Math.round(s)} ₴`
-                  : "";
+                // each currency on its own: a dollar record is not shown in ₴
+                const sum = (c: "UAH" | "USD") =>
+                  r
+                    .filter((b) => (b.currency === "USD") === (c === "USD"))
+                    .reduce((a, b) => a + (journalProfit(b as JBet) ?? 0), 0);
+                const fmt = (v: number, sign: string) =>
+                  `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("uk-UA", { maximumFractionDigits: sign === "$" ? 2 : 0 })} ${sign}`;
+                const parts = [
+                  r.some((b) => b.currency !== "USD")
+                    ? fmt(sum("UAH"), "₴")
+                    : "",
+                  r.some((b) => b.currency === "USD")
+                    ? fmt(sum("USD"), "$")
+                    : "",
+                ].filter(Boolean);
+                return r.length ? `ваші записи ${parts.join(" · ")}` : "";
               })()}
             </span>
             <span className="mq4mt-done-c">

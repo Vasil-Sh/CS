@@ -264,8 +264,8 @@ export function LadderDetails({
                   <span className="mq4g-cap">
                     {b.pick && (
                       <span className="mq4g-pick">
-                        <PickLogo name={b.pick} game={b.pickGame} />
-                        на {b.pick} ·{" "}
+                        на <PickLogo name={b.pick} game={b.pickGame} />
+                        {b.pick} ·{" "}
                       </span>
                     )}
                     {b.odds && (
@@ -1505,8 +1505,8 @@ function PlanList({
                   <span className="mq4g-cap">
                     {b.pick && (
                       <span className="mq4g-pick">
-                        <PickLogo name={b.pick} game={b.pickGame} />
-                        на {b.pick} ·{" "}
+                        на <PickLogo name={b.pick} game={b.pickGame} />
+                        {b.pick} ·{" "}
                       </span>
                     )}
                     {b.odds && (
