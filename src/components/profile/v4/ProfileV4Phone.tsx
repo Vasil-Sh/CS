@@ -759,19 +759,15 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
             <b>Пауза після {vm.tilt?.blockAfterLosses ?? 3} програшів</b>
             <span className="mq4p-k">
               {vm.tilt
-                ? `${Math.round((vm.tilt.blockDurationMinutes ?? 720) / 60)} год · задано в основній стратегії`
+                ? `${Math.round((vm.tilt.blockDurationMinutes ?? 720) / 60)} год · увімкнено в основній стратегії, там і вимикається`
                 : "12 год без нових записів після 3 програшів поспіль"}
             </span>
           </span>
           {vm.tilt ? (
-            <Link
-              to="/app/strategy"
-              className="mq4p-switch is-on"
-              role="switch"
-              aria-checked
-              aria-label="Пауза після програшів — у стратегії"
-            >
-              <i />
+            // the pause belongs to the main strategy: a link there, not a
+            // switch that looks like it would turn off here
+            <Link to="/app/strategy" className="mq4m-tiltlink">
+              У стратегії →
             </Link>
           ) : (
             <Toggle

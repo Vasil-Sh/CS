@@ -458,7 +458,17 @@ function JournalV4Body(p: JournalV4Props) {
         <span className="mq4j-insight">
           Без запису {ddmm(tsOf(sum.outlier.b))} з найбільшою сумою (
           <b>{money(sum.outlier.profit, cur)}</b>) ви були б у{" "}
-          {money(sum.outlier.without, cur, true)}
+          <b
+            className={
+              sum.outlier.without > 0
+                ? "is-g"
+                : sum.outlier.without < 0
+                  ? "is-r"
+                  : ""
+            }
+          >
+            {money(sum.outlier.without, cur, true)}
+          </b>
         </span>
       )}
     </div>
