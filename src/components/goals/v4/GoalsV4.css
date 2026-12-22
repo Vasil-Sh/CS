@@ -4305,7 +4305,7 @@
 .mq4g-plogo {
   display: inline-flex;
   vertical-align: -4px;
-  margin-right: 5px;
+  margin: 0 5px 0 2px;
 }
 .mq4g-plogo .mq4j-logo {
   display: inline-grid;

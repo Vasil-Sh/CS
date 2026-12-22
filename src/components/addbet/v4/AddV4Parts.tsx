@@ -50,7 +50,8 @@ export function Pair({
   return (
     <span className="mq4ad-pair">
       <Logo src={a.logo} name={a.name} game={game} size={size} />
-      <Logo src={b.logo} name={b.name} game={game} size={size} dark />
+      {/* both logos on a light disc: a dark one hid dark logos */}
+      <Logo src={b.logo} name={b.name} game={game} size={size} />
     </span>
   );
 }
