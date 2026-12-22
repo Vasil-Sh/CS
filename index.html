@@ -14,9 +14,9 @@
   <style>
     html { background: #070c18; }
     .mq-splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #070c18; font-family: Manrope, system-ui, sans-serif; }
-    .mq-splash-in { display: flex; flex-direction: column; align-items: center; gap: 16px; animation: mqSplashIn .5s cubic-bezier(.2,.8,.2,1) both; }
-    .mq-splash-mark { position: relative; width: 84px; height: 84px; border-radius: 24px; background: #3a6cf0; overflow: hidden; box-shadow: 0 0 0 1px #ffffff1f inset, 0 18px 50px #3a6cf066; animation: mqSplashGlow 1.8s ease-in-out infinite; }
-    .mq-splash-mark::before { content: ""; position: absolute; inset: -10px; border-radius: 32px; border: 1px solid #3a6cf055; animation: mqSplashRing 1.8s ease-out infinite; }
+    .mq-splash-in { display: flex; flex-direction: column; align-items: center; gap: 22px; animation: mqSplashIn .5s cubic-bezier(.2,.8,.2,1) both; }
+    .mq-splash-mark { position: relative; width: 126px; height: 126px; border-radius: 36px; background: #3a6cf0; overflow: hidden; box-shadow: 0 0 0 1px #ffffff1f inset, 0 24px 70px #3a6cf066; animation: mqSplashGlow 1.8s ease-in-out infinite; }
+    .mq-splash-mark::before { content: ""; position: absolute; inset: -15px; border-radius: 48px; border: 1px solid #3a6cf055; animation: mqSplashRing 1.8s ease-out infinite; }
     .mq-splash-mark svg { display: block; }
     /* «Збірка»: the parts of the mark come together once — the i stem rises, the Q ring opens, the tail slides in, the mint dot drops with a bounce */
     .mq-splash-mark path { transform-box: fill-box; transform-origin: 50% 50%; }
@@ -28,13 +28,13 @@
     @keyframes mqIqRn { from { opacity: 0; transform: scale(0); } }
     @keyframes mqIqTl { from { opacity: 0; transform: translate(35%, 35%); } }
     @keyframes mqIqDt { 0% { opacity: 0; transform: translateY(-260%); animation-timing-function: cubic-bezier(.5,0,.75,0); } 45% { opacity: 1; transform: translateY(0) scale(1.2, .75); animation-timing-function: cubic-bezier(.2,.8,.4,1); } 70% { transform: translateY(-45%) scale(.95, 1.05); } 100% { transform: none; } }
-    .mq-splash-name { display: flex; align-items: center; gap: 8px; color: #e6e8ee; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
-    .mq-splash-dots { display: flex; gap: 5px; }
-    .mq-splash-dots i { width: 6px; height: 6px; border-radius: 50%; background: #3a6cf0; animation: mqSplashDot 1.3s ease-in-out infinite; }
+    .mq-splash-name { display: flex; align-items: center; gap: 8px; color: #e6e8ee; font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+    .mq-splash-dots { display: flex; gap: 7px; }
+    .mq-splash-dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a6cf0; animation: mqSplashDot 1.3s ease-in-out infinite; }
     .mq-splash-dots i:nth-child(2) { animation-delay: .15s; }
     .mq-splash-dots i:nth-child(3) { animation-delay: .3s; }
     @keyframes mqSplashIn { from { opacity: 0; transform: scale(.94); } }
-    @keyframes mqSplashGlow { 50% { box-shadow: 0 0 0 1px #ffffff1f inset, 0 18px 70px #3a6cf099; } }
+    @keyframes mqSplashGlow { 50% { box-shadow: 0 0 0 1px #ffffff1f inset, 0 24px 100px #3a6cf099; } }
     @keyframes mqSplashRing { from { opacity: 1; transform: scale(.9); } to { opacity: 0; transform: scale(1.25); } }
         @keyframes mqSplashDot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
     .mq-splash.is-still .mq-splash-in, .mq-splash.is-still .mq-splash-mark path { animation: none; }
