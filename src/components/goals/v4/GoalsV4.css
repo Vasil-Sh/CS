@@ -4340,12 +4340,12 @@
   white-space: nowrap;
 }
 
-/* ══ Лесенка в блоці: темний фон з рівнями суми ══ */
+/* ══ Лесенка в блоці: світліший за картку фон з рівнями суми ══ */
 .mq4g-cbox {
   padding: 18px 16px 14px;
   border-radius: 20px;
-  border: 1px solid #ffffff12;
-  background: #0b0f19;
+  border: 1px solid #ffffff1a;
+  background: #2b3344;
 }
 .mq4g-cbox.is-phone {
   padding: 18px 12px 12px;
@@ -4376,4 +4376,24 @@
   left: -2px;
   right: auto;
   margin: 0;
+}
+/* підписи світліші: блок уже не чорний */
+.mq4g-lvl em,
+.mq4g-cbox .mq4g-bar-ms:not(.is-done),
+.mq4g-cbox .mq4g-bar.is-plan .mq4g-bar-n {
+  color: #c3c8d3;
+}
+.mq4g-cbox .mq4g-bar.is-plan .mq4g-bar-top {
+  background: #ffffff57;
+}
+.mq4g-cbox .mq4g-bar.is-cur {
+  background: #1b2130 !important;
+}
+.mq4g-cbox .mq4g-bar.is-sel:not(.is-cur) {
+  box-shadow:
+    0 0 0 2px #2b3344,
+    0 0 0 4px var(--sel, #3a6cf0);
+}
+.mq4g-cbox .mq4g-flag {
+  color: #a9c2ff;
 }
