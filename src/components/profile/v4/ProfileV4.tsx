@@ -92,7 +92,6 @@ const SUPPORT_URL = "https://www.gamblingtherapy.org/";
 function Card(p: {
   id?: string;
   title: string;
-  icon: ReactNode;
   aside?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -104,9 +103,6 @@ function Card(p: {
       aria-label={p.title}
     >
       <header className="mq4p-card-head">
-        <span className="mq4p-ico" aria-hidden="true">
-          {p.icon}
-        </span>
         <h2>{p.title}</h2>
         {p.aside && <span className="mq4p-card-aside">{p.aside}</span>}
       </header>
@@ -724,7 +720,6 @@ export default function ProfileV4(p: ProfileV4Props) {
         <Card
           id="bank"
           title="Банк і рух коштів"
-          icon={<ProfileIcon name="bank" />}
           aside={
             bank.inPlay > 0 && (
               <span className="mq4p-pill is-yellow">
@@ -968,7 +963,6 @@ export default function ProfileV4(p: ProfileV4Props) {
         {/* ── Ліміти й відповідальна гра ── */}
         <Card
           title="Ліміти й відповідальна гра"
-          icon={<ProfileIcon name="shield" />}
           aside={<span className="mq4p-k">діють у «Додати запис»</span>}
         >
           <div className="mq4p-tile">
@@ -1244,7 +1238,6 @@ export default function ProfileV4(p: ProfileV4Props) {
       <Card
         id="settings"
         title="Налаштування"
-        icon={<ProfileIcon name="gear" />}
         aside={
           <span className="mq4p-k">
             <i className="mq4p-dot is-green" />{" "}
@@ -1337,7 +1330,6 @@ export default function ProfileV4(p: ProfileV4Props) {
         <Card
           id="public"
           title="Публічний профіль"
-          icon={<ProfileIcon name="eye" />}
           aside={
             <span className="mq4p-inline">
               <Toggle
@@ -1421,7 +1413,6 @@ export default function ProfileV4(p: ProfileV4Props) {
         {/* ── Дані й акаунт ── */}
         <Card
           title="Дані й акаунт"
-          icon={<ProfileIcon name="db" />}
           aside={
             backupStale && (
               <span className="mq4p-pill is-cream">Час оновити бекап</span>

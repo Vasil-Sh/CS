@@ -69,7 +69,7 @@ export function StatusChip({
 export function LevelChip({ level, dark }: { level: Level; dark?: boolean }) {
   return (
     <span className={`mq4r-lvl is-${level}${dark ? " is-dark" : ""}`}>
-      {LEVEL[level].icon} {LEVEL[level].chip}
+      {LEVEL[level].chip}
     </span>
   );
 }

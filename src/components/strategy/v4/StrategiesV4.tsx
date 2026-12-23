@@ -406,16 +406,13 @@ export default function StrategiesV4() {
           {phone ? (
             <button
               type="button"
-              className="mq4s-mname"
+              className={`mq4s-mname${v.s.name.length > 16 ? " is-long" : ""}`}
               onClick={() => setSheet(v.key)}
             >
-              <h2 id="mq4s-fh">
-                {v.s.name}
-                {"\u00a0"}
-                <span className="mq4s-mchev" aria-hidden="true">
-                  ›
-                </span>
-              </h2>
+              <h2 id="mq4s-fh">{v.s.name}</h2>
+              <span className="mq4s-mchev" aria-hidden="true">
+                ›
+              </span>
             </button>
           ) : (
             <h2 id="mq4s-fh">{v.s.name}</h2>

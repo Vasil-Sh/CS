@@ -5,6 +5,16 @@ import type { Bet } from "@/types/betting";
 import type { CS2Strategy } from "@/types/strategy";
 import { sourceForecast } from "@/components/matches/matchScheduleModel";
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
+import {
+  curOf,
+  eventsN,
+  eventsW,
+  isExpress,
+  forecastOf,
+  money,
+  pickOf,
+  profitOf,
+} from "@/components/journal/v4/journalV4Model";
 import { isFillerLogo } from "@/lib/logoProxy";
 import { LogoImg } from "@/components/ui/logo-img";
 import {
@@ -402,6 +412,12 @@ export function checksFor(
   return out;
 }
 
+/** «Kalmychata — карта 3: переможець карти»: what was picked, in plain words. */
+export function historyPick(b: Bet) {
+  if (isExpress(b)) return `Експрес · ${eventsN(b)} ${eventsW(eventsN(b))}`;
+  return pickOf(b) === "—" ? b.match : forecastOf(b);
+}
+
 export function MatchDetail({
   m,
   marks,
@@ -650,7 +666,7 @@ export function MatchDetail({
                 <span className="mq4a-mut">
                   {dayShort(new Date(b.date).getTime())}
                 </span>
-                <span>{b.betType || b.match}</span>
+                <span>{historyPick(b)}</span>
                 <b
                   className={
                     b.result === "Win"
@@ -662,7 +678,9 @@ export function MatchDetail({
                 >
                   {b.result === "Pending"
                     ? "очікує"
-                    : `${(b.profit ?? 0) > 0 ? "+" : ""}${Math.round(Number(b.profit) || 0)} ${b.currency === "USD" ? "$" : "₴"}`}
+                    : profitOf(b) == null
+                      ? "—"
+                      : money(profitOf(b)!, curOf(b), true)}
                 </b>
               </span>
             ))}

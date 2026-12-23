@@ -2960,3 +2960,15 @@ button.mq4p-bar:active {
   text-decoration: none;
   white-space: nowrap;
 }
+
+/* кругла синя кнопка-стрілка в рядку-посиланні */
+.mq4m-go {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #3a6cf0;
+  color: #fff;
+}

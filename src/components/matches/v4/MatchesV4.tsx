@@ -1450,7 +1450,6 @@ export default function MatchesV4({
                   aria-label="Вибрати кілька матчів в експрес"
                   onClick={() => setMulti(!multi)}
                 >
-                  <i aria-hidden="true">{multi ? "✓" : ""}</i>
                   {multi ? `Експрес · ${exList.length}` : "Вибрати в експрес"}
                 </button>
               </span>

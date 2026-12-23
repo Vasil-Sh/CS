@@ -14,7 +14,6 @@ import {
   type ProfilePrefs,
   type StakeMode,
 } from "./profileV4Model";
-import { ProfileIcon } from "./profileIcons";
 import SubscriptionCard from "./SubscriptionCard";
 import { LangSheet, TzSheet, TIMEZONES } from "./ProfileV4Sheets";
 import { ShellIcon } from "@/components/shell/AppShellV4";
@@ -76,21 +75,6 @@ function NavScreen(p: {
       </div>
       <section className="mq4m-card" aria-label="Навігація">
         <header className="mq4m-head">
-          <span className="mq4m-ico" aria-hidden="true">
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="15" width="18" height="6" rx="2" />
-              <path d="M7 18h.01M12 18h.01M17 18h.01M4 4h16M4 9h10" />
-            </svg>
-          </span>
           <h2>Навігація</h2>
           <b className={`mq4n-count ${full ? "is-green" : "is-yellow"}`}>
             {sel.length} з {BAR_N}
@@ -214,7 +198,6 @@ export interface PhoneVM {
 function Card(p: {
   id?: string;
   title: string;
-  icon: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -226,9 +209,6 @@ function Card(p: {
       aria-label={p.title}
     >
       <header className="mq4m-head">
-        <span className="mq4m-ico" aria-hidden="true">
-          {p.icon}
-        </span>
         <h2>{p.title}</h2>
         {p.aside && <span className="mq4m-aside">{p.aside}</span>}
       </header>
@@ -449,7 +429,6 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       <Card
         id="bank"
         title="Банк і рух коштів"
-        icon={<ProfileIcon name="bank" />}
         aside={
           bank.inPlay > 0 && (
             <span className="mq4p-pill is-yellow">
@@ -647,11 +626,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       </Card>
 
       {/* ── Ліміти ── */}
-      <Card
-        id="limits"
-        title="Ліміти й відповідальна гра"
-        icon={<ProfileIcon name="shield" />}
-      >
+      <Card id="limits" title="Ліміти й відповідальна гра">
         <div className="mq4m-tile">
           <span className="mq4m-row">
             <span>Дисципліна · 30 днів</span>
@@ -839,12 +814,25 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
           rel="noreferrer"
         >
           <span>Потрібна підтримка? Лінія «Грай відповідально»</span>
-          <span className="mq4p-link">↗</span>
+          <span className="mq4m-go" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </span>
         </a>
       </Card>
 
       {/* ── Налаштування ── */}
-      <Card title="Налаштування" icon={<ProfileIcon name="gear" />}>
+      <Card title="Налаштування">
         <button
           type="button"
           className="mq4m-kv mq4m-tap"
@@ -906,7 +894,6 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       <Card
         id="public"
         title="Публічний профіль"
-        icon={<ProfileIcon name="eye" />}
         aside={
           <Toggle
             label="Публічний профіль"
@@ -951,7 +938,6 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       {/* ── Дані й акаунт ── */}
       <Card
         title="Дані й акаунт"
-        icon={<ProfileIcon name="db" />}
         aside={
           <span className="mq4p-pill is-cream">
             {vm.backupDays == null

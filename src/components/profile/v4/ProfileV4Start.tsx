@@ -1,5 +1,4 @@
 // Профіль v4 — новий користувач: перші кроки (макети PdEmpty і PdMobileEmpty)
-import { ProfileIcon } from "./profileIcons";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -400,9 +399,6 @@ export default function ProfileV4Start(p: Props) {
       aria-label="Публічний профіль"
     >
       <header className="mq4p-card-head">
-        <span className="mq4p-ico" aria-hidden="true">
-          <ProfileIcon name="eye" />
-        </span>
         <h2>Публічний профіль</h2>
         <span className="mq4p-card-aside">
           {p.isPhone ? (
@@ -542,9 +538,6 @@ export default function ProfileV4Start(p: Props) {
         {pub}
         <section className="mq4p-card" aria-label="Дані">
           <header className="mq4p-card-head">
-            <span className="mq4p-ico" aria-hidden="true">
-              <ProfileIcon name="db" />
-            </span>
             <h2>Дані</h2>
           </header>
           {restore}
@@ -590,9 +583,6 @@ export default function ProfileV4Start(p: Props) {
       <div className="mq4p-grid mq4p-grid-2b">
         <section className="mq4p-card" aria-label="Банк і рух коштів">
           <header className="mq4p-card-head">
-            <span className="mq4p-ico" aria-hidden="true">
-              <ProfileIcon name="bank" />
-            </span>
             <h2>Банк і рух коштів</h2>
             <span className="mq4p-card-aside">
               {p.bankSet == null && (
@@ -622,9 +612,6 @@ export default function ProfileV4Start(p: Props) {
         </section>
         <section className="mq4p-card" aria-label="Дисципліна і ліміти">
           <header className="mq4p-card-head">
-            <span className="mq4p-ico" aria-hidden="true">
-              <ProfileIcon name="shield" />
-            </span>
             <h2>Дисципліна і ліміти</h2>
             <span className="mq4p-card-aside">
               {p.bankSet == null && (
@@ -659,9 +646,6 @@ export default function ProfileV4Start(p: Props) {
       <div className="mq4p-grid mq4p-grid-2b">
         <section className="mq4p-card" aria-label="Налаштування">
           <header className="mq4p-card-head">
-            <span className="mq4p-ico" aria-hidden="true">
-              <ProfileIcon name="gear" />
-            </span>
             <h2>Налаштування</h2>
             <span className="mq4p-card-aside">
               <span className="mq4p-k">
@@ -757,9 +741,6 @@ export default function ProfileV4Start(p: Props) {
         </section>
         <section className="mq4p-card" aria-label="Дані й акаунт">
           <header className="mq4p-card-head">
-            <span className="mq4p-ico" aria-hidden="true">
-              <ProfileIcon name="db" />
-            </span>
             <h2>Дані й акаунт</h2>
           </header>
           <div className="mq4p-tile">

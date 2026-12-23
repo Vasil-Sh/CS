@@ -557,6 +557,25 @@ function drawRow(ctx: CanvasRenderingContext2D, p: Prepared, amounts: boolean) {
   ctx.beginPath();
   ctx.arc(40, 38, 11, 0, Math.PI * 2);
   fill(ctx, st.dot);
+  if (b.result !== "Pending") {
+    // ✓ for a win, ✕ for a loss — same marks as in the compact list
+    ctx.beginPath();
+    if (b.result === "Win") {
+      ctx.moveTo(35, 38.4);
+      ctx.lineTo(38.6, 42);
+      ctx.lineTo(45, 34.6);
+    } else {
+      ctx.moveTo(36, 34);
+      ctx.lineTo(44, 42);
+      ctx.moveTo(44, 34);
+      ctx.lineTo(36, 42);
+    }
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+  }
   let x = 62;
   x +=
     text(ctx, `КФ: ×${odds2(Number(b.odds))}`, x, 44, {
