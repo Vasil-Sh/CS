@@ -4911,3 +4911,8 @@ button.mq4ad-bank:hover {
 .mq4m .mq4ad-gchip:not(.is-tour) {
   flex: none;
 }
+/* на телефоні крок має сірий фон — примітка біла, як плашки гри й турніру */
+.mq4m .mq4ad-note.is-risk,
+.mq4m .mq4ad-note.is-risk[style*="--st"] {
+  background: #fff;
+}
