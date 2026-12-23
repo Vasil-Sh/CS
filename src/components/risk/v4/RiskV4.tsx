@@ -645,7 +645,13 @@ export default function RiskV4() {
         з вашими командами до завтра
         {!phone && vm.soon.n > 0 ? ` · ${vm.soon.quiet} без попереджень` : ""}
       </span>
-      <b>{phone ? <Ico n="arrow" s={14} /> : "Усі →"}</b>
+      {phone ? (
+        <span className="mq4r-go" aria-hidden="true">
+          <Ico n="arrow" s={14} />
+        </span>
+      ) : (
+        <b>Усі →</b>
+      )}
     </button>
   );
 

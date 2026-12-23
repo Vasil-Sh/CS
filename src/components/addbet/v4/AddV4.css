@@ -4869,3 +4869,26 @@ button.mq4ad-bank:hover {
 .mq4ad-pextra b.is-r {
   color: #d0402c;
 }
+
+/* телефон: валюта ставки — перемикач ₴/$ біля підпису */
+.mq4m .mq4ad-oddstake .mq4ad-fl {
+  align-items: center;
+  min-height: 36px;
+}
+.mq4m .mq4ad-oddstake .mq4ad-fld {
+  gap: 6px;
+}
+.mq4m .mq4ad-fl .mq4ad-cur {
+  margin-left: auto;
+}
+.mq4m .mq4ad-fl .mq4ad-cur button {
+  position: relative;
+  width: 34px;
+  height: 28px;
+}
+/* зона дотику більша за саму кнопку */
+.mq4m .mq4ad-fl .mq4ad-cur button::after {
+  content: "";
+  position: absolute;
+  inset: -10px -2px -8px;
+}

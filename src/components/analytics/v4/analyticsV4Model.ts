@@ -152,6 +152,16 @@ export function pool(bets: Bet[], f: Pick<Filters, "cur" | "game">) {
 export const within = (list: Bet[], r: Range) =>
   list.filter((b) => tsOf(b) >= r.from && tsOf(b) < r.to);
 
+/** The currency with more settled records under these filters (₴ on a tie). */
+export function mainCur(bets: Bet[], f: Omit<Filters, "cur">): Cur {
+  const n = (cur: Cur) => {
+    const list = pool(bets, { ...f, cur });
+    const first = list.length ? Math.min(...list.map(tsOf)) : undefined;
+    return within(list, rangeOf({ ...f, cur }, Date.now(), first)).length;
+  };
+  return n("USD") > n("UAH") ? "USD" : "UAH";
+}
+
 export interface Totals {
   n: number;
   wins: number;

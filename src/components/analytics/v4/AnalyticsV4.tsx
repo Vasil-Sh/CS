@@ -34,6 +34,7 @@ import {
   dm,
   headline,
   lastMonths,
+  mainCur,
   periodLabel,
   periodShort,
   pool as poolOf,
@@ -101,7 +102,7 @@ const Caret = () => (
 export default function AnalyticsV4(p: AnalyticsV4Props) {
   const phone = useIsPhone();
   const nav = useNavigate();
-  const [f, setF] = useState<Filters>(() => {
+  const [base, setF] = useState<Filters>(() => {
     const saved = UserDataService.getUserData<Partial<Filters>>(
       p.username,
       FKEY,
@@ -117,11 +118,16 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
   useEffect(() => {
     if (p.username)
       UserDataService.setUserData?.(p.username, FKEY, {
-        period: f.period,
-        game: f.game,
-        cur: f.cur,
+        period: base.period,
+        game: base.game,
       });
-  }, [f, p.username]);
+  }, [base, p.username]);
+  // opens in the currency that has more records; a tap on ₴/$ wins until you leave
+  const [picked, setPicked] = useState<Cur | null>(null);
+  const f = useMemo<Filters>(
+    () => ({ ...base, cur: picked ?? mainCur(p.bets, base) }),
+    [base, picked, p.bets],
+  );
   const [tab, setTab] = useState<Tab>(() => {
     const t = new URLSearchParams(window.location.search).get("view");
     return t === "odds" || t === "periods" ? t : "profit";
@@ -172,8 +178,9 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
   const head = headline(list);
   const t = totals(list);
 
-  const setFilters = (n: Partial<Filters>, quiet?: boolean) => {
+  const setFilters = (n: Partial<Omit<Filters, "cur">>, quiet?: boolean) => {
     const next = { ...f, ...n };
+    next.cur = picked ?? mainCur(p.bets, next);
     setF(next);
     if (quiet) return;
     const r = rangeOf(next, Date.now(), first);
@@ -212,7 +219,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
           key={c}
           type="button"
           aria-pressed={f.cur === c}
-          onClick={() => setFilters({ cur: c }, true)}
+          onClick={() => setPicked(c)}
         >
           {c === "UAH" ? "₴" : "$"}
         </button>
@@ -353,15 +360,45 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
   const filteredState = filteredEmpty && (
     <div className="mq4a-state is-w">
       <span className="mq4a-fchips">
-        {f.game !== "all" && <span>{GAME_LABEL[f.game]} ✕</span>}
-        <span>{periodShort(f)} ✕</span>
+        {f.game !== "all" && (
+          <button
+            type="button"
+            aria-label={`Прибрати фільтр «${GAME_LABEL[f.game]}»`}
+            onClick={() => setFilters({ game: "all" })}
+          >
+            {GAME_LABEL[f.game]} ✕
+          </button>
+        )}
+        {f.period !== "all" && (
+          <button
+            type="button"
+            aria-label={`Прибрати фільтр «${periodShort(f)}»`}
+            onClick={() => setFilters({ period: "all" })}
+          >
+            {periodShort(f)} ✕
+          </button>
+        )}
       </span>
-      <span className="mq4a-state-i is-o" aria-hidden="true" />
+      <span className="mq4a-state-i is-o" aria-hidden="true">
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 20h16M7 16v-3M12 16V9M17 16V5" />
+        </svg>
+      </span>
       <b>Немає розрахованих записів</b>
       <span className="mq4a-mut">
         За {periodLabel(f).toLowerCase()}
         {f.game !== "all" ? ` у ${GAME_LABEL[f.game]}` : ""} немає жодного
-        розрахованого запису. Розширте період або оберіть усі ігри.
+        розрахованого запису в {f.cur === "USD" ? "доларах" : "гривнях"}.
+        Розширте період або змініть валюту.
       </span>
       <span className="mq4a-state-b">
         {f.game !== "all" && (

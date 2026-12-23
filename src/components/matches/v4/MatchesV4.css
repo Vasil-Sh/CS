@@ -23,9 +23,9 @@
   height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid #ffffff26;
-  background: transparent;
-  color: #fff;
+  border: 1px solid #fff;
+  background: #fff;
+  color: #171a21;
   font:
     700 12px Manrope,
     sans-serif;
@@ -2782,7 +2782,7 @@
   align-items: center;
   gap: 7px;
   height: 32px;
-  padding: 0 12px 0 8px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid #e3e6eb;
   background: #fff;
@@ -2792,25 +2792,10 @@
     sans-serif;
   cursor: pointer;
 }
-.mq4mt-multi > i {
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
-  border: 1.5px solid #c3c8d2;
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  font-size: 11px;
-}
 .mq4mt-multi.is-on {
   background: #f3d58a;
   border-color: #f3d58a;
   color: #2a1d00;
-}
-.mq4mt-multi.is-on > i {
-  border-color: #2a1d00;
-  background: #2a1d00;
-  color: #f3d58a;
 }
 .mq4mt-ex.is-multi {
   width: 40px;

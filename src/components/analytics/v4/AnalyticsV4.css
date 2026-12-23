@@ -1591,8 +1591,8 @@
   font-weight: 800;
 }
 .mq4a-state-i.is-o {
-  background: transparent;
-  border: 1px dashed #c9cdd5;
+  background: #e8eefe;
+  color: #2f5bd8;
 }
 .mq4a-state-b {
   display: flex;
@@ -1613,9 +1613,12 @@
   gap: 6px;
   align-self: flex-start;
 }
-.mq4a-fchips span {
+.mq4a-fchips button {
   padding: 4px 10px;
+  border: 0;
   border-radius: 999px;
+  font-family: inherit;
+  cursor: pointer;
   background: #171a21;
   color: #fff;
   font-size: 11px;

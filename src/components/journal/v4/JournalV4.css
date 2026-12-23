@@ -3822,3 +3822,14 @@
 .mq4j-insight b.is-r {
   color: #d0402c;
 }
+
+/* компактний список: лінії між записами */
+.mq4j-c-r + .mq4j-c-r {
+  border-top: 1px solid #ffffff14;
+}
+.mq4j-c-list {
+  gap: 0;
+}
+.mq4j-c-line {
+  min-height: 40px;
+}

@@ -1652,7 +1652,8 @@ export default function AddV4(p: AddV4Props) {
   const stakeInput = (
     <label className="mq4ad-fld">
       <span className="mq4ad-fl">
-        <span>Сума ставки{phone ? `, ${C === "USD" ? "$" : "₴"}` : ""}</span>
+        <span>Сума ставки</span>
+        {phone && curSeg}
       </span>
       <span className="mq4ad-stk">
         <input
