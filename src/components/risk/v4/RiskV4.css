@@ -2008,6 +2008,14 @@ button.mq4r-chip:hover {
   width: 48px;
   height: 48px;
 }
+/* ті самі іконки, що в «Деталях запису» */
+.mq4r-team-f .mq4p-round svg {
+  stroke-width: 1.8;
+}
+.mq4r-team-f .mq4p-round.is-del {
+  border-color: #ff8a7a66;
+  color: #ff8a7a;
+}
 .mq4r-mlist {
   display: flex;
   flex-direction: column;

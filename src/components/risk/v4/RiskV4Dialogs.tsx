@@ -743,15 +743,15 @@ export function TeamSheet({
                 aria-label="Редагувати"
                 onClick={onEdit}
               >
-                <Ico n="pen" s={15} />
+                <Ico n="pen" s={18} />
               </button>
               <button
                 type="button"
-                className="mq4p-round"
+                className="mq4p-round is-del"
                 aria-label="Прибрати з реєстру"
                 onClick={onDelete}
               >
-                <Ico n="trash" s={15} />
+                <Ico n="trash" s={18} />
               </button>
               <button
                 type="button"

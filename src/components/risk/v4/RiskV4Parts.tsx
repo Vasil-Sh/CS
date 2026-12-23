@@ -94,8 +94,12 @@ const icons: Record<string, React.ReactNode> = {
   chev: <path d="m9 6 6 6-6 6" />,
   down: <path d="m6 9 6 6 6-6" />,
   up: <path d="m6 15 6-6 6 6" />,
-  pen: <path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4" />,
-  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  pen: (
+    <path d="M4 20h4L19.2 8.8a2 2 0 0 0 0-2.8L18 4.8a2 2 0 0 0-2.8 0L4 16v4ZM13.5 6.5l4 4" />
+  ),
+  trash: (
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+  ),
   gear: (
     <>
       <circle cx="12" cy="12" r="3" />
