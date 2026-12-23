@@ -156,10 +156,10 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
     `${b.state === "plan" ? "≈" : ""}${uah(b.to)}${b.mark && b.mark !== "★" ? ` · ${b.mark}` : ""}`;
   const info = sel != null ? l.bars[sel - 1] : null;
   const curI = l.bars.findIndex((b) => b.state === "cur");
-  /** Bars right next to «ви тут» hide their ×N marks so they don't collide. */
+  /** Bars right next to the current step's label hide their ×N marks so they don't collide. */
   const nearMe = (i: number) =>
-    curI >= 0 && Math.abs(i - curI) <= (phone || dense ? 2 : 1);
-  /** «ви тут» near the finish would cover the flag; the sum is under the chart. */
+    curI >= 0 && Math.abs(i - curI) <= (phone ? 3 : dense ? 2 : 1);
+  /** the step label near the finish would cover the flag; the sum is under the chart. */
   const nearEnd = curI >= 0 && (N - 1 - curI) / N < 0.25;
   return (
     <>
@@ -241,12 +241,12 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
                 )}
                 {b.state === "cur" && (
                   <>
-                    <span className="mq4g-me" />
                     <span
-                      className={`mq4g-here${i > N - 2 ? " is-r" : i === 0 && N > 6 ? " is-l" : ""}`}
+                      className={`mq4g-here${(i + 0.4) / N < 0.18 ? " is-l" : (i + 0.4) / N > 0.82 ? " is-r" : ""}`}
                     >
-                      ви тут
+                      Крок {b.n} · {uah(b.from)}
                     </span>
+                    <span className="mq4g-here-a" />
                   </>
                 )}
               </button>

@@ -262,23 +262,6 @@
 .mq4g-bar-ms.is-done {
   color: #3ddc84;
 }
-.mq4g-me {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 6px);
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 4px #ffffff33;
-  animation: mq4gMe 1.4s ease-in-out 0.9s infinite;
-}
-@keyframes mq4gMe {
-  50% {
-    transform: translateY(-6px);
-  }
-}
 .mq4g-here {
   position: absolute;
   left: -40px;
@@ -4045,12 +4028,6 @@
 .mq4g-bar.is-cur .mq4g-bar-n {
   color: #fff;
 }
-.mq4g-here {
-  bottom: calc(100% + 32px);
-}
-.mq4g-me {
-  bottom: calc(100% + 7px);
-}
 .mq4g-page .mq4g-chart.is-phone {
   height: 190px;
   margin-top: 30px;
@@ -4396,4 +4373,48 @@
 }
 .mq4g-cbox .mq4g-flag {
   color: #a9c2ff;
+}
+/* поточний крок — синя мітка «Крок 8 · 601 $» зі стрілкою на стовпчик */
+.mq4g-here {
+  left: -80px;
+  right: -80px;
+  bottom: calc(100% + 9px);
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: #3a6cf0;
+  color: #fff;
+  animation: mq4gHere 1.8s ease-in-out 0.9s infinite;
+}
+.mq4g-here.is-l {
+  left: -6px;
+  right: auto;
+}
+.mq4g-here.is-r {
+  left: auto;
+  right: -6px;
+}
+.mq4g-here-a {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #3a6cf0;
+  border-bottom: 0;
+  animation: mq4gHere 1.8s ease-in-out 0.9s infinite;
+}
+.mq4g-cbox .mq4g-bar.is-cur {
+  box-shadow: inset 0 0 0 2px #6f97ff;
+}
+@keyframes mq4gHere {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4g-here,
+  .mq4g-here-a {
+    animation: none;
+  }
 }
