@@ -220,7 +220,7 @@ export function MatchesResults({
         </button>
         <span>
           <h1>Результати</h1>
-          <span className="mq4a-mut">рахунки завершених матчів</span>
+          <span className="mq4a-mut">Рахунки завершених матчів</span>
         </span>
       </header>
       <div className="mq4mt-res-seg" role="group" aria-label="Період">

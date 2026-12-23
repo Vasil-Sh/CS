@@ -12,6 +12,7 @@ import {
   money,
   odds2,
   pickOf,
+  mapWinner,
   profitOf,
   teamsOf,
   tsOf,
@@ -325,11 +326,13 @@ interface Prepared {
   img2: HTMLImageElement | null;
 }
 
-function forecast(b: Bet, long = false) {
+export function forecast(b: Bet, long = false) {
   if (isExpress(b))
     return `${eventsN(b)} ${eventsW(eventsN(b))} · коеф. ${odds2(Number(b.odds))}`;
   const m = marketOf(b) || "";
   const p = pickOf(b);
+  const map = mapWinner(b);
+  if (map) return `${p} — перемога на карті ${map}`;
   if (!m || /переможець|winner/i.test(m))
     return `${p} — перемога${long ? " в матчі" : ""}`;
   return `${p} — ${m.charAt(0).toLowerCase()}${m.slice(1)}`;

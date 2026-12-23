@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { activeCur, isPro } from "./account";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import { FeedbackDialog, openFeedback } from "./FeedbackDialog";
 import { useTheme } from "@/hooks/useTheme";
@@ -372,8 +373,10 @@ export default function AppShellV4({
     (bankroll.usd?.initialBank || 0) > 0 ||
     (bankroll.usd?.currentBank || 0) !== 0 ||
     bets.some((b) => b.currency === "USD");
-  const [bankCur, setBankCur] = useState<"UAH" | "USD">("UAH");
-  const shownCur = hasUsd ? bankCur : "UAH";
+  // opens on the bank with more records lately; a tap on ₴/$ wins until reload
+  const [bankCur, setBankCur] = useState<"UAH" | "USD" | null>(null);
+  const active = useMemo(() => activeCur(bets), [bets]);
+  const shownCur = hasUsd ? (bankCur ?? active) : "UAH";
   const todayProfit = useMemo(
     () =>
       bets
@@ -672,7 +675,13 @@ export default function AppShellV4({
             <span>
               <DialogTitle>@{username}</DialogTitle>
               <DialogDescription className="mq4s-dim">
-                MatchIQ · облік ставок
+                {isPro(username) ? (
+                  <>
+                    <i className="mq4s-pro">PRO</i>облік ставок
+                  </>
+                ) : (
+                  "MatchIQ · облік ставок"
+                )}
               </DialogDescription>
             </span>
             <DialogClose className="mq4s-round is-light" aria-label={t.close}>

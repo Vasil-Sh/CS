@@ -16,7 +16,7 @@ import {
   summary,
   teamsOf,
   tsOf,
-  createdOf,
+  byOld,
   whenOf,
   winsW,
   amountOf,
@@ -298,10 +298,7 @@ function JournalV4Body(p: JournalV4Props) {
 
   const sum = useMemo(() => summary(p.bets, cur), [p.bets, cur]);
   const pending = useMemo(
-    () =>
-      p.bets
-        .filter((b) => b.result === "Pending")
-        .sort((a, b) => tsOf(a) - tsOf(b)),
+    () => p.bets.filter((b) => b.result === "Pending").sort(byOld),
     [p.bets],
   );
   // the newest settled record — shown in the empty «Очікують результату» block
@@ -309,7 +306,7 @@ function JournalV4Body(p: JournalV4Props) {
     () =>
       p.bets
         .filter((b) => b.result === "Win" || b.result === "Loss")
-        .sort((a, b) => tsOf(b) - tsOf(a) || createdOf(b) - createdOf(a))[0],
+        .sort((a, b) => byOld(b, a))[0],
     [p.bets],
   );
   const lastP = lastDone ? profitOf(lastDone) : null;
@@ -327,7 +324,7 @@ function JournalV4Body(p: JournalV4Props) {
     );
     return byTab
       .filter((b) => matchQuery(b, ql) && passFilters(b, f))
-      .sort((a, b) => tsOf(b) - tsOf(a));
+      .sort((a, b) => byOld(b, a));
   }, [p.bets, tab, ql, f]);
   const nF = activeFilters(f);
   useEffect(() => setPage(1), [tab, ql, size, f]);

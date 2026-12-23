@@ -3160,6 +3160,10 @@
   .mq4t-dlg-foot .mq4p-btn {
     height: 48px;
   }
+  /* єдина кнопка — праворуч, на місці головної дії */
+  .mq4t-dlg-foot > .mq4p-btn:only-child {
+    grid-column: 2;
+  }
   .mq4t-dlg.mq4p-dialog {
     padding: 0 0 0 !important;
     overflow: hidden !important;

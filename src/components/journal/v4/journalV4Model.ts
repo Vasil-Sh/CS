@@ -44,6 +44,12 @@ export function createdOf(b: Bet): number {
   const c = new Date(b.createdAt || "").getTime();
   return Number.isFinite(c) ? c : tsOf(b);
 }
+/**
+ * Oldest first. Most records keep only a day, so records of one day go by when
+ * they were added — otherwise «Форма» and the streak mix them up.
+ */
+export const byOld = (a: Bet, b: Bet) =>
+  tsOf(a) - tsOf(b) || createdOf(a) - createdOf(b);
 export const ddmm = (t: number) => {
   const d = new Date(t);
   return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -121,7 +127,7 @@ export interface Summary {
 
 export function summary(all: Bet[], cur: Cur): Summary {
   const bets = all.filter((b) => curOf(b) === cur);
-  const done = bets.filter(settled).sort((a, b) => tsOf(a) - tsOf(b));
+  const done = bets.filter(settled).sort(byOld);
   const profit = done.reduce((s, b) => s + (profitOf(b) ?? 0), 0);
   const turnover = done.reduce((s, b) => s + amountOf(b), 0);
   const wins = done.filter((b) => b.result === "Win");
@@ -317,10 +323,20 @@ export function splitNotes(notes?: string) {
 }
 
 /** «П1 · Vitality», «Фора +1.5» — short market for phone rows. */
+/** «Карта 1: Переможець карти» → "1"; null for any other market. */
+export function mapWinner(b: Bet): string | null {
+  if (isExpress(b)) return null;
+  const m = marketOf(b) || "";
+  const n = /(?:карта|map)\s*(\d)/i.exec(m)?.[1];
+  return n && /переможець|winner/i.test(m) ? n : null;
+}
+
 export function marketShort(b: Bet): string {
   if (isExpress(b)) return "Експрес";
   const m = marketOf(b) || "";
   const pick = pickOf(b);
+  const map = mapWinner(b);
+  if (map && pick && pick !== "—") return `Карта ${map} · ${pick}`;
   if (/переможець матчу|match winner/i.test(m) || /^winner$/i.test(m)) {
     const [t1, t2] = teamsOf(b);
     const side = pick === t1 ? "П1" : pick === t2 ? "П2" : "";
