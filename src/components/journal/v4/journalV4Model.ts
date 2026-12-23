@@ -323,10 +323,12 @@ export function splitNotes(notes?: string) {
   return { tags, own };
 }
 
+/** Closed by a cash-out (a record back in «Очікує» is not). */
+export const cashedOut = (b: Bet) => b.result !== "Pending" && isCashout(b);
+
 /** What the bookmaker paid (or may pay) back; a cash-out returns its own sum. */
 export function payoutOf(b: Bet): number {
-  if (isCashout(b) && b.result !== "Pending")
-    return Math.max(0, amountOf(b) + (profitOf(b) ?? 0));
+  if (cashedOut(b)) return Math.max(0, amountOf(b) + (profitOf(b) ?? 0));
   return b.result === "Loss" ? 0 : Number(b.odds) * amountOf(b);
 }
 

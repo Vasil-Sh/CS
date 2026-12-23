@@ -11,6 +11,7 @@ import {
   marketOf,
   money,
   odds2,
+  cashedOut,
   payoutOf,
   pickOf,
   mapWinner,
@@ -55,6 +56,18 @@ const TONE = {
     dot: "#3a6cf0",
   },
 } as const;
+
+/** A cash-out: its own blue label, the sum stays green or red. */
+const CASH = {
+  word: "Кешаут",
+  pill: "#e4ebff",
+  pillFg: "#2f5ed8",
+  dot: "#3a6cf0",
+};
+const toneOf = (b: Bet) => {
+  const t = TONE[b.result] || TONE.Pending;
+  return cashedOut(b) ? { ...t, ...CASH } : t;
+};
 
 function rr(
   ctx: CanvasRenderingContext2D,
@@ -244,6 +257,24 @@ function avatar(
     });
 }
 
+/** «Back» arrow of a cash-out, around (x, y); `k` px per unit of a 12-grid. */
+function backArrow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  k: number,
+) {
+  const at = (px: number, py: number) =>
+    [x + (px - 6) * k, y + (py - 6.4) * k] as const;
+  ctx.moveTo(...at(5, 3));
+  ctx.lineTo(...at(2.8, 5.2));
+  ctx.lineTo(...at(5, 7.4));
+  ctx.moveTo(...at(2.8, 5.2));
+  ctx.lineTo(...at(6.8, 5.2));
+  ctx.arc(...at(6.8, 7.5), 2.3 * k, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(...at(5.2, 9.8));
+}
+
 /** Both logos; the team the record is on is drawn on top with the
  *  result-coloured ring and dot. */
 function pair(
@@ -274,8 +305,13 @@ function pair(
     ctx.beginPath();
     ctx.arc(bx, by, br, 0, Math.PI * 2);
     fill(ctx, ring);
-    const mark =
-      ring === TONE.Win.dot ? "win" : ring === TONE.Loss.dot ? "loss" : "";
+    const mark = cashedOut(p.b)
+      ? "cash"
+      : ring === TONE.Win.dot
+        ? "win"
+        : ring === TONE.Loss.dot
+          ? "loss"
+          : "";
     if (mark) {
       ctx.save();
       ctx.strokeStyle = "#fff";
@@ -284,7 +320,9 @@ function pair(
       ctx.lineJoin = "round";
       ctx.beginPath();
       const k = br * 0.45;
-      if (mark === "win") {
+      if (mark === "cash") {
+        backArrow(ctx, bx, by, br * 0.13);
+      } else if (mark === "win") {
         ctx.moveTo(bx - k, by + 0.05 * br);
         ctx.lineTo(bx - k * 0.25, by + k * 0.8);
         ctx.lineTo(bx + k, by - k * 0.7);
@@ -319,7 +357,7 @@ function pair(
 
 interface Prepared {
   b: Bet;
-  st: (typeof TONE)[keyof typeof TONE];
+  st: ReturnType<typeof toneOf>;
   t1: string;
   t2: string;
   ex: boolean;
@@ -354,7 +392,7 @@ function meta(b: Bet) {
 function resultOf(b: Bet, amounts: boolean) {
   const c = curOf(b);
   const pr = profitOf(b);
-  const st = TONE[b.result] || TONE.Pending;
+  const st = toneOf(b);
   if (!amounts) return { label: "Результат", value: st.word };
   if (b.result === "Pending")
     return {
@@ -562,7 +600,9 @@ function drawRow(ctx: CanvasRenderingContext2D, p: Prepared, amounts: boolean) {
   if (b.result !== "Pending") {
     // ✓ for a win, ✕ for a loss — same marks as in the compact list
     ctx.beginPath();
-    if (b.result === "Win") {
+    if (cashedOut(b)) {
+      backArrow(ctx, 40, 38, 1.45);
+    } else if (b.result === "Win") {
       ctx.moveTo(35, 38.4);
       ctx.lineTo(38.6, 42);
       ctx.lineTo(45, 34.6);
@@ -684,7 +724,7 @@ export async function drawShare(
       ]);
   const p: Prepared = {
     b,
-    st: TONE[b.result] || TONE.Pending,
+    st: toneOf(b),
     t1,
     t2,
     ex,

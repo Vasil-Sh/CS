@@ -3957,3 +3957,54 @@
   color: #171a21;
   border: 1px solid #d7dce4;
 }
+
+/* кешаут: синя обводка й значок «назад» — не виграш і не програш */
+.mq4j-st.is-cash,
+.mq4j-st.is-solid.is-cash {
+  background: #dfe8ff;
+  color: #2451c4;
+}
+.mq4j-logos.is-cash .mq4j-logo.is-pick::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  box-sizing: content-box;
+  z-index: 2;
+  background: #3a6cf0
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M5 2.6 2.8 4.8 5 7M2.8 4.8h4a2.3 2.3 0 0 1 0 4.6H5.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 9px no-repeat;
+}
+.mq4j-c-line > i.is-c {
+  background: #3a6cf0;
+}
+/* «Очікують»: на що ставка — щоб записи на один матч не були однаковими */
+.mq4j-ppick {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f5ed8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* вводите кешаут — у шторці лише матч і поле: з клавіатурою нічого не зсувається */
+@media (max-width: 640px) {
+  .mq4j-dlg.is-co .mq4j-s-tiles,
+  .mq4j-dlg.is-co .mq4j-s-res,
+  .mq4j-dlg.is-co .mq4j-s-rows,
+  .mq4j-dlg.is-co .mq4j-s-evr,
+  .mq4j-dlg.is-co .mq4j-s-if,
+  .mq4j-dlg.is-co .mq4j-s-foot {
+    display: none !important;
+  }
+  .mq4j-dlg.is-co .mq4t-dlg-body {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .mq4j-dlg.is-co[data-kb-open] .mq4t-dlg-body {
+    padding-bottom: 14px;
+  }
+}

@@ -21,6 +21,7 @@ import { parseExpressEvents } from "@/lib/parser/expressParser";
 import { readSources } from "@/components/telegram/v4/tgModel";
 import {
   amountOf,
+  cashedOut,
   createdOf,
   curOf,
   ddmm,
@@ -136,8 +137,14 @@ export function Logos({ b, big }: { b: Bet; big?: boolean }) {
   const [a, c] = teamsOf(b);
   const side = pickSide(b);
   // the picked team: green ring + ✓ for a win, red + × for a loss, blue while pending
-  const res =
-    b.result === "Win" ? " is-win" : b.result === "Loss" ? " is-loss" : "";
+  // blue with a «back» arrow after a cash-out
+  const res = cashedOut(b)
+    ? " is-cash"
+    : b.result === "Win"
+      ? " is-win"
+      : b.result === "Loss"
+        ? " is-loss"
+        : "";
   return (
     <span
       className={`mq4j-logos${big ? " is-big" : ""}${res}`}
@@ -190,13 +197,15 @@ export function EvLogos({
   );
 }
 
-export function Status({ r, solid }: { r: Bet["result"]; solid?: boolean }) {
+export function Status({ b, solid }: { b: Bet; solid?: boolean }) {
   const map = {
     Win: ["Виграш", "is-win"],
     Loss: ["Програш", "is-loss"],
     Pending: ["Очікує", "is-pend"],
   } as const;
-  const [l, c] = map[r] || map.Pending;
+  const [l, c] = cashedOut(b)
+    ? (["Кешаут", "is-cash"] as const)
+    : map[b.result] || map.Pending;
   return <span className={`mq4j-st ${c}${solid ? " is-solid" : ""}`}>{l}</span>;
 }
 
@@ -352,7 +361,7 @@ export function JournalDetail(p: DetailProps) {
             {b.tournament && !ex && <i>{b.tournament}</i>}
           </span>
         </span>
-        <Status r={b.result} solid />
+        <Status b={b} solid />
       </div>
       {!ex && (
         <span className="mq4j-d-pick">
@@ -652,7 +661,8 @@ function useCashout(
     setVal("");
     setErr("");
   }, [b?.id]);
-  if (!b || b.result !== "Pending") return { button: null, form: null };
+  if (!b || b.result !== "Pending")
+    return { open: false, button: null, form: null };
   const c = curOf(b);
   const stake = amountOf(b);
   const max = payoutOf(b);
@@ -667,6 +677,7 @@ function useCashout(
     if (ok) onDone?.();
   };
   return {
+    open,
     button: open ? null : (
       <button type="button" className="mq4j-co-b" onClick={() => setOpen(true)}>
         Кешаут
@@ -749,13 +760,16 @@ export function JournalDetailSheet(
   const [t1, t2] = teamsOf(b);
   return (
     <Dialog open={p.open} onOpenChange={(o) => !o && p.onClose()}>
-      <SwipeSheet className="mq4p-dialog mq4t-dlg mq4j-dlg" onClose={p.onClose}>
+      <SwipeSheet
+        className={`mq4p-dialog mq4t-dlg mq4j-dlg${co.open ? " is-co" : ""}`}
+        onClose={p.onClose}
+      >
         <div className="mq4t-dlg-body">
           <div className="mq4t-dlg-head is-plain">
             <span>
               <span className="mq4j-s-ttl">
                 <DialogTitle>Деталі запису</DialogTitle>
-                <Status r={b.result} solid />
+                <Status b={b} solid />
               </span>
               <span className="mq4j-mut">
                 {ex
