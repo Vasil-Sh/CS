@@ -3833,3 +3833,34 @@
 .mq4j-c-line {
   min-height: 40px;
 }
+
+/* запис чекає на результат: крапка блимає */
+.mq4j-pnote > i {
+  animation: mq4jBlink 1.4s ease-in-out infinite;
+}
+@keyframes mq4jBlink {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 #e0a83266;
+  }
+  50% {
+    opacity: 0.35;
+    box-shadow: 0 0 0 5px #e0a83200;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq4j-pnote > i {
+    animation: none;
+  }
+}
+
+/* «Ринок» у деталях: довга назва переходить на другий рядок, а не зникає */
+.mq4j-s-tiles > span:first-child > b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

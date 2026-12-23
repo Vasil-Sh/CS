@@ -1467,7 +1467,11 @@ export default function AddV4(p: AddV4Props) {
         <span className="mq4ad-gchip">
           {d.game === "Dota2" ? "Dota 2" : "CS2"}
         </span>
-        {d.tournament && <span className="mq4ad-gchip">{d.tournament}</span>}
+        {d.tournament && (
+          <span className="mq4ad-gchip is-tour" title={d.tournament}>
+            <span>{d.tournament}</span>
+          </span>
+        )}
         {!phone && <span className="mq4ad-gchip">{d.format}</span>}
         {d.matchUrl && (
           <a

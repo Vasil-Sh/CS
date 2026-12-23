@@ -909,7 +909,9 @@ export default function RiskV4() {
                   <b style={{ color: "#3ddc84" }}>{uah(sumGood)}</b>
                 </span>
               </span>
-              <Ico n="chev" s={16} />
+              <i className="mq4r-go" aria-hidden="true">
+                <Ico n="arrow" s={14} />
+              </i>
             </button>
             <section className="mq4t-card mq4r-mfilter">
               <div className="mq4t-mtabs" role="group" aria-label="Гра">

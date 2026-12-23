@@ -977,3 +977,21 @@ html[data-kb] .mq4s::after {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* плашка PRO на початку другого рядка в меню */
+.mq4s-pro {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #f6dd8f, #e2a23b);
+  color: #2a1d00;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}

@@ -4892,3 +4892,22 @@ button.mq4ad-bank:hover {
   position: absolute;
   inset: -10px -2px -8px;
 }
+
+/* назва турніру — завжди один рядок, довга з «…» */
+.mq4ad-gchip {
+  white-space: nowrap;
+}
+.mq4ad-gchip.is-tour {
+  min-width: 0;
+  max-width: 100%;
+}
+.mq4ad-gchip.is-tour > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq4m .mq4ad-gchips {
+  flex-wrap: nowrap;
+}
+.mq4m .mq4ad-gchip:not(.is-tour) {
+  flex: none;
+}
