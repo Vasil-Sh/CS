@@ -1148,21 +1148,12 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       ? order(losses[losses.length - 1])
       : -Infinity;
   const inPlay = (b: Bet) => (strict ? order(b) <= cut : order(b) > cut);
+  // only records the user linked to this goal make steps: a win without a goal
+  // never counts, however close its stake and odds are
   const goalBets = betsData.filter(
     (b) => ofGoal(goal, b) && (b.result === "Win" || cashedOut(b)) && inPlay(b),
   );
-  const oddsBets = betsData.filter(
-    (b) =>
-      !b.goalId &&
-      b.result === "Win" &&
-      b.odds >= minOdds &&
-      b.odds <= maxOdds &&
-      inPlay(b),
-  );
-  const allBets = [...goalBets, ...oddsBets].filter(
-    (b, i, a) => a.findIndex((x) => x === b) === i,
-  );
-  const sorted = allBets.sort(
+  const sorted = goalBets.sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
   );
 
@@ -1190,9 +1181,8 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
       const bet = sorted[bi];
       const diff = Math.abs(stakeIn(bet) - cs.startAmount);
       const diffPct = cs.startAmount ? diff / cs.startAmount : 999;
-      const tol = bet.goalId ? 0.8 : 0.5;
       if (
-        diffPct <= tol &&
+        diffPct <= 0.8 &&
         // higher odds than the goal allows still make the step (flagged «!»), lower ones do not
         bet.odds >= minOdds &&
         diffPct < bestDiff
@@ -1289,7 +1279,10 @@ export function computeLadderProgress(goal: Goal, betsData: Bet[]): Goal {
   const lost = strict && losses.length > 0 && !done;
 
   if (
-    (stepIdx > 0 || currentBank !== (goal.startAmount || 0)) &&
+    (stepIdx > 0 ||
+      currentBank !== (goal.startAmount || 0) ||
+      // steps saved with progress that no longer counts: plan them anew
+      (goal.currentStep || 0) > 0) &&
     stepIdx < steps.length &&
     remaining > 0
   ) {
