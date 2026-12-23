@@ -733,3 +733,31 @@ export function sortCards(list: CardVm[], k: SortKey) {
   });
   return arr;
 }
+
+/**
+ * Round sums for the guide lines behind the ladder chart: up to two, in the
+ * upper part where they stay clear of «ви тут» on the first steps.
+ * `at` is the place between the first bar (0) and the last one (1).
+ */
+export function ladderLevels(
+  bars: Pick<LadderBar, "to">[],
+): { value: number; at: number }[] {
+  const N = bars.length;
+  if (N < 4) return [];
+  const out: { value: number; at: number }[] = [];
+  const top = bars[N - 1].to;
+  for (let p = Math.floor(Math.log10(top)); p >= 0; p--)
+    for (const k of [5, 2, 1]) {
+      const value = k * 10 ** p;
+      const i = bars.findIndex((b) => b.to >= value);
+      if (i < 1 || value >= top) continue;
+      const a = bars[i - 1].to;
+      const b = bars[i].to;
+      const at = (i - 1 + (b > a ? (value - a) / (b - a) : 1)) / (N - 1);
+      const last = out[out.length - 1];
+      if (at < 0.6 || at > 0.88 || (last && last.at - at < 0.13)) continue;
+      out.push({ value, at });
+      if (out.length === 2) return out;
+    }
+  return out;
+}

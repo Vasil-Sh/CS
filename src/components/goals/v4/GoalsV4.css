@@ -4339,3 +4339,41 @@
 .mq4g-nw {
   white-space: nowrap;
 }
+
+/* ══ Лесенка в блоці: темний фон з рівнями суми ══ */
+.mq4g-cbox {
+  padding: 18px 16px 14px;
+  border-radius: 20px;
+  border: 1px solid #ffffff12;
+  background: #0b0f19;
+}
+.mq4g-cbox.is-phone {
+  padding: 18px 12px 12px;
+}
+.mq4g-dlg .mq4g-cbox .mq4g-chart,
+.mq4g-page .mq4g-cbox .mq4g-chart,
+.mq4g-page .mq4g-cbox .mq4g-chart.is-phone {
+  margin-top: 0;
+}
+.mq4g-lvl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #ffffff1a;
+  pointer-events: none;
+}
+.mq4g-lvl em {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  font:
+    600 10px Manrope,
+    sans-serif;
+  color: #8f95a3;
+  white-space: nowrap;
+}
+.mq4g-here.is-l {
+  left: -2px;
+  right: auto;
+  margin: 0;
+}
