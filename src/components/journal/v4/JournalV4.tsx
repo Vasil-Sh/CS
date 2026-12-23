@@ -643,6 +643,10 @@ function JournalV4Body(p: JournalV4Props) {
                     <Logos b={b} />
                     <span>
                       <b>{matchTitle(b)}</b>
+                      {/* two records on one match differ only by the pick */}
+                      {phone && !isExpress(b) && (
+                        <span className="mq4j-ppick">{marketShort(b)}</span>
+                      )}
                       <span className="mq4j-mut">
                         {phone
                           ? `${whenOf(b)} · ${money(amountOf(b), curOf(b))} × ${odds2(Number(b.odds))}`
@@ -806,7 +810,7 @@ function JournalV4Body(p: JournalV4Props) {
             )}
             {cols.has("status") && (
               <span>
-                <Status r={b.result} />
+                <Status b={b} />
               </span>
             )}
             {cols.has("date") && (

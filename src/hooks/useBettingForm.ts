@@ -1000,11 +1000,15 @@ export function useBettingForm({
   };
 
   // ── Submission ──
+  const submittingRef = useRef(false);
   const processBetSubmission = async (mark?: {
     /** Saved to the journal, but not to the strategy's statistics. */
     outside?: boolean;
     tag: string;
   }) => {
+    // a second tap before the button is disabled must not save the record twice
+    if (submittingRef.current) return false;
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const stakeAmount = parseFloat(formData.stake);
@@ -1184,6 +1188,7 @@ export function useBettingForm({
       toast.error("Помилка при додаванні запису");
       return false;
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
       setPendingSubmit(false);
     }

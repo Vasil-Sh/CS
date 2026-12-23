@@ -1,6 +1,6 @@
 import type { Bet } from "@/types/betting";
 import { parseReturned, withoutCashout } from "@/lib/cashout";
-import { payoutOf } from "@/components/journal/v4/journalV4Model";
+import { cashedOut, payoutOf } from "@/components/journal/v4/journalV4Model";
 
 const bet = (o: Partial<Bet>) =>
   ({
@@ -35,5 +35,15 @@ describe("cash-out from the record details", () => {
   it("drops only the cash-out line when the record is open again", () => {
     expect(withoutCashout("моя нотатка\nКешаут: 420 ₴")).toBe("моя нотатка");
     expect(withoutCashout("Кешаут: 420 ₴")).toBe("");
+  });
+});
+
+describe("the look of a cashed-out record", () => {
+  it("is a cash-out only while the record is closed", () => {
+    const notes = "Кешаут: 200 ₴";
+    expect(cashedOut(bet({ result: "Loss", profit: -300, notes }))).toBe(true);
+    expect(cashedOut(bet({ result: "Win", profit: 300, notes }))).toBe(true);
+    expect(cashedOut(bet({ result: "Pending", notes }))).toBe(false);
+    expect(cashedOut(bet({ result: "Loss", profit: -500 }))).toBe(false);
   });
 });

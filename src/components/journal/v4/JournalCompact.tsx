@@ -11,6 +11,7 @@ import type { Bet } from "@/types/betting";
 import { parseExpressEvents } from "@/lib/parser/expressParser";
 import { Logos, TeamLogo } from "./JournalV4Parts";
 import {
+  cashedOut,
   curOf,
   eventsN,
   eventsW,
@@ -228,7 +229,7 @@ export function JournalCompactDialog({
       const who = isExpress(b)
         ? `${eventsN(b)} ${eventsW(eventsN(b))}`
         : `${me}${vs ? ` vs ${vs}` : ""}`;
-      return `${b.result === "Win" ? "✅" : "❌"} КФ: ×${odds2(Number(b.odds))} ${kind(b)} ${who} ${money(profitOf(b) ?? 0, curOf(b), true)}`;
+      return `${cashedOut(b) ? "↩️" : b.result === "Win" ? "✅" : "❌"} КФ: ×${odds2(Number(b.odds))} ${kind(b)} ${who} ${money(profitOf(b) ?? 0, curOf(b), true)}`;
     });
     return [head, "", ...lines].join("\n");
   };
@@ -413,11 +414,25 @@ export function JournalCompactDialog({
                     >
                       <span className="mq4j-c-line">
                         <i
-                          className={b.result === "Win" ? "is-w" : "is-l"}
-                          aria-label={b.result === "Win" ? "Виграш" : "Програш"}
+                          className={
+                            cashedOut(b)
+                              ? "is-c"
+                              : b.result === "Win"
+                                ? "is-w"
+                                : "is-l"
+                          }
+                          aria-label={
+                            cashedOut(b)
+                              ? "Кешаут"
+                              : b.result === "Win"
+                                ? "Виграш"
+                                : "Програш"
+                          }
                         >
                           <svg viewBox="0 0 12 12" aria-hidden="true">
-                            {b.result === "Win" ? (
+                            {cashedOut(b) ? (
+                              <path d="M5 3 2.8 5.2 5 7.4M2.8 5.2h4a2.3 2.3 0 0 1 0 4.6H5.2" />
+                            ) : b.result === "Win" ? (
                               <path d="M2.5 6.3 5 8.6l4.5-5" />
                             ) : (
                               <path d="M3.2 3.2l5.6 5.6M8.8 3.2 3.2 8.8" />
