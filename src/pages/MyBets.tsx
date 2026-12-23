@@ -30,6 +30,7 @@ import AddV4 from "@/components/addbet/v4/AddV4";
 import "@/components/mybets/RecordEntry.css";
 import "@/components/mybets/RecordScreen.css";
 import "@/components/mybets/JournalScreen.css";
+import { cashOutBet, withoutCashout } from "@/lib/cashout";
 import { toast } from "sonner";
 import type { Bet } from "@/types/betting";
 import DeleteBetDialog from "@/components/mybets/DeleteBetDialog";
@@ -355,7 +356,10 @@ export default function MyBets() {
                 ? `${bet.notes}\nРезультат: ${resultLabel}`
                 : `Результат: ${resultLabel}\nКоментар: ${note.trim()}`,
             }
-          : bet;
+          : bet.notes
+            ? // a new result replaces an earlier cash-out
+              { ...bet, notes: withoutCashout(bet.notes) }
+            : bet;
         // Try API PATCH first
         try {
           await api.patch(`/bets/${bet.id}`, {
@@ -385,7 +389,7 @@ export default function MyBets() {
                     result,
                     profit: profitInUAH,
                     roi,
-                    notes: betWithNotes.notes || b.notes,
+                    notes: betWithNotes.notes ?? b.notes,
                   }
                 : b,
             ),
@@ -402,7 +406,7 @@ export default function MyBets() {
                   profit: profitInUAH,
                   originalProfit,
                   roi,
-                  notes: betWithNotes.notes || b.notes,
+                  notes: betWithNotes.notes ?? b.notes,
                 }
               : b,
           );
@@ -434,6 +438,27 @@ export default function MyBets() {
       }
     },
     [currentUser, bumpBankroll, bumpBets],
+  );
+
+  /** Cash-out from the record details: returns the closed record, or null. */
+  const cashOut = useCallback(
+    async (bet: Bet, returned: number): Promise<Bet | null> => {
+      try {
+        const patch = await cashOutBet(currentUser, bet, returned);
+        setRecentBets((prev) =>
+          prev.map((b) =>
+            String(b.id) === String(bet.id) ? { ...b, ...patch } : b,
+          ),
+        );
+        dataProvider.refresh().catch(() => {});
+        bumpBets();
+        return { ...bet, ...patch };
+      } catch {
+        toast.error("Не вдалося зберегти кешаут");
+        return null;
+      }
+    },
+    [currentUser, bumpBets],
   );
 
   const updateBetResult = useCallback(
@@ -640,6 +665,7 @@ export default function MyBets() {
           }
           onAdd={goAdd}
           onMark={(b, r) => executeResultUpdate(b, r, "", true)}
+          onCashout={cashOut}
           onDelete={deleteBetNow}
           onShare={handleShareBet}
           onRepeat={repeatBet}

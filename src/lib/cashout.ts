@@ -3,6 +3,15 @@ import { UserDataService } from "@/lib/userDataService";
 import { CASHOUT_MARK } from "@/components/mybets/journalModel";
 import type { Bet } from "@/types/betting";
 
+/** What a cash-out changes in the record. */
+export interface CashoutPatch {
+  result: "Win" | "Loss";
+  profit: number;
+  originalProfit: number;
+  roi: number;
+  notes: string;
+}
+
 /** Fired after a cash-out so goals (ladders) recount right away. */
 export const GOALS_RECALC_EVENT = "mq:goals-recalc";
 
@@ -16,7 +25,7 @@ export async function cashOutBet(
   username: string,
   bet: Bet,
   returned: number,
-): Promise<void> {
+): Promise<CashoutPatch> {
   const usd = bet.currency === "USD";
   const rate = Number(bet.exchangeRate) || 0;
   const stake = usd
@@ -44,4 +53,21 @@ export async function cashOutBet(
     ),
   );
   window.dispatchEvent(new Event(GOALS_RECALC_EVENT));
+  return { result, profit, originalProfit, roi, notes };
+}
+
+/** The sum typed into the cash-out field; null when it is empty or not a sum. */
+export function parseReturned(text: string): number | null {
+  const t = text.replace(/\s/g, "").replace(",", ".");
+  if (!t) return null;
+  const v = Number(t);
+  return Number.isFinite(v) && v >= 0 ? v : null;
+}
+
+/** Notes without the «Кешаут: …» line — for a record that is open again. */
+export function withoutCashout(notes: string): string {
+  return notes
+    .split("\n")
+    .filter((l) => !l.startsWith(CASHOUT_MARK))
+    .join("\n");
 }

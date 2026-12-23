@@ -1,6 +1,7 @@
 // Журнал v4 — розрахунки для макетів JournalWide / JournalMobile.
 import type { Bet } from "@/types/betting";
 import {
+  isCashout,
   journalAmount,
   journalExpress,
   journalKey,
@@ -320,6 +321,13 @@ export function splitNotes(notes?: string) {
     .replace(/^Notes:\s*/m, "")
     .trim();
   return { tags, own };
+}
+
+/** What the bookmaker paid (or may pay) back; a cash-out returns its own sum. */
+export function payoutOf(b: Bet): number {
+  if (isCashout(b) && b.result !== "Pending")
+    return Math.max(0, amountOf(b) + (profitOf(b) ?? 0));
+  return b.result === "Loss" ? 0 : Number(b.odds) * amountOf(b);
 }
 
 /** «П1 · Vitality», «Фора +1.5» — short market for phone rows. */

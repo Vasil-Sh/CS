@@ -255,6 +255,7 @@ export interface JournalV4Props {
   scope: { label: string; onClear: () => void } | null;
   onAdd: () => void;
   onMark: (b: Bet, r: "Win" | "Loss" | "Pending") => Promise<boolean>;
+  onCashout: (b: Bet, returned: number) => Promise<Bet | null>;
   onDelete: (b: Bet) => Promise<void> | void;
   onShare: (b: Bet) => void;
   onRepeat: (b: Bet) => void;
@@ -356,6 +357,26 @@ function JournalV4Body(p: JournalV4Props) {
       },
       duration: 6000,
     });
+  };
+
+  const cashout = async (b: Bet, returned: number): Promise<boolean> => {
+    if (offline) {
+      toast.error("Немає мережі", {
+        description: "Записати кешаут можна, коли повернеться мережа.",
+      });
+      return false;
+    }
+    const closed = await p.onCashout(b, returned);
+    if (!closed) return false;
+    toast.success("Кешаут записано", {
+      description: `${matchTitle(b)} · ${money(returned - amountOf(b), curOf(b), true)}`,
+      action: {
+        label: "Скасувати",
+        onClick: () => void p.onMark(closed, "Pending"),
+      },
+      duration: 6000,
+    });
+    return true;
   };
 
   /* ── Pieces ── */
@@ -1206,6 +1227,7 @@ function JournalV4Body(p: JournalV4Props) {
     username: p.username,
     busy,
     onMark: (x: Bet, r: "Win" | "Loss") => void mark(x, r),
+    onCashout: cashout,
     onUnmark: (x: Bet) => void p.onMark(x, "Pending"),
     onShare: (x: Bet) => setShare(x),
     onRepeat: p.onRepeat,

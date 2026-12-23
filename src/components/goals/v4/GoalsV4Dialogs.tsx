@@ -10,7 +10,7 @@ import {
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { cashOutBet } from "@/lib/cashout";
+import { cashOutBet, parseReturned } from "@/lib/cashout";
 import { SwipeSheet } from "@/components/ui/swipe-sheet";
 import type { Goal } from "@/hooks/useGoals";
 import type { Bet } from "@/types/betting";
@@ -1342,8 +1342,8 @@ export function PendingRecs({
   const [coVal, setCoVal] = useState("");
   const [coBusy, setCoBusy] = useState(false);
   const saveCashout = async (b: Bet) => {
-    const v = Number(coVal.replace(",", ".").replace(/\s/g, ""));
-    if (!Number.isFinite(v) || v < 0) {
+    const v = parseReturned(coVal);
+    if (v == null) {
       toast.error("Вкажіть суму, яку повернув букмекер");
       return;
     }
