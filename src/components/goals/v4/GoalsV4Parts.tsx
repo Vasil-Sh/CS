@@ -143,7 +143,7 @@ export function Ring({
 
 /* ── Ladder chart ── */
 const HATCH =
-  "repeating-linear-gradient(115deg,#ffffff26 0 3px,#ffffff0a 3px 6px)";
+  "repeating-linear-gradient(115deg,#ffffff38 0 3px,#ffffff17 3px 6px)";
 
 export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
   const [sel, setSel] = useState<number | null>(null);
