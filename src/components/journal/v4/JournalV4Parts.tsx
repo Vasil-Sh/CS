@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { parseReturned } from "@/lib/cashout";
 import type { Bet } from "@/types/betting";
 import { UserDataService } from "@/lib/userDataService";
 import { parseExpressEvents } from "@/lib/parser/expressParser";
@@ -32,6 +33,7 @@ import {
   matchTitle,
   money,
   odds2,
+  payoutOf,
   pickOf,
   profitOf,
   recW,
@@ -226,6 +228,8 @@ export interface DetailProps {
   username: string;
   busy: string | null;
   onMark: (b: Bet, r: "Win" | "Loss") => void;
+  /** closed early at the bookmaker: `returned` in the record's currency */
+  onCashout: (b: Bet, returned: number) => Promise<boolean>;
   onUnmark: (b: Bet) => void;
   onShare: (b: Bet) => void;
   onRepeat: (b: Bet) => void;
@@ -633,11 +637,100 @@ export function JournalDetail(p: DetailProps) {
   );
 }
 
+/** The «Кешаут» button and the form it opens, for a pending record. */
+function useCashout(
+  b: Bet,
+  onCashout: DetailProps["onCashout"],
+  onDone?: () => void,
+) {
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState("");
+  const [err, setErr] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    setOpen(false);
+    setVal("");
+    setErr("");
+  }, [b?.id]);
+  if (!b || b.result !== "Pending") return { button: null, form: null };
+  const c = curOf(b);
+  const stake = amountOf(b);
+  const max = payoutOf(b);
+  const v = parseReturned(val);
+  const save = async () => {
+    if (v == null) return setErr("Вкажіть суму, яку повернув букмекер");
+    if (max > 0 && v > max + 0.01)
+      return setErr(`Більше за повну виплату ${money(max, c)}`);
+    setSaving(true);
+    const ok = await onCashout(b, v);
+    setSaving(false);
+    if (ok) onDone?.();
+  };
+  return {
+    button: open ? null : (
+      <button type="button" className="mq4j-co-b" onClick={() => setOpen(true)}>
+        Кешаут
+      </button>
+    ),
+    form: open ? (
+      <form
+        className="mq4j-co"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label>
+          <span>Скільки повернув букмекер, {c === "USD" ? "$" : "₴"}</span>
+          <input
+            inputMode="decimal"
+            autoFocus
+            value={val}
+            placeholder={String(Math.round(stake * 100) / 100)}
+            aria-invalid={!!err}
+            onChange={(e) => {
+              setVal(e.target.value);
+              setErr("");
+            }}
+          />
+        </label>
+        <span className="mq4j-co-r" aria-live="polite">
+          {err ? (
+            <b className="is-r">{err}</b>
+          ) : v != null ? (
+            <>
+              Результат:{" "}
+              <b className={v >= stake ? "is-g" : "is-r"}>
+                {money(v - stake, c, true)}
+              </b>
+            </>
+          ) : (
+            "Запис закриється з цією сумою"
+          )}
+        </span>
+        <span className="mq4j-co-f">
+          <button
+            type="button"
+            className="mq4p-btn is-outline"
+            onClick={() => setOpen(false)}
+          >
+            Скасувати
+          </button>
+          <button type="submit" className="mq4p-btn is-green" disabled={saving}>
+            Зберегти
+          </button>
+        </span>
+      </form>
+    ) : null,
+  };
+}
+
 /** Phone: the bottom sheet (JournalMobileDetail). */
 export function JournalDetailSheet(
   p: DetailProps & { open: boolean; onClose: () => void },
 ) {
   const { b } = p;
+  const co = useCashout(b, p.onCashout, p.onClose);
   if (!b || !b.betType)
     return (
       <Dialog open={false}>
@@ -660,7 +753,10 @@ export function JournalDetailSheet(
         <div className="mq4t-dlg-body">
           <div className="mq4t-dlg-head is-plain">
             <span>
-              <DialogTitle>Деталі запису</DialogTitle>
+              <span className="mq4j-s-ttl">
+                <DialogTitle>Деталі запису</DialogTitle>
+                <Status r={b.result} solid />
+              </span>
               <span className="mq4j-mut">
                 {ex
                   ? `Експрес · ${events.length} ${events.length === 1 ? "подія" : "події"}`
@@ -685,8 +781,9 @@ export function JournalDetailSheet(
                     {odds2(Number(b.odds))} · {money(amountOf(b), c)}
                   </span>
                 </span>
-                <Status r={b.result} solid />
+                {co.button}
               </div>
+              {co.form}
               {events.map((e, i) => (
                 <span key={i} className="mq4j-s-evr">
                   <EvLogos match={e.match} sel={e.selection} game={b.game} />
@@ -722,8 +819,9 @@ export function JournalDetailSheet(
                       .join(" · ")}
                   </span>
                 </span>
-                <Status r={b.result} solid />
+                {co.button}
               </span>
+              {co.form}
               <span className="mq4j-s-tiles">
                 <span>
                   <span>Ринок</span>
@@ -753,11 +851,7 @@ export function JournalDetailSheet(
                 </span>
                 <span>
                   <span>Виплата</span>
-                  <b>
-                    {b.result === "Loss"
-                      ? money(0, c)
-                      : money(Number(b.odds) * amountOf(b), c)}
-                  </b>
+                  <b>{money(payoutOf(b), c)}</b>
                 </span>
               </span>
             </div>

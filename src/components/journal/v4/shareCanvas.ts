@@ -11,6 +11,7 @@ import {
   marketOf,
   money,
   odds2,
+  payoutOf,
   pickOf,
   mapWinner,
   profitOf,
@@ -451,9 +452,7 @@ function drawHorizontal(
         ["Коефіцієнт", odds2(Number(b.odds))],
         [
           b.result === "Pending" ? "Можлива виплата" : "Виплата",
-          b.result === "Loss"
-            ? money(0, c)
-            : money(Number(b.odds) * amountOf(b), c),
+          money(payoutOf(b), c),
         ],
       ]
     : [["Коефіцієнт", odds2(Number(b.odds))]];
@@ -648,7 +647,7 @@ function drawRow(ctx: CanvasRenderingContext2D, p: Prepared, amounts: boolean) {
     text(
       ctx,
       b.result === "Pending"
-        ? `можлива виплата ${money(Number(b.odds) * amountOf(b), c)}`
+        ? `можлива виплата ${money(payoutOf(b), c)}`
         : `${money(amountOf(b), c)} × ${odds2(Number(b.odds))}`,
       W - 22,
       92,
