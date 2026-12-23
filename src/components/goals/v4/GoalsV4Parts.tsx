@@ -2,6 +2,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { GoalType } from "@/hooks/useGoals";
 import {
+  ladderLevels,
   money,
   num,
   odds,
@@ -158,80 +159,100 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
   /** Bars right next to «ви тут» hide their ×N marks so they don't collide. */
   const nearMe = (i: number) =>
     curI >= 0 && Math.abs(i - curI) <= (phone || dense ? 2 : 1);
+  /** «ви тут» near the finish would cover the flag; the sum is under the chart. */
+  const nearEnd = curI >= 0 && (N - 1 - curI) / N < 0.25;
   return (
     <>
-      <div
-        className={`mq4g-chart${phone ? " is-phone" : ""}`}
-        role="group"
-        aria-label="Кроки лесенки — натисніть сходинку"
-      >
-        {l.bars.map((b, i) => {
-          const on = sel === b.n;
-          const style: CSSProperties = {
-            left: `${((i * 100) / N).toFixed(2)}%`,
-            width: `${((100 / N) * (dense ? 0.8 : 0.9)).toFixed(2)}%`,
-            height: `calc(30px + (100% - ${phone ? 64 : 80}px) * ${(N > 1 ? i / (N - 1) : 1).toFixed(3)})`,
-            background:
-              b.state === "done"
-                ? "#00a045"
-                : b.state === "cur"
-                  ? "#3a3f4b"
-                  : HATCH,
-            animationDelay: `${(i * 0.04).toFixed(2)}s`,
-          };
-          return (
-            <button
-              key={b.n}
-              type="button"
-              className={`mq4g-bar is-${b.state}${on ? " is-sel" : ""}`}
-              style={style}
-              aria-pressed={on}
-              aria-label={`Крок ${b.n}, ${uah(b.from)}${b.over ? ", коефіцієнт вищий за ціль" : ""}`}
-              onClick={() => setSel(on ? null : b.n)}
+      <div className={`mq4g-cbox${phone ? " is-phone" : ""}`}>
+        <div
+          className={`mq4g-chart${phone ? " is-phone" : ""}`}
+          role="group"
+          aria-label="Кроки лесенки — натисніть сходинку"
+        >
+          {ladderLevels(l.bars).map((v) => (
+            <span
+              key={v.value}
+              className="mq4g-lvl"
+              aria-hidden="true"
+              style={{
+                bottom: `calc(30px + (100% - ${phone ? 64 : 80}px) * ${v.at.toFixed(3)})`,
+              }}
             >
-              <span className="mq4g-bar-top" />
-              {b.over && (
-                <span
-                  className="mq4g-bar-over"
-                  title="Коефіцієнт вищий за ціль"
-                >
-                  !
-                </span>
-              )}
-              {(b.n % every === 0 || b.n === 1 || b.state === "cur") && (
-                <span className={`mq4g-bar-n${dense ? " is-sm" : ""}`}>
-                  {b.n}
-                </span>
-              )}
-              {on && b.state !== "cur" && (
-                <span
-                  className={`mq4g-bar-tip is-${b.state}${i < 2 ? " is-l" : i > N - 3 ? " is-r" : ""}`}
-                >
-                  {tip(b)}
-                </span>
-              )}
-              {!on &&
-                b.mark &&
-                b.mark !== "★" &&
-                b.state !== "cur" &&
-                !nearMe(i) && (
-                  <span className={`mq4g-bar-ms is-${b.state}`}>{b.mark}</span>
-                )}
-              {i === N - 1 && !on && b.state !== "cur" && (
-                // the target sits on the last bar, not floating above the chart
-                <span className="mq4g-flag">⚑ {uah(l.target)}</span>
-              )}
-              {b.state === "cur" && (
-                <>
-                  <span className="mq4g-me" />
-                  <span className={`mq4g-here${i > N - 2 ? " is-r" : ""}`}>
-                    ви тут
+              <em>{uah(v.value)}</em>
+            </span>
+          ))}
+          {l.bars.map((b, i) => {
+            const on = sel === b.n;
+            const style: CSSProperties = {
+              left: `${((i * 100) / N).toFixed(2)}%`,
+              width: `${((100 / N) * (dense ? 0.8 : 0.9)).toFixed(2)}%`,
+              height: `calc(30px + (100% - ${phone ? 64 : 80}px) * ${(N > 1 ? i / (N - 1) : 1).toFixed(3)})`,
+              background:
+                b.state === "done"
+                  ? "#00a045"
+                  : b.state === "cur"
+                    ? "#3a3f4b"
+                    : HATCH,
+              animationDelay: `${(i * 0.04).toFixed(2)}s`,
+            };
+            return (
+              <button
+                key={b.n}
+                type="button"
+                className={`mq4g-bar is-${b.state}${on ? " is-sel" : ""}`}
+                style={style}
+                aria-pressed={on}
+                aria-label={`Крок ${b.n}, ${uah(b.from)}${b.over ? ", коефіцієнт вищий за ціль" : ""}`}
+                onClick={() => setSel(on ? null : b.n)}
+              >
+                <span className="mq4g-bar-top" />
+                {b.over && (
+                  <span
+                    className="mq4g-bar-over"
+                    title="Коефіцієнт вищий за ціль"
+                  >
+                    !
                   </span>
-                </>
-              )}
-            </button>
-          );
-        })}
+                )}
+                {(b.n % every === 0 || b.n === 1 || b.state === "cur") && (
+                  <span className={`mq4g-bar-n${dense ? " is-sm" : ""}`}>
+                    {b.n}
+                  </span>
+                )}
+                {on && b.state !== "cur" && (
+                  <span
+                    className={`mq4g-bar-tip is-${b.state}${i < 2 ? " is-l" : i > N - 3 ? " is-r" : ""}`}
+                  >
+                    {tip(b)}
+                  </span>
+                )}
+                {!on &&
+                  b.mark &&
+                  b.mark !== "★" &&
+                  b.state !== "cur" &&
+                  !nearMe(i) && (
+                    <span className={`mq4g-bar-ms is-${b.state}`}>
+                      {b.mark}
+                    </span>
+                  )}
+                {i === N - 1 && !on && b.state !== "cur" && !nearEnd && (
+                  // the target sits on the last bar, not floating above the chart
+                  <span className="mq4g-flag">⚑ {uah(l.target)}</span>
+                )}
+                {b.state === "cur" && (
+                  <>
+                    <span className="mq4g-me" />
+                    <span
+                      className={`mq4g-here${i > N - 2 ? " is-r" : i === 0 && N > 6 ? " is-l" : ""}`}
+                    >
+                      ви тут
+                    </span>
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
       {info && (
         <span className="mq4g-binfo" aria-live="polite">
