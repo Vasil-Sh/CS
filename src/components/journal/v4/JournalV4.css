@@ -3864,3 +3864,12 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* скільки очікують: суцільна плашка, як «Очікує» в деталях запису */
+.mq4t-card .mq4j-chip.is-pend:not(.is-zero) {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  background: #f3d58a;
+  color: #111318;
+  font-weight: 600;
+}
