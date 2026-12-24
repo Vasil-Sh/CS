@@ -78,7 +78,7 @@ function LadderContent({ goal, onClose }: { goal: Goal; onClose: () => void }) {
           <div className="ladder-header-tags">
             <span className="ladder-type">
               <Layers size={16} aria-hidden="true" />
-              Лесенка
+              Прогресія
             </span>
             <span>
               Створено{" "}
@@ -108,7 +108,7 @@ function LadderContent({ goal, onClose }: { goal: Goal; onClose: () => void }) {
             <h3>Прогрес цілі</h3>
             <span>{number(progress)}%</span>
           </div>
-          <progress value={progress} max={100} aria-label="Прогрес лесенки" />
+          <progress value={progress} max={100} aria-label="Прогрес прогресії" />
         </div>
         <p className="ladder-caption">
           Виконано {completed} із {steps.length} кроків

@@ -37,7 +37,7 @@ export function JournalShareDialog({
   onClose: () => void;
 }) {
   const [style, setStyle] = useState<Style>("ticket");
-  const [format, setFormat] = useState<Format>(phone ? "square" : "horizontal");
+  const [format, setFormat] = useState<Format>("horizontal");
   const [amounts, setAmounts] = useState(true);
   const [width, setWidth] = useState(600);
   const [busy, setBusy] = useState(false);

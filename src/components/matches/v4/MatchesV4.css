@@ -3179,3 +3179,18 @@
 .mq4mt-tl-odot:hover {
   background: #c7ccd6;
 }
+
+/* «Завершені сьогодні»: стрілка завжди поряд з «Показати», сума — за знаком */
+.mq4mt-done-c {
+  flex: none;
+  white-space: nowrap;
+}
+.mq4mt-done button .is-g {
+  color: #0a7a37;
+}
+.mq4mt-done button .is-r {
+  color: #c2412c;
+}
+.mq4mt-done button .mq4a-mut b {
+  white-space: nowrap;
+}

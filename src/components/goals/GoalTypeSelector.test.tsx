@@ -25,7 +25,7 @@ describe("Goal type selector", () => {
     for (const [label, description] of [
       ["ROI", "Відстежувати прибутковість ставок."],
       ["Win Rate", "Відстежувати частку перемог."],
-      ["Лесенка", "Відстежувати кроки та банк."],
+      ["Прогресія", "Відстежувати кроки та банк."],
     ]) {
       fireEvent.click(screen.getByRole("radio", { name: label }));
       expect(screen.getByRole("radio", { name: label })).toBeChecked();

@@ -206,6 +206,22 @@ export interface Move {
 const signed = (m: Move) => (m.kind === "in" ? m.amount : -m.amount);
 const moveCur = (m: Move): Cur => (m.currency === "USD" ? "USD" : "UAH");
 
+/**
+ * The start of the bank and the money moves to add to it.
+ * A $ move is already inside the stored $ bank (the profile adds it there), so
+ * it is taken out of the start — otherwise the chart would count it twice.
+ */
+export function bankBase(stored: number, moves: Move[], cur: Cur) {
+  if (cur !== "USD") return { start: stored, moves };
+  const moved = moves
+    .filter((m) => moveCur(m) === "USD")
+    .reduce((s, m) => s + signed(m), 0);
+  // the bank was re-entered by hand later: the moves no longer fit it
+  if (stored - moved < 0)
+    return { start: stored, moves: moves.filter((m) => moveCur(m) !== "USD") };
+  return { start: stored - moved, moves };
+}
+
 export interface BankModel {
   start: number;
   moved: number;

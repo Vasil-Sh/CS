@@ -70,7 +70,7 @@ export const TYPE_META: Record<
     placeholder: "Наприклад, Вінрейт 60% на CS2",
   },
   ladder: {
-    label: "Лесенка",
+    label: "Прогресія",
     desc: "Від стартової суми до цілі — кроками, всім банком кроку.",
     long: "Кожен крок — ставка всім банком кроку в межах ваших коефіцієнтів.",
     placeholder: "Наприклад, 100 → 100 000 ₴",
@@ -94,11 +94,14 @@ export interface GoalBetStats {
 
 export function goalBetStats(goal: Goal, bets: Bet[]): GoalBetStats {
   const linked = bets.filter((b) => b.goalId === goal.id);
-  const settled = linked.filter((b) => b.result === "Win" || b.result === "Loss");
+  const settled = linked.filter(
+    (b) => b.result === "Win" || b.result === "Loss",
+  );
   const wins = settled.filter((b) => b.result === "Win");
   const staked = settled.reduce((s, b) => s + (b.amount || 100), 0);
   const profit = settled.reduce((s, b) => {
-    if (b.result === "Win") return s + (b.profit || (b.odds - 1) * (b.amount || 100));
+    if (b.result === "Win")
+      return s + (b.profit || (b.odds - 1) * (b.amount || 100));
     return s - (b.amount || 100);
   }, 0);
   const avgOdds = settled.length
@@ -135,10 +138,26 @@ export function ladderNumbers(goal: Goal) {
   const stake = current?.startAmount ?? bank;
   const afterMin = current?.minPlannedAmount ?? stake * min;
   const afterMax = current?.maxPlannedAmount ?? stake * max;
-  return { start, target, bank, done, total, min, max, stake, afterMin, afterMax };
+  return {
+    start,
+    target,
+    bank,
+    done,
+    total,
+    min,
+    max,
+    stake,
+    afterMin,
+    afterMax,
+  };
 }
 
-export function ladderScenarios(from: number, target: number, min: number, max: number) {
+export function ladderScenarios(
+  from: number,
+  target: number,
+  min: number,
+  max: number,
+) {
   const mid = (min + max) / 2;
   return (
     [
@@ -166,7 +185,12 @@ export interface GoalVm {
   /** Short right-hand label under the card's bar. */
   progressLabel: string;
   stats: { k: string; v: string }[];
-  next: { kicker: string; big: string; rows: { k: string; v: string }[]; note: string };
+  next: {
+    kicker: string;
+    big: string;
+    rows: { k: string; v: string }[];
+    note: string;
+  };
   /** Ladder-only. */
   ladder?: ReturnType<typeof ladderNumbers>;
   linked: number;
@@ -190,12 +214,17 @@ function buildVm(goal: Goal, s: GoalBetStats): Omit<GoalVm, "linked"> {
       pct,
       cur: uah(l.bank),
       of: `із ${uah(l.target)}`,
-      progressLabel: l.total ? `Крок ${Math.min(l.done + 1, l.total)} з ${l.total}` : "—",
+      progressLabel: l.total
+        ? `Крок ${Math.min(l.done + 1, l.total)} з ${l.total}`
+        : "—",
       ladder: l,
       stats: [
         { k: "Залишилось", v: uah(Math.max(l.target - l.bank, 0)) },
         { k: "Коефіцієнти", v: odds },
-        { k: "Режим при програші", v: goal.ladderMode === "strict" ? "Жорсткий" : "М’який" },
+        {
+          k: "Режим при програші",
+          v: goal.ladderMode === "strict" ? "Жорсткий" : "М’який",
+        },
         { k: "Ставок на день", v: perDay },
       ],
       next: {
@@ -205,7 +234,7 @@ function buildVm(goal: Goal, s: GoalBetStats): Omit<GoalVm, "linked"> {
           { k: "Коефіцієнт", v: odds },
           { k: "Після виграшу", v: `${uah(l.afterMin)} – ${uah(l.afterMax)}` },
         ],
-        note: "На кожному кроці ставиться весь банк лесенки. Записи з коефіцієнтом поза діапазоном рахуються як відхилення.",
+        note: "На кожному кроці ставиться весь банк прогресії. Записи з коефіцієнтом поза діапазоном рахуються як відхилення.",
       },
     };
   }
@@ -251,7 +280,10 @@ function buildVm(goal: Goal, s: GoalBetStats): Omit<GoalVm, "linked"> {
       progressLabel: pct1(pct),
       stats: [
         { k: "Залишилось", v: `+${pp(left)}` },
-        { k: "Дедлайн", v: goal.deadline ? shortDate(goal.deadline) : "Без дедлайну" },
+        {
+          k: "Дедлайн",
+          v: goal.deadline ? shortDate(goal.deadline) : "Без дедлайну",
+        },
         { k: "Ставок на день", v: perDay },
       ],
       next: {
@@ -272,7 +304,8 @@ function buildVm(goal: Goal, s: GoalBetStats): Omit<GoalVm, "linked"> {
   const left = Math.max(target - cur, 0);
   let need = 0;
   if (s.settled > 0 && target < 100) {
-    while ((s.wins + need) / (s.settled + need) * 100 < target && need < 1000) need++;
+    while (((s.wins + need) / (s.settled + need)) * 100 < target && need < 1000)
+      need++;
   }
   return {
     goal,
@@ -292,7 +325,12 @@ function buildVm(goal: Goal, s: GoalBetStats): Omit<GoalVm, "linked"> {
       rows: [
         { k: "Перемог", v: `${count(s.wins)} з ${count(s.settled)}` },
         ...(need > 0
-          ? [{ k: "Потрібно поспіль", v: `${need} ${plural(need, "перемога", "перемоги", "перемог")}` }]
+          ? [
+              {
+                k: "Потрібно поспіль",
+                v: `${need} ${plural(need, "перемога", "перемоги", "перемог")}`,
+              },
+            ]
           : []),
       ],
       note:

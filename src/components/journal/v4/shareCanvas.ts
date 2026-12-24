@@ -223,6 +223,8 @@ async function firstImg(list: (string | null | undefined)[]) {
   }
   return null;
 }
+/** Outline of the team the record is not on — grey, as in the journal. */
+const LOGO_RING = "#4a505c";
 function avatar(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | null,
@@ -235,7 +237,7 @@ function avatar(
 ) {
   ctx.beginPath();
   ctx.arc(cx, cy, r + 2.5, 0, Math.PI * 2);
-  fill(ctx, ring || "#fff");
+  fill(ctx, ring || LOGO_RING);
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   fill(ctx, img ? "#fff" : dark ? "#1c212d" : "#eef0f4");

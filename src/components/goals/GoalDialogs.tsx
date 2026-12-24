@@ -43,7 +43,10 @@ const safeParseFloat = (v: string) => {
 };
 
 const CloseX = ({ light = false }: { light?: boolean }) => (
-  <DialogClose className={`mqt-dialog-close${light ? " is-light" : ""}`} aria-label="Закрити">
+  <DialogClose
+    className={`mqt-dialog-close${light ? " is-light" : ""}`}
+    aria-label="Закрити"
+  >
     <X size={18} strokeWidth={1.8} aria-hidden="true" />
   </DialogClose>
 );
@@ -100,11 +103,18 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
           <div className="mqt-dialog-titles">
             <p className="mqt-dialog-kicker">Нова ціль</p>
             <DialogTitle>Створити ціль</DialogTitle>
-            <DialogDescription>Оберіть показник, який хочете відстежувати.</DialogDescription>
+            <DialogDescription>
+              Оберіть показник, який хочете відстежувати.
+            </DialogDescription>
           </div>
           <CloseX />
         </div>
-        <form id="mqg-create-form" className="mqt-dialog-body" onSubmit={submit} noValidate>
+        <form
+          id="mqg-create-form"
+          className="mqt-dialog-body"
+          onSubmit={submit}
+          noValidate
+        >
           <div className="mqg-types-wrap">
             <div className="mqg-types" role="radiogroup" aria-label="Тип цілі">
               {TYPE_ORDER.map((t) => (
@@ -114,7 +124,9 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
                   role="radio"
                   aria-checked={type === t}
                   className={`mqg-type${type === t ? " is-on" : ""}`}
-                  onClick={() => h.setNewGoal({ ...h.newGoal, type: t as GoalType })}
+                  onClick={() =>
+                    h.setNewGoal({ ...h.newGoal, type: t as GoalType })
+                  }
                 >
                   <GoalTypeIcon type={t} />
                   {TYPE_META[t].label}
@@ -133,7 +145,9 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
               autoComplete="off"
               placeholder={TYPE_META[type].placeholder}
               value={h.newGoal.name}
-              onChange={(e) => h.setNewGoal({ ...h.newGoal, name: e.target.value })}
+              onChange={(e) =>
+                h.setNewGoal({ ...h.newGoal, name: e.target.value })
+              }
             />
           </div>
 
@@ -142,8 +156,15 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
               <label htmlFor="mqg-amount">
                 Цільова сума <b className="mqg-req">*</b>
               </label>
-              <SuffixInput id="mqg-amount" suffix="₴" value={h.targetAmountStr} onChange={h.setTargetAmountStr} />
-              <small>Прогрес рахується за ставками, прив’язаними до цілі.</small>
+              <SuffixInput
+                id="mqg-amount"
+                suffix="₴"
+                value={h.targetAmountStr}
+                onChange={h.setTargetAmountStr}
+              />
+              <small>
+                Прогрес рахується за ставками, прив’язаними до цілі.
+              </small>
             </div>
           )}
           {type === "roi" && (
@@ -151,8 +172,15 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
               <label htmlFor="mqg-roi">
                 Цільовий ROI <b className="mqg-req">*</b>
               </label>
-              <SuffixInput id="mqg-roi" suffix="%" value={h.targetROIStr} onChange={h.setTargetROIStr} />
-              <small>ROI — прибуток прив’язаних ставок, поділений на суму цих ставок.</small>
+              <SuffixInput
+                id="mqg-roi"
+                suffix="%"
+                value={h.targetROIStr}
+                onChange={h.setTargetROIStr}
+              />
+              <small>
+                ROI — прибуток прив’язаних ставок, поділений на суму цих ставок.
+              </small>
             </div>
           )}
           {type === "winrate" && (
@@ -160,8 +188,15 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
               <label htmlFor="mqg-wr">
                 Цільовий відсоток перемог <b className="mqg-req">*</b>
               </label>
-              <SuffixInput id="mqg-wr" suffix="%" value={h.targetWinRateStr} onChange={h.setTargetWinRateStr} />
-              <small>Частка виграних серед прив’язаних ставок, що вже розраховані.</small>
+              <SuffixInput
+                id="mqg-wr"
+                suffix="%"
+                value={h.targetWinRateStr}
+                onChange={h.setTargetWinRateStr}
+              />
+              <small>
+                Частка виграних серед прив’язаних ставок, що вже розраховані.
+              </small>
             </div>
           )}
           {type === "ladder" && (
@@ -171,36 +206,60 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
                   <label htmlFor="mqg-ls">
                     Початкова сума <b className="mqg-req">*</b>
                   </label>
-                  <SuffixInput id="mqg-ls" suffix="₴" value={h.startAmountStr} onChange={h.setStartAmountStr} />
+                  <SuffixInput
+                    id="mqg-ls"
+                    suffix="₴"
+                    value={h.startAmountStr}
+                    onChange={h.setStartAmountStr}
+                  />
                 </div>
                 <div className="mqt-field">
                   <label htmlFor="mqg-lt">
                     Цільова сума <b className="mqg-req">*</b>
                   </label>
-                  <SuffixInput id="mqg-lt" suffix="₴" value={h.targetLadderAmountStr} onChange={h.setTargetLadderAmountStr} />
+                  <SuffixInput
+                    id="mqg-lt"
+                    suffix="₴"
+                    value={h.targetLadderAmountStr}
+                    onChange={h.setTargetLadderAmountStr}
+                  />
                 </div>
                 <div className="mqt-field">
                   <label htmlFor="mqg-lmin">
                     Мін. коефіцієнт <b className="mqg-req">*</b>
                   </label>
-                  <input id="mqg-lmin" inputMode="decimal" value={h.minOddsStr} onChange={(e) => h.setMinOddsStr(e.target.value)} />
+                  <input
+                    id="mqg-lmin"
+                    inputMode="decimal"
+                    value={h.minOddsStr}
+                    onChange={(e) => h.setMinOddsStr(e.target.value)}
+                  />
                 </div>
                 <div className="mqt-field">
                   <label htmlFor="mqg-lmax">
                     Макс. коефіцієнт <b className="mqg-req">*</b>
                   </label>
-                  <input id="mqg-lmax" inputMode="decimal" value={h.maxOddsStr} onChange={(e) => h.setMaxOddsStr(e.target.value)} />
+                  <input
+                    id="mqg-lmax"
+                    inputMode="decimal"
+                    value={h.maxOddsStr}
+                    onChange={(e) => h.setMaxOddsStr(e.target.value)}
+                  />
                 </div>
               </div>
               <fieldset className="mqt-field">
                 <legend>
                   Режим при програші <b className="mqg-req">*</b>
                 </legend>
-                <div className="mqg-grid2" role="radiogroup" aria-label="Режим при програші">
+                <div
+                  className="mqg-grid2"
+                  role="radiogroup"
+                  aria-label="Режим при програші"
+                >
                   {(
                     [
                       ["soft", "М’який", "Продовжити з поточної суми."],
-                      ["strict", "Жорсткий", "Почати лесенку заново."],
+                      ["strict", "Жорсткий", "Почати прогресію заново."],
                     ] as [LadderMode, string, string][]
                   ).map(([id, label, text]) => (
                     <button
@@ -209,7 +268,9 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
                       role="radio"
                       aria-checked={h.newGoal.ladderMode === id}
                       className={`mqg-mode${h.newGoal.ladderMode === id ? " is-on" : ""}`}
-                      onClick={() => h.setNewGoal({ ...h.newGoal, ladderMode: id })}
+                      onClick={() =>
+                        h.setNewGoal({ ...h.newGoal, ladderMode: id })
+                      }
                     >
                       <strong>
                         <i aria-hidden="true" />
@@ -228,7 +289,10 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
                 {ladderOk ? (
                   <div className="mqg-scen">
                     {scenarios.map((s) => (
-                      <div key={s.key} className={`mqg-scen-card${s.mid ? " is-mid" : ""}`}>
+                      <div
+                        key={s.key}
+                        className={`mqg-scen-card${s.mid ? " is-mid" : ""}`}
+                      >
                         <span>{s.speed}</span>
                         <strong>
                           {s.steps} {stepsWord(s.steps)}
@@ -241,11 +305,14 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
                   </div>
                 ) : (
                   <p className="mqg-scen-bad">
-                    Ціль має бути більшою за старт, коефіцієнти — більшими за 1, а
-                    максимальний — більшим за мінімальний.
+                    Ціль має бути більшою за старт, коефіцієнти — більшими за 1,
+                    а максимальний — більшим за мінімальний.
                   </p>
                 )}
-                <small>На кожному кроці ставиться весь банк лесенки. Розрахунок плановий і не гарантує результату.</small>
+                <small>
+                  На кожному кроці ставиться весь банк прогресії. Розрахунок
+                  плановий і не гарантує результату.
+                </small>
               </div>
             </>
           )}
@@ -274,10 +341,19 @@ export function CreateGoalDialog({ h }: { h: Controller }) {
             <Info size={16} strokeWidth={1.8} aria-hidden="true" />
             Створення цілі не додає ставок у журнал.
           </span>
-          <button type="button" className="mqt-btn-outline" onClick={() => h.setShowCreateDialog(false)}>
+          <button
+            type="button"
+            className="mqt-btn-outline"
+            onClick={() => h.setShowCreateDialog(false)}
+          >
             Скасувати
           </button>
-          <SwapPill type="submit" form="mqg-create-form" label="Створити ціль" icon={<Check size={16} strokeWidth={2.2} />} />
+          <SwapPill
+            type="submit"
+            form="mqg-create-form"
+            label="Створити ціль"
+            icon={<Check size={16} strokeWidth={2.2} />}
+          />
         </div>
       </DialogContent>
     </Dialog>
@@ -297,7 +373,12 @@ function SuffixInput({
 }) {
   return (
     <span className="mqg-suffix">
-      <input id={id} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input
+        id={id}
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
       <span aria-hidden="true">{suffix}</span>
     </span>
   );
@@ -340,7 +421,10 @@ export function LadderStairsDialog({
       }}
     >
       {goal && data && (
-        <DialogContent hideCloseButton className="mqt-dialog is-wide mqg-dialog">
+        <DialogContent
+          hideCloseButton
+          className="mqt-dialog is-wide mqg-dialog"
+        >
           <div className="mqt-dialog-head">
             <div className="mqt-dialog-titles">
               <p className="mqt-dialog-kicker">Деталі цілі</p>
@@ -348,11 +432,16 @@ export function LadderStairsDialog({
               <DialogDescription className="mqg-head-meta">
                 <span className="mqg-head-chip">
                   <GoalTypeIcon type="ladder" size={13} />
-                  Лесенка
+                  Прогресія
                 </span>
                 {goal.isPrimary && !isFinished(goal) && (
                   <span className="mqg-head-chip is-or">
-                    <Star size={11} strokeWidth={0} fill="currentColor" aria-hidden="true" />
+                    <Star
+                      size={11}
+                      strokeWidth={0}
+                      fill="currentColor"
+                      aria-hidden="true"
+                    />
                     Основна
                   </span>
                 )}
@@ -390,7 +479,9 @@ export function LadderStairsDialog({
               </div>
               <div>
                 <dt>Ставок на день</dt>
-                <dd>{goal.betsPerDay ? `до ${goal.betsPerDay}` : "Без обмежень"}</dd>
+                <dd>
+                  {goal.betsPerDay ? `до ${goal.betsPerDay}` : "Без обмежень"}
+                </dd>
               </div>
               <div>
                 <dt>Пройдено кроків</dt>
@@ -412,8 +503,16 @@ export function LadderStairsDialog({
                   <small>з поточного банку {uah(data.l.bank)}</small>
                 </div>
                 <div className="mqg-scen">
-                  {ladderScenarios(data.l.bank, data.l.target, data.l.min, data.l.max).map((s) => (
-                    <div key={s.key} className={`mqg-scen-card${s.mid ? " is-mid" : ""}`}>
+                  {ladderScenarios(
+                    data.l.bank,
+                    data.l.target,
+                    data.l.min,
+                    data.l.max,
+                  ).map((s) => (
+                    <div
+                      key={s.key}
+                      className={`mqg-scen-card${s.mid ? " is-mid" : ""}`}
+                    >
                       <span>{s.speed}</span>
                       <strong>
                         {s.steps} {stepsWord(s.steps)}
@@ -464,8 +563,14 @@ export function LadderStairsDialog({
                         <i />
                       </span>
                       <div>
-                        <button type="button" className="mqp-btn-outline is-sm" onClick={() => setAll((v) => !v)}>
-                          {all ? "Згорнути план" : `Показати всі ${data.l.total} ${stepsWord(data.l.total)}`}
+                        <button
+                          type="button"
+                          className="mqp-btn-outline is-sm"
+                          onClick={() => setAll((v) => !v)}
+                        >
+                          {all
+                            ? "Згорнути план"
+                            : `Показати всі ${data.l.total} ${stepsWord(data.l.total)}`}
                         </button>
                       </div>
                     </li>
@@ -478,7 +583,10 @@ export function LadderStairsDialog({
                     </span>
                     <div className="mqg-stair-goal">
                       <span>
-                        <small>Ціль · після кроку {String(data.l.total).padStart(2, "0")}</small>
+                        <small>
+                          Ціль · після кроку{" "}
+                          {String(data.l.total).padStart(2, "0")}
+                        </small>
                         <strong>{uah(data.l.target)}</strong>
                       </span>
                     </div>
@@ -486,9 +594,10 @@ export function LadderStairsDialog({
                 </ol>
               )}
               <p className="mqg-muted is-sm">
-                Довжина смуги — банк після виграшу на шляху від {uah(data.l.start)} до{" "}
-                {uah(data.l.target)}. Пройдені кроки — фактичні записи, майбутні — план за
-                мінімальним коефіцієнтом {odds2(data.l.min)}. Виграш не гарантований.
+                Довжина смуги — банк після виграшу на шляху від{" "}
+                {uah(data.l.start)} до {uah(data.l.target)}. Пройдені кроки —
+                фактичні записи, майбутні — план за мінімальним коефіцієнтом{" "}
+                {odds2(data.l.min)}. Виграш не гарантований.
               </p>
             </section>
           </div>
@@ -499,7 +608,11 @@ export function LadderStairsDialog({
             </span>
             <DialogClose className="mqt-btn-outline">Закрити</DialogClose>
             {!isFinished(goal) && (
-              <SwapPill label="Додати запис" onClick={onAddRecord} icon={<Plus size={16} strokeWidth={2.2} />} />
+              <SwapPill
+                label="Додати запис"
+                onClick={onAddRecord}
+                icon={<Plus size={16} strokeWidth={2.2} />}
+              />
             )}
           </div>
         </DialogContent>
@@ -509,7 +622,17 @@ export function LadderStairsDialog({
 }
 
 const GoalFlag = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M5 22V4" />
     <path d="M5 4h12l-2 4 2 4H5" />
   </svg>
@@ -524,7 +647,16 @@ function StairItem({ r }: { r: StairRow }) {
         </span>
         <div className="mqg-mile">
           <span className="mqg-mile-tag">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M12 3 4 9l8 12 8-12z" />
             </svg>
             {r.label}
@@ -596,47 +728,49 @@ function buildStairs(goal: Goal) {
     `${Math.max(3, Math.min(100, span > 0 ? (Math.log(Math.max(v, l.start) / l.start) / span) * 100 : 0))}%`;
   const nn = (i: number) => String(i + 1).padStart(2, "0");
 
-  const stepRows: (StairRow & { afterVal: number; idx: number })[] = steps.map((s, i) => {
-    if (s.status === "completed") {
-      const after = s.actualAmount ?? s.startAmount * (s.actualOdds || 0);
+  const stepRows: (StairRow & { afterVal: number; idx: number })[] = steps.map(
+    (s, i) => {
+      if (s.status === "completed") {
+        const after = s.actualAmount ?? s.startAmount * (s.actualOdds || 0);
+        return {
+          key: `s${i}`,
+          idx: i,
+          kind: "done",
+          n: nn(i),
+          stake: uah(s.startAmount),
+          after: `→ ${uah(after)}`,
+          meta: `коеф. ${odds2(s.actualOdds || 0)} · ${signedUah(after - s.startAmount)}`,
+          barW: w(after),
+          afterVal: after,
+        };
+      }
+      const minAfter = s.minPlannedAmount ?? s.startAmount * l.min;
+      const maxAfter = s.maxPlannedAmount ?? s.startAmount * l.max;
+      if (i === l.done && !finished)
+        return {
+          key: `s${i}`,
+          idx: i,
+          kind: "cur",
+          n: nn(i),
+          stake: uah(s.startAmount),
+          odds: `${odds2(l.min)} – ${odds2(l.max)}`,
+          after: `${uah(minAfter)} – ${uah(maxAfter)}`,
+          barW: w(minAfter),
+          afterVal: minAfter,
+        };
       return {
         key: `s${i}`,
         idx: i,
-        kind: "done",
+        kind: "plan",
         n: nn(i),
-        stake: uah(s.startAmount),
-        after: `→ ${uah(after)}`,
-        meta: `коеф. ${odds2(s.actualOdds || 0)} · ${signedUah(after - s.startAmount)}`,
-        barW: w(after),
-        afterVal: after,
-      };
-    }
-    const minAfter = s.minPlannedAmount ?? s.startAmount * l.min;
-    const maxAfter = s.maxPlannedAmount ?? s.startAmount * l.max;
-    if (i === l.done && !finished)
-      return {
-        key: `s${i}`,
-        idx: i,
-        kind: "cur",
-        n: nn(i),
-        stake: uah(s.startAmount),
-        odds: `${odds2(l.min)} – ${odds2(l.max)}`,
-        after: `${uah(minAfter)} – ${uah(maxAfter)}`,
+        stake: `≈ ${uah(s.startAmount)}`,
+        after: `→ ≈ ${uah(minAfter)}`,
+        meta: `план · від ${odds2(l.min)}`,
         barW: w(minAfter),
         afterVal: minAfter,
       };
-    return {
-      key: `s${i}`,
-      idx: i,
-      kind: "plan",
-      n: nn(i),
-      stake: `≈ ${uah(s.startAmount)}`,
-      after: `→ ≈ ${uah(minAfter)}`,
-      meta: `план · від ${odds2(l.min)}`,
-      barW: w(minAfter),
-      afterVal: minAfter,
-    };
-  });
+    },
+  );
 
   const miles: [number, string][] = [];
   if (l.start * 10 < l.target) miles.push([l.start * 10, "×10 від старту"]);
@@ -667,7 +801,9 @@ function buildStairs(goal: Goal) {
 
   const from = Math.max(0, l.done - 3);
   const to = Math.min(steps.length - 1, l.done + 4);
-  const windowRows = rows.filter((_, i) => rowStepIdx[i] >= from && rowStepIdx[i] <= to);
+  const windowRows = rows.filter(
+    (_, i) => rowStepIdx[i] >= from && rowStepIdx[i] <= to,
+  );
   return { l, rows, windowRows };
 }
 
@@ -683,18 +819,33 @@ export function GoalResultDialog({
   onClose: () => void;
   onCreate: () => void;
 }) {
-  const r = useMemo(() => (goal ? buildResult(goal, bets) : null), [goal, bets]);
+  const r = useMemo(
+    () => (goal ? buildResult(goal, bets) : null),
+    [goal, bets],
+  );
   return (
     <Dialog open={!!goal} onOpenChange={(open) => !open && onClose()}>
       {goal && r && (
-        <DialogContent hideCloseButton className="mqt-dialog is-wide mqg-dialog">
+        <DialogContent
+          hideCloseButton
+          className="mqt-dialog is-wide mqg-dialog"
+        >
           <div className="mqt-dialog-head">
-            <span className={`mqg-result-badge${r.ok ? " is-ok" : ""}`} aria-hidden="true">
-              {r.ok ? <Check size={28} strokeWidth={2.4} /> : <Info size={26} strokeWidth={2} />}
+            <span
+              className={`mqg-result-badge${r.ok ? " is-ok" : ""}`}
+              aria-hidden="true"
+            >
+              {r.ok ? (
+                <Check size={28} strokeWidth={2.4} />
+              ) : (
+                <Info size={26} strokeWidth={2} />
+              )}
             </span>
             <div className="mqt-dialog-titles">
               <p className="mqt-dialog-kicker">Підсумок цілі</p>
-              <DialogTitle>{r.ok ? "Ціль досягнута" : "Ціль не виконана"}</DialogTitle>
+              <DialogTitle>
+                {r.ok ? "Ціль досягнута" : "Ціль не виконана"}
+              </DialogTitle>
               <DialogDescription className="mqg-head-meta">
                 <strong>{goal.name}</strong>
                 <span className="mqg-head-chip">
@@ -730,7 +881,9 @@ export function GoalResultDialog({
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
-                <span style={{ width: `${Math.max(r.pct, 1.5)}%` } as CSSProperties} />
+                <span
+                  style={{ width: `${Math.max(r.pct, 1.5)}%` } as CSSProperties}
+                />
               </div>
             </section>
 
@@ -765,7 +918,13 @@ export function GoalResultDialog({
               <div className="mqg-grid2">
                 <div className="mqt-tile">
                   <span>Загальний прибуток</span>
-                  <strong className={r.profit > 0 ? "mqg-up" : r.profit < 0 ? "mqg-down" : ""}>{signedUah(r.profit)}</strong>
+                  <strong
+                    className={
+                      r.profit > 0 ? "mqg-up" : r.profit < 0 ? "mqg-down" : ""
+                    }
+                  >
+                    {signedUah(r.profit)}
+                  </strong>
                 </div>
                 <div className="mqt-tile">
                   <span>Середня ставка</span>
@@ -800,9 +959,16 @@ export function GoalResultDialog({
             </section>
           </div>
           <div className="mqt-dialog-foot mqg-foot">
-            <span className="mqg-foot-note">Записи цілі залишаються в журналі — їх можна розібрати в Аналітиці.</span>
+            <span className="mqg-foot-note">
+              Записи цілі залишаються в журналі — їх можна розібрати в
+              Аналітиці.
+            </span>
             <DialogClose className="mqt-btn-outline">Закрити</DialogClose>
-            <SwapPill label="Нова ціль" onClick={onCreate} icon={<Plus size={16} strokeWidth={2.2} />} />
+            <SwapPill
+              label="Нова ціль"
+              onClick={onCreate}
+              icon={<Plus size={16} strokeWidth={2.2} />}
+            />
           </div>
         </DialogContent>
       )}
@@ -838,8 +1004,12 @@ function buildResult(goal: Goal, bets: Bet[]) {
   const ok = goal.status === "completed";
   const pct = Math.max(0, Math.min(getGoalProgress(goal), 100));
   const startMs = new Date(goal.createdAt).getTime();
-  const endMs = goal.completedAt ? new Date(goal.completedAt).getTime() : Date.now();
-  const days = Number.isFinite(startMs) ? Math.max(1, Math.ceil((endMs - startMs) / 86400000)) : 0;
+  const endMs = goal.completedAt
+    ? new Date(goal.completedAt).getTime()
+    : Date.now();
+  const days = Number.isFinite(startMs)
+    ? Math.max(1, Math.ceil((endMs - startMs) / 86400000))
+    : 0;
 
   let a = { label: "", value: "", note: "" };
   let b = { label: "", value: "", note: "" };
@@ -849,31 +1019,58 @@ function buildResult(goal: Goal, bets: Bet[]) {
     a = {
       label: "Заробили",
       value: signedUah(cur),
-      note: cur >= target ? `на ${uah(cur - target)} більше за ціль` : `до цілі бракувало ${uah(target - cur)}`,
+      note:
+        cur >= target
+          ? `на ${uah(cur - target)} більше за ціль`
+          : `до цілі бракувало ${uah(target - cur)}`,
     };
-    b = { label: "Ціль була", value: uah(target), note: `виконано на ${pct1(target ? (cur / target) * 100 : 0)}` };
+    b = {
+      label: "Ціль була",
+      value: uah(target),
+      note: `виконано на ${pct1(target ? (cur / target) * 100 : 0)}`,
+    };
   } else if (goal.type === "ladder") {
     const l = ladderNumbers(goal);
     a = {
       label: "Банк наприкінці",
       value: uah(l.bank),
-      note: l.start ? `×${odds2(l.bank / l.start).replace(/,?0+$/, "")} від стартових ${uah(l.start)}` : "",
+      note: l.start
+        ? `×${odds2(l.bank / l.start).replace(/,?0+$/, "")} від стартових ${uah(l.start)}`
+        : "",
     };
     b = {
       label: ok ? "Пройдено" : "Зупинилась",
-      value: ok ? `${l.done} ${stepsWord(l.done)}` : `Крок ${Math.min(l.done + 1, l.total)} з ${l.total}`,
+      value: ok
+        ? `${l.done} ${stepsWord(l.done)}`
+        : `Крок ${Math.min(l.done + 1, l.total)} з ${l.total}`,
       note: `ціль ${uah(l.target)}`,
     };
   } else if (goal.type === "roi") {
     const cur = goal.currentROI || 0;
     const target = goal.targetROI || 0;
-    a = { label: "Досягнутий ROI", value: pct1(cur), note: cur >= target ? "ціль перевищено або досягнуто" : "нижче за ціль" };
-    b = { label: "Цільовий ROI", value: pct1(target), note: ok ? "виконано" : "не виконано" };
+    a = {
+      label: "Досягнутий ROI",
+      value: pct1(cur),
+      note: cur >= target ? "ціль перевищено або досягнуто" : "нижче за ціль",
+    };
+    b = {
+      label: "Цільовий ROI",
+      value: pct1(target),
+      note: ok ? "виконано" : "не виконано",
+    };
   } else {
     const cur = goal.currentWinRate || 0;
     const target = goal.targetWinRate || 0;
-    a = { label: "Досягнутий Win Rate", value: pct1(cur), note: `${count(wins)} ${plural(wins, "перемога", "перемоги", "перемог")} із ${count(total)} ставок` };
-    b = { label: "Цільовий Win Rate", value: pct1(target), note: ok ? "виконано" : "не виконано" };
+    a = {
+      label: "Досягнутий Win Rate",
+      value: pct1(cur),
+      note: `${count(wins)} ${plural(wins, "перемога", "перемоги", "перемог")} із ${count(total)} ставок`,
+    };
+    b = {
+      label: "Цільовий Win Rate",
+      value: pct1(target),
+      note: ok ? "виконано" : "не виконано",
+    };
   }
   return { ok, pct, total, wins, losses, staked, profit, avgOdds, days, a, b };
 }
@@ -894,7 +1091,11 @@ export function DeleteGoalDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideCloseButton role="alertdialog" className="mqt-dialog is-narrow mqg-dialog">
+      <DialogContent
+        hideCloseButton
+        role="alertdialog"
+        className="mqt-dialog is-narrow mqg-dialog"
+      >
         <div className="mqt-dialog-body is-delete">
           <div className="mqt-delete-top">
             <span className="mqt-delete-icon">
@@ -920,17 +1121,25 @@ export function DeleteGoalDialog({
                 </span>
               </div>
               <span className="mqg-bar is-thin" aria-hidden="true">
-                <span style={{ width: `${Math.max(vm.pct, 1.5)}%` } as CSSProperties} />
+                <span
+                  style={
+                    { width: `${Math.max(vm.pct, 1.5)}%` } as CSSProperties
+                  }
+                />
               </span>
             </div>
           )}
           <DialogDescription className="mqt-danger-text">
-            Ціль і її прогрес буде видалено. Записи в журналі залишаться, але більше не
-            рахуватимуться в цій цілі. Дію неможливо скасувати.
+            Ціль і її прогрес буде видалено. Записи в журналі залишаться, але
+            більше не рахуватимуться в цій цілі. Дію неможливо скасувати.
           </DialogDescription>
         </div>
         <div className="mqt-dialog-foot">
-          <button type="button" className="mqt-btn-outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            className="mqt-btn-outline"
+            onClick={() => onOpenChange(false)}
+          >
             Скасувати
           </button>
           <button type="button" className="mqt-btn-danger" onClick={onDelete}>
