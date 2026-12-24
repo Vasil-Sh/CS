@@ -1,3 +1,4 @@
+import { UserName } from "@/components/shell/UserName";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProfileIcon } from "./profileIcons";
 import SubscriptionCard from "./SubscriptionCard";
@@ -1350,7 +1351,8 @@ export default function ProfileV4(p: ProfileV4Props) {
         >
           <div className="mq4p-copy">
             <span className={`mq4p-url${copied ? " is-copied" : ""}`}>
-              {publicUrl.replace(/^https?:\/\//, "")}
+              {window.location.host}/user/
+              <UserName username={p.username} at={false} />
             </span>
             <button
               type="button"
@@ -1392,6 +1394,19 @@ export default function ProfileV4(p: ProfileV4Props) {
               label="Очікувані — лише після завершення"
               on={prefs.publicPendingAfterFinish}
               onChange={(v) => setPrefs({ publicPendingAfterFinish: v })}
+            />
+          </div>
+          <div className="mq4p-setrow">
+            <span>
+              <b>Показувати юзернейм</b>
+              <span className="mq4p-k">
+                якщо вимкнено — заблюрений на цьому пристрої
+              </span>
+            </span>
+            <Toggle
+              label="Показувати юзернейм"
+              on={prefs.showUsername}
+              onChange={(v) => setPrefs({ showUsername: v })}
             />
           </div>
           <div className="mq4p-setrow">

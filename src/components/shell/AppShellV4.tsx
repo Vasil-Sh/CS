@@ -1,3 +1,4 @@
+import { UserName } from "./UserName";
 // ═══════════════════════════════════════════
 // App shell v4 — top pill navigation on the web, bottom bar on phones
 // (макет: «Профіль v4 · Main» хедер, «Меню акаунта і вихід», «Мобільна · меню відкрите»)
@@ -564,7 +565,9 @@ export default function AppShellV4({
               telegram={telegram}
               className="mq4s-ava"
             />
-            <span className="mq4s-acc-name">@{username}</span>
+            <span className="mq4s-acc-name">
+              <UserName username={username} />
+            </span>
             <ShellIcon k="chev" size={12} />
           </button>
           {accOpen && (
@@ -576,8 +579,13 @@ export default function AppShellV4({
                   className="mq4s-ava is-dark"
                 />
                 <span>
-                  <b>@{username}</b>
-                  <span className="mq4s-dim">matchiq · /user/{username}</span>
+                  <b>
+                    <UserName username={username} />
+                  </b>
+                  <span className="mq4s-dim">
+                    matchiq · /user/
+                    <UserName username={username} at={false} />
+                  </span>
                 </span>
               </div>
               {accountItems}
@@ -673,7 +681,9 @@ export default function AppShellV4({
               className="mq4s-ava is-dark"
             />
             <span>
-              <DialogTitle>@{username}</DialogTitle>
+              <DialogTitle>
+                <UserName username={username} />
+              </DialogTitle>
               <DialogDescription className="mq4s-dim">
                 {isPro(username) ? (
                   <>

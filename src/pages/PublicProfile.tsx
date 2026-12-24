@@ -1,3 +1,6 @@
+import { Check, Copy } from "lucide-react";
+import { toast } from "sonner";
+import { UserName, useNameShown } from "@/components/shell/UserName";
 import { IqMark } from "@/components/brand/IqMark";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -193,10 +196,11 @@ export default function PublicProfile() {
     }
   })();
   // Власник дивиться свій журнал, а публічний профіль вимкнено в налаштуваннях
-  const ownHidden =
-    authed &&
-    me.toLowerCase() === username.toLowerCase() &&
-    !readPrefs(me).publicProfile;
+  const own = authed && me.toLowerCase() === username.toLowerCase();
+  const ownHidden = own && !readPrefs(me).publicProfile;
+  // «Показувати юзернейм» вимкнено: власник бачить своє ім'я заблюреним
+  const nameShown = useNameShown(me);
+  const hideName = own && !nameShown;
 
   function updateFilter(key: string, value: string) {
     if (regionRef.current) setLoadingHeight(regionRef.current.offsetHeight);
@@ -261,11 +265,13 @@ export default function PublicProfile() {
   }, [username, game, period, requestKey]);
   useEffect(() => {
     const previous = document.title;
-    document.title = `@${username} — публічна статистика | MatchIQ`;
+    document.title = hideName
+      ? "Публічна статистика | MatchIQ"
+      : `@${username} — публічна статистика | MatchIQ`;
     return () => {
       document.title = previous;
     };
-  }, [username]);
+  }, [username, hideName]);
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 1800);
@@ -276,6 +282,7 @@ export default function PublicProfile() {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
+      toast.success("Посилання скопійовано");
     } catch {
       setShareError(true);
     }
@@ -416,7 +423,7 @@ export default function PublicProfile() {
         <main className="pp4-main" id="public-statistics">
           <section
             className="pp4-id"
-            aria-label={`Картка ${name}: ${gameOptions.find((g) => g.value === game)!.cardLabel}`}
+            aria-label={`Картка ${hideName ? "гравця" : name}: ${gameOptions.find((g) => g.value === game)!.cardLabel}`}
           >
             <UserAvatar
               username={name}
@@ -427,10 +434,10 @@ export default function PublicProfile() {
               <h1
                 style={{
                   // в один рядок: довге ім'я — менший шрифт
-                  ["--fit" as string]: `${Math.max(18, Math.min(38, Math.floor(440 / (name.length + 1))))}px`,
+                  ["--fit" as string]: `${Math.max(16, Math.min(32, Math.floor(340 / (name.length + 1))))}px`,
                 }}
               >
-                @{name}
+                {hideName ? <UserName username={me} /> : `@${name}`}
               </h1>
               <p>
                 Публічний журнал ·{" "}
@@ -447,30 +454,19 @@ export default function PublicProfile() {
             <button
               type="button"
               className={`pp4-share${copied ? " is-done" : ""}`}
+              aria-label={
+                copied ? "Посилання скопійовано" : "Копіювати посилання"
+              }
+              title="Копіювати посилання"
               onClick={share}
             >
-              <span className="pp4-share-i" aria-hidden="true">
-                {copied ? (
-                  "✓"
-                ) : (
-                  <svg viewBox="0 0 16 16" width="15" height="15">
-                    <path
-                      d="M8 10V2.5M5 5.2 8 2.3l3 2.9M3 8.5V13h10V8.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-              </span>
-              {copied ? "Скопійовано" : "Поділитися"}
+              {copied ? (
+                <Check size={18} aria-hidden="true" />
+              ) : (
+                <Copy size={18} aria-hidden="true" />
+              )}
             </button>
           </section>
-          <div className="pp4-sr" role="status">
-            {copied ? "Посилання на профіль скопійовано" : ""}
-          </div>
           {shareError && (
             <div className="pp4-fallback" role="alert">
               <p>Скопіюйте посилання вручну:</p>

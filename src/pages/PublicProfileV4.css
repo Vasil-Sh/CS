@@ -1498,3 +1498,26 @@
   background-size: 8px;
   z-index: 2;
 }
+
+/* ══ Публічний профіль: правки 10 ══ */
+/* копіювати посилання — кругла кнопка з іконкою */
+.pp4-id .pp4-share {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff26;
+  border-radius: 50%;
+}
+.pp4-id .pp4-share.is-done {
+  border-color: #3ddc8466;
+  color: #3ddc84;
+}
+/* не різати хвости літер g, p, _ */
+@media (max-width: 640px) {
+  .pp4-id h1 {
+    line-height: 1.3;
+  }
+}
