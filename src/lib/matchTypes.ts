@@ -60,3 +60,22 @@ export class ApiError extends Error {
     this.details = details;
   }
 }
+
+/** The source sometimes marks a match that has not started yet as finished,
+ *  with no score. It is still ahead, so it stays in the schedule. */
+export function finishedTooEarly(
+  m: {
+    date: string;
+    status?: string;
+    score1?: number | null;
+    score2?: number | null;
+  },
+  now = Date.now(),
+): boolean {
+  return (
+    m.status === "finished" &&
+    !m.score1 &&
+    !m.score2 &&
+    new Date(m.date).getTime() > now
+  );
+}

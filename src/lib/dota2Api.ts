@@ -1,3 +1,4 @@
+import { finishedTooEarly } from "@/lib/matchTypes";
 /**
  * Dota 2 API Service
  * Fetches match data from tips.gg via MatchIQ backend proxy.
@@ -367,6 +368,7 @@ export function getDota2MatchStatus(
 ): "upcoming" | "live" | "finished" {
   const backendStatus = match.status;
 
+  if (finishedTooEarly(match)) return "upcoming";
   // Trust backend "finished" — tips.gg HTML confirmed the match ended.
   if (backendStatus === "finished") return "finished";
 

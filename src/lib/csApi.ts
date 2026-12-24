@@ -1,3 +1,4 @@
+import { finishedTooEarly } from "@/lib/matchTypes";
 // CS2 API Service
 // Fetches match data from MatchIQ backend proxy (tips.gg scraper).
 
@@ -409,6 +410,7 @@ function getTotalMapsNeeded(type: string): number {
 export function getMatchStatus(
   match: ApiMatch,
 ): "upcoming" | "live" | "finished" {
+  if (finishedTooEarly(match)) return "upcoming";
   // Prefer backend-reported status (tips.gg knows better)
   if (match.status === "live" || match.status === "finished")
     return match.status;
