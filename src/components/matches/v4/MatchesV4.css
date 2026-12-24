@@ -1133,7 +1133,7 @@
   display: inline-flex;
   align-items: center;
 }
-.mq4mt-done button {
+.mq4mt-done > button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1149,7 +1149,7 @@
   cursor: pointer;
   text-align: left;
 }
-.mq4mt-done button i {
+.mq4mt-done > button i {
   font-style: normal;
   font-size: 11px;
   padding: 2px 8px;
@@ -3185,12 +3185,31 @@
   flex: none;
   white-space: nowrap;
 }
-.mq4mt-done button .is-g {
+.mq4mt-done > button .is-g {
   color: #0a7a37;
 }
-.mq4mt-done button .is-r {
+.mq4mt-done > button .is-r {
   color: #c2412c;
 }
-.mq4mt-done button .mq4a-mut b {
+.mq4mt-done > button .mq4a-mut b {
   white-space: nowrap;
+}
+
+/* завершений без переможця: «Завершено» на місці коефіцієнтів і «+» */
+.mq4m .mq4mt-r > .mq4mt-r-a.is-wide {
+  grid-column: 3 / -1;
+  justify-content: flex-end;
+}
+.mq4m .mq4mt-r-a.is-wide .mq4mt-fin {
+  font-size: 13px;
+  color: #5d6370;
+}
+.mq4mt-odds.is-none.is-void {
+  border-color: transparent;
+}
+/* комп'ютер: коефіцієнти завершених — в одну колонку, хоч би яка назва переможця */
+.mq4mt:not(.mq4m) .mq4mt-done .mq4mt-fin {
+  box-sizing: border-box;
+  width: 140px;
+  justify-content: flex-start;
 }

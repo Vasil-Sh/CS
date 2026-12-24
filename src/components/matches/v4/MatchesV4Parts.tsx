@@ -163,6 +163,10 @@ export function MatchRow({
   const fc = sourceForecast(m);
   const hasOdds = m.odds.team1 > 1 && m.odds.team2 > 1;
   const sc = (v?: number | null) => (v == null ? "" : String(v));
+  // finished without a score: the source has not given the result yet
+  const noScore = fin && !m.score1 && !m.score2;
+  // phone: «Завершено» needs the odds column too
+  const wideFin = phone && fin && (m.score1 ?? 0) === (m.score2 ?? 0);
   const lead1 = (m.score1 ?? 0) > (m.score2 ?? 0);
   const lead2 = (m.score2 ?? 0) > (m.score1 ?? 0);
   const team = (i: 1 | 2) => {
@@ -196,7 +200,7 @@ export function MatchRow({
           ))}
         {(live || fin) && (
           <b className={`mq4mt-sc${lead ? " is-lead" : ""}`}>
-            {sc(score) || "0"}
+            {noScore ? "–" : sc(score) || "0"}
           </b>
         )}
       </span>
@@ -261,7 +265,7 @@ export function MatchRow({
           )}
         </span>
       )}
-      {hasOdds ? (
+      {wideFin ? null : hasOdds ? (
         <span className={`mq4mt-odds${phone ? " is-ph" : ""}`}>
           {odd(1)}
           {odd(2)}
@@ -272,11 +276,14 @@ export function MatchRow({
           )}
         </span>
       ) : (
-        <span className="mq4mt-odds is-none">
-          <span className="mq4a-mut">немає коеф.</span>
+        <span className={`mq4mt-odds is-none${fin ? " is-void" : ""}`}>
+          {!fin && <span className="mq4a-mut">немає коеф.</span>}
         </span>
       )}
-      <span className="mq4mt-r-a" onClick={(e) => e.stopPropagation()}>
+      <span
+        className={`mq4mt-r-a${wideFin ? " is-wide" : ""}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         {onPin && !(phone && multi) && (
           <button
             type="button"
