@@ -48,6 +48,8 @@ export interface ProfilePrefs {
   publicDefaultGame: "all" | "CS2" | "Dota 2";
   /** 3 розділи нижньої панелі на телефоні («Меню» і «+» завжди на місці) */
   navBar: string[] | null;
+  /** off: the username is blurred in the menu and on the own public page */
+  showUsername: boolean;
   /** «Пауза після 3 програшів» з Профілю, коли в основній стратегії її не задано */
   tiltPause: boolean;
 }
@@ -68,6 +70,7 @@ export const DEFAULT_PREFS: ProfilePrefs = {
   publicPendingAfterFinish: true,
   publicDefaultGame: "all",
   navBar: null,
+  showUsername: true,
   tiltPause: false,
 };
 

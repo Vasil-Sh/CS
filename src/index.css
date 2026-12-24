@@ -497,3 +497,18 @@ html {
     width: 100%;
   }
 }
+
+/* тост на телефоні — рівно по центру екрана */
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-x-position="center"] {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+    transform: none !important;
+  }
+  [data-sonner-toaster][data-x-position="center"] .mq-toast {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+  }
+}

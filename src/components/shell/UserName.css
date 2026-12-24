@@ -1,0 +1,6 @@
+.mq-name-hid {
+  filter: blur(0.32em);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}

@@ -137,7 +137,7 @@ describe("Public profile screen", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Очікують результату: 1")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Поділитися" }),
+      screen.getByRole("button", { name: "Копіювати посилання" }),
     ).toBeInTheDocument();
   });
   it("renders real stats, all-game identity and readable match records", async () => {
@@ -239,9 +239,11 @@ describe("Public profile screen", () => {
     });
     mount();
     await screen.findByText("100%");
-    fireEvent.click(screen.getByRole("button", { name: "Поділитися" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Копіювати посилання" }),
+    );
     expect(
-      await screen.findByRole("button", { name: "Скопійовано" }),
+      await screen.findByRole("button", { name: "Посилання скопійовано" }),
     ).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(window.location.href);
   });
@@ -252,7 +254,9 @@ describe("Public profile screen", () => {
     });
     mount();
     await screen.findByText("100%");
-    fireEvent.click(screen.getByRole("button", { name: "Поділитися" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Копіювати посилання" }),
+    );
     expect(await screen.findByLabelText("Посилання на профіль")).toHaveValue(
       window.location.href,
     );

@@ -1,3 +1,4 @@
+import { UserName } from "@/components/shell/UserName";
 // Профіль v4 — телефон (макет «Мобільна · профіль v4», PdMobileFull)
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -39,6 +40,8 @@ function NavScreen(p: {
   value: string[] | null;
   onChange: (v: string[] | null) => void;
   onBack: () => void;
+  nameShown: boolean;
+  onNameShown: (v: boolean) => void;
 }) {
   const [sel, setSel] = useState<string[]>(() => {
     const v = p.value;
@@ -73,6 +76,21 @@ function NavScreen(p: {
           <span className="mq4p-k">Профіль · Налаштування</span>
         </span>
       </div>
+      <section className="mq4m-card mq4n-name" aria-label="Юзернейм">
+        <span>
+          <b>Показувати юзернейм</b>
+          <span className="mq4p-k">
+            {p.nameShown
+              ? "у меню та в публічному профілі"
+              : "заблюрено на цьому телефоні"}
+          </span>
+        </span>
+        <Toggle
+          label="Показувати юзернейм"
+          on={p.nameShown}
+          onChange={p.onNameShown}
+        />
+      </section>
       <section className="mq4m-card" aria-label="Навігація">
         <header className="mq4m-head">
           <h2>Навігація</h2>
@@ -385,6 +403,8 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
   if (navOpen)
     return (
       <NavScreen
+        nameShown={prefs.showUsername}
+        onNameShown={(v) => setPrefs({ showUsername: v })}
         value={prefs.navBar}
         onChange={(v) => setPrefs({ navBar: v })}
         onBack={() => {
@@ -904,7 +924,8 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
       >
         <div className="mq4p-copy">
           <span className={`mq4p-url${vm.copied ? " is-copied" : ""}`}>
-            {vm.publicUrl.replace(/^https?:\/\//, "")}
+            {window.location.host}/user/
+            <UserName username={vm.username} at={false} />
           </span>
           <button
             type="button"

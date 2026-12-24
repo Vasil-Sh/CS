@@ -2972,3 +2972,21 @@ button.mq4p-bar:active {
   background: #3a6cf0;
   color: #fff;
 }
+
+/* Нижня панель: перемикач юзернейму */
+.mq4p.mq4m .mq4n-name {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.mq4n-name > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.mq4n-name b {
+  font-size: 15px;
+  font-weight: 500;
+}
