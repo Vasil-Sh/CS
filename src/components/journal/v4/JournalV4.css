@@ -4008,3 +4008,17 @@
     padding-bottom: 14px;
   }
 }
+
+/* стислий список — одна рамка навколо всіх записів */
+.mq4j-c-list {
+  border: 1px solid #ffffff2e;
+}
+/* «Поділитися» в деталях запису — синя */
+.mq4j-dlg .mq4p-btn.is-outline.mq4j-shb {
+  border-color: #3a6cf0;
+  background: #3a6cf0;
+  color: #fff;
+}
+.mq4j-dlg .mq4p-btn.is-outline.mq4j-shb:hover {
+  background: #2f5bd3;
+}

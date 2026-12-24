@@ -16,7 +16,7 @@ const options: { value: GoalType; label: string; description: string }[] = [
   },
   {
     value: "ladder",
-    label: "Лесенка",
+    label: "Прогресія",
     description: "Відстежувати кроки та банк.",
   },
 ];

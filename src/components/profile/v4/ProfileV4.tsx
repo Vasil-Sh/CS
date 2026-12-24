@@ -432,6 +432,16 @@ export default function ProfileV4(p: ProfileV4Props) {
   );
 
   const selPoint = barSel != null ? bank.series[barSel] || null : null;
+  /** $ moves live inside the stored $ bank: adding or removing one shifts it. */
+  const shiftUsdBank = async (v: number) => {
+    const d = BankrollService.getBankrollData(p.username);
+    await BankrollService.setInitialBank(
+      p.username,
+      Math.max(0, (d?.initialBankUSD || 0) + v),
+      "USD",
+      p.exchangeRate,
+    );
+  };
   /** The × asks first; the removal itself happens in the dialog. */
   const [toRemove, setToRemove] = useState<(typeof movements)[number] | null>(
     null,
@@ -505,18 +515,7 @@ export default function ProfileV4(p: ProfileV4Props) {
           today={today}
           onSave={async (m) => {
             if (m.currency === "USD") {
-              const d = BankrollService.getBankrollData(p.username);
-              const next = Math.max(
-                0,
-                (d?.initialBankUSD || 0) +
-                  (m.kind === "in" ? m.amount : -m.amount),
-              );
-              await BankrollService.setInitialBank(
-                p.username,
-                next,
-                "USD",
-                p.exchangeRate,
-              );
+              await shiftUsdBank(m.kind === "in" ? m.amount : -m.amount);
             }
             v4.addMovement(m);
             bumpBankroll();
@@ -560,18 +559,24 @@ export default function ProfileV4(p: ProfileV4Props) {
   );
 
   const removeMovement = (m: (typeof movements)[number]) => setToRemove(m);
-  const doRemoveMovement = (m: (typeof movements)[number]) => {
+  const doRemoveMovement = async (m: (typeof movements)[number]) => {
+    const v = m.kind === "in" ? m.amount : -m.amount;
+    const usd = m.currency === "USD";
+    if (usd) await shiftUsdBank(-v);
     v4.removeMovement(m.id);
     toast("Рух коштів прибрано", {
       action: {
         label: "Скасувати",
-        onClick: () =>
+        onClick: async () => {
+          if (usd) await shiftUsdBank(v);
           v4.addMovement({
             kind: m.kind,
             amount: m.amount,
             date: m.date,
             note: m.note,
-          }),
+            currency: m.currency,
+          });
+        },
       },
     });
   };

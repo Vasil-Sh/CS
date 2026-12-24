@@ -361,7 +361,7 @@ export default function GoalsV4() {
           kv(
             "Після програшу",
             l.strict
-              ? `лесенка завершиться · −${lm(l, l.start)}`
+              ? `прогресія завершиться · −${lm(l, l.start)}`
               : `знову зі старту · ${lm(l, l.start)}`,
             "is-down",
           ),
@@ -404,7 +404,7 @@ export default function GoalsV4() {
           {g.paused
             ? `На паузі з ${dayMonth(g.pausedAt) || "—"}${g.pauseUntil ? ` до ${dayMonth(g.pauseUntil)}` : ""}: ліміти й темп не рахуються`
             : l
-              ? "весь банк лесенки на одну ставку"
+              ? "весь банк прогресії на одну ставку"
               : c.pace.text}
         </span>
         <div className="mq4g-kvs">{rows}</div>
@@ -519,12 +519,12 @@ export default function GoalsV4() {
             <span>
               <b>{of100(l.chance)}</b>
               <span>
-                з 100{ph ? ` лесенок доходять до ${lm(l, l.target)}` : ""}
+                з 100{ph ? ` прогресій доходять до ${lm(l, l.target)}` : ""}
               </span>
             </span>
             {!ph && (
               <span className="mq4g-cap">
-                лесенок доходять до {lm(l, l.target)}
+                прогресій доходять до {lm(l, l.target)}
               </span>
             )}
           </span>
@@ -906,7 +906,7 @@ export default function GoalsV4() {
               <TypeIco t="winrate" s={12} /> 60%
             </span>
             <span className="mq4g-gk is-glass2">
-              <TypeIco t="ladder" s={12} /> лесенка
+              <TypeIco t="ladder" s={12} /> прогресія
             </span>
           </span>
         </li>

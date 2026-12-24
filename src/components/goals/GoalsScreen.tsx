@@ -1,4 +1,11 @@
-import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -72,7 +79,8 @@ export default function GoalsScreen() {
   // Linked records come from the journal cache; re-read whenever goals change
   // (manual update, create, delete).
   const bets = useMemo<Bet[]>(
-    () => UserDataService.getUserData<Bet[]>(currentUser, "mybets_data", []) || [],
+    () =>
+      UserDataService.getUserData<Bet[]>(currentUser, "mybets_data", []) || [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentUser, h.goals],
   );
@@ -84,7 +92,8 @@ export default function GoalsScreen() {
   const q = search.trim().toLowerCase();
   const shown = pool.filter((g) => !q || g.name.toLowerCase().includes(q));
 
-  const fallback = active.find((g) => g.isPrimary) || active[0] || finished[0] || null;
+  const fallback =
+    active.find((g) => g.isPrimary) || active[0] || finished[0] || null;
   const selected = h.goals.find((g) => g.id === selectedId) || fallback;
 
   const vms = useMemo(() => {
@@ -108,15 +117,21 @@ export default function GoalsScreen() {
     setSelectedId(g.id);
     const el = focusRef.current;
     if (el && el.getBoundingClientRect().top < 0) {
-      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      const reduce = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      el.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "start",
+      });
     }
   };
 
   const switchTab = (next: "active" | "completed") => {
     h.setActiveTab(next);
     const list = next === "active" ? active : finished;
-    if (list.length) setSelectedId((list.find((g) => g.isPrimary) || list[0]).id);
+    if (list.length)
+      setSelectedId((list.find((g) => g.isPrimary) || list[0]).id);
   };
 
   const openCreate = (type?: GoalType) => {
@@ -126,7 +141,8 @@ export default function GoalsScreen() {
 
   // Keep the selection valid after deletions.
   useEffect(() => {
-    if (selectedId && !h.goals.some((g) => g.id === selectedId)) setSelectedId(null);
+    if (selectedId && !h.goals.some((g) => g.id === selectedId))
+      setSelectedId(null);
   }, [h.goals, selectedId]);
 
   const deleteGoalObj = h.goals.find((g) => g.id === h.goalToDelete) || null;
@@ -134,7 +150,10 @@ export default function GoalsScreen() {
   return (
     <div className="mqt-screen mqg-screen">
       {/* ===== Hero ===== */}
-      <section className="mqp-hero is-photo is-compact mqg-hero" aria-label="Цілі">
+      <section
+        className="mqp-hero is-photo is-compact mqg-hero"
+        aria-label="Цілі"
+      >
         <header className="mqp-heading">
           <div>
             <p className="mqp-eyebrow">
@@ -145,8 +164,8 @@ export default function GoalsScreen() {
           </div>
         </header>
         <p className="mqt-hero-copy">
-          Ваш план на банк, ROI чи відсоток перемог. Прив’язуйте записи до цілі —
-          тут видно прогрес, наступний крок і чи тримаєтесь своїх правил.
+          Ваш план на банк, ROI чи відсоток перемог. Прив’язуйте записи до цілі
+          — тут видно прогрес, наступний крок і чи тримаєтесь своїх правил.
         </p>
         <div className="mqg-hero-actions">
           <SwapPill
@@ -175,12 +194,17 @@ export default function GoalsScreen() {
 
       {/* ===== Empty ===== */}
       {h.goals.length === 0 && (
-        <section className="mqp-sheet mqg-empty" aria-labelledby="mqg-empty-title">
+        <section
+          className="mqp-sheet mqg-empty"
+          aria-labelledby="mqg-empty-title"
+        >
           <div className="mqg-empty-head">
             <p className="mqp-kicker">
               <i>01</i> Перша ціль
             </p>
-            <h2 id="mqg-empty-title">Поставте ціль — і MatchIQ вестиме вас до неї</h2>
+            <h2 id="mqg-empty-title">
+              Поставте ціль — і MatchIQ вестиме вас до неї
+            </h2>
             <p>
               Оберіть, що саме хочете досягти. Під час додавання запису вказуйте
               ціль — так прогрес і правила рахуватимуться за вашими ставками.
@@ -188,7 +212,12 @@ export default function GoalsScreen() {
           </div>
           <div className="mqg-type-tiles">
             {TYPE_ORDER.map((t) => (
-              <button key={t} type="button" className="mqg-type-tile" onClick={() => openCreate(t)}>
+              <button
+                key={t}
+                type="button"
+                className="mqg-type-tile"
+                onClick={() => openCreate(t)}
+              >
                 <span className="mqg-ico">
                   <GoalTypeIcon type={t} />
                 </span>
@@ -217,13 +246,18 @@ export default function GoalsScreen() {
       {/* ===== 02 List + 03 guide ===== */}
       {h.goals.length > 0 && (
         <div className="mqt-grid">
-          <section className="mqp-sheet mqt-ledger mqg-list" aria-labelledby="mqg-list-title">
+          <section
+            className="mqp-sheet mqt-ledger mqg-list"
+            aria-labelledby="mqg-list-title"
+          >
             <div className="mqp-sec-head">
               <div>
                 <p className="mqp-kicker">
                   <i>02</i> Мої цілі
                 </p>
-                <h2 id="mqg-list-title">{tab === "active" ? "Активні цілі" : "Завершені цілі"}</h2>
+                <h2 id="mqg-list-title">
+                  {tab === "active" ? "Активні цілі" : "Завершені цілі"}
+                </h2>
                 <p className="mqg-sub">
                   {tab === "active"
                     ? "Натисніть на картку, щоб побачити ціль угорі."
@@ -237,7 +271,12 @@ export default function GoalsScreen() {
                     ["completed", "Завершені", finished.length],
                   ] as const
                 ).map(([id, label, n]) => (
-                  <button key={id} type="button" aria-pressed={tab === id} onClick={() => switchTab(id)}>
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={tab === id}
+                    onClick={() => switchTab(id)}
+                  >
                     {label}
                     <small>{n}</small>
                   </button>
@@ -274,7 +313,11 @@ export default function GoalsScreen() {
                   />
                 ))}
                 {tab === "active" && !q && (
-                  <button type="button" className="mqg-new" onClick={() => openCreate()}>
+                  <button
+                    type="button"
+                    className="mqg-new"
+                    onClick={() => openCreate()}
+                  >
                     <span className="mqg-new-plus">
                       <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
                     </span>
@@ -285,14 +328,20 @@ export default function GoalsScreen() {
               </div>
             ) : (
               <div className="mqg-none">
-                <strong>{q ? "Нічого не знайдено" : "Завершених цілей ще немає"}</strong>
+                <strong>
+                  {q ? "Нічого не знайдено" : "Завершених цілей ще немає"}
+                </strong>
                 <p>
                   {q
                     ? "Спробуйте іншу назву або очистіть пошук."
                     : "Тут з’являться виконані й закриті цілі з результатом."}
                 </p>
                 {q && (
-                  <button type="button" className="mqp-btn-outline is-sm" onClick={() => setSearch("")}>
+                  <button
+                    type="button"
+                    className="mqp-btn-outline is-sm"
+                    onClick={() => setSearch("")}
+                  >
                     Очистити пошук
                   </button>
                 )}
@@ -316,14 +365,21 @@ export default function GoalsScreen() {
                 className="mqt-guide-toggle"
                 aria-expanded={!guideCollapsed}
                 aria-controls="mqg-guide-body"
-                aria-label={guideCollapsed ? "Розгорнути пояснення" : "Згорнути пояснення"}
+                aria-label={
+                  guideCollapsed ? "Розгорнути пояснення" : "Згорнути пояснення"
+                }
                 title={guideCollapsed ? "Розгорнути" : "Згорнути"}
                 onClick={toggleGuide}
               >
                 <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
-            <div className="mqt-guide-reveal" id="mqg-guide-body" aria-hidden={guideCollapsed} inert={guideCollapsed}>
+            <div
+              className="mqt-guide-reveal"
+              id="mqg-guide-body"
+              aria-hidden={guideCollapsed}
+              inert={guideCollapsed}
+            >
               <div className="mqt-guide-body">
                 <ul className="mqg-guide-list">
                   {TYPE_ORDER.map((t) => (
@@ -345,8 +401,8 @@ export default function GoalsScreen() {
                   <span>
                     <strong>Прив’язуйте записи</strong>
                     <small>
-                      У формі «Додати запис» оберіть ціль — запис піде в її прогрес і в
-                      перевірку правил.
+                      У формі «Додати запис» оберіть ціль — запис піде в її
+                      прогрес і в перевірку правил.
                     </small>
                   </span>
                 </div>
@@ -362,7 +418,11 @@ export default function GoalsScreen() {
       </p>
 
       <CreateGoalDialog h={h} />
-      <LadderStairsDialog goal={stairsGoal} onClose={() => setStairsGoal(null)} onAddRecord={() => navigate("/app/my-bets")} />
+      <LadderStairsDialog
+        goal={stairsGoal}
+        onClose={() => setStairsGoal(null)}
+        onAddRecord={() => navigate("/app/my-bets")}
+      />
       <GoalResultDialog
         goal={resultGoal}
         bets={bets}
@@ -405,11 +465,20 @@ const FocusSection = forwardRef<HTMLElement, FocusProps>(function FocusSection(
   const ok = g.status === "completed";
 
   return (
-    <section ref={ref} className="mqp-sheet mqg-focus" aria-labelledby="mqg-focus-title">
+    <section
+      ref={ref}
+      className="mqp-sheet mqg-focus"
+      aria-labelledby="mqg-focus-title"
+    >
       <div className="mqg-focus-main">
         <div className="mqg-focus-titles">
           <p className="mqp-kicker">
-            <i>01</i> {finished ? "Завершена ціль" : g.isPrimary ? "Основна ціль" : "Вибрана ціль"}
+            <i>01</i>{" "}
+            {finished
+              ? "Завершена ціль"
+              : g.isPrimary
+                ? "Основна ціль"
+                : "Вибрана ціль"}
           </p>
           <div className="mqg-chips">
             <span className="mqg-chip">
@@ -418,11 +487,20 @@ const FocusSection = forwardRef<HTMLElement, FocusProps>(function FocusSection(
             </span>
             {g.isPrimary && !finished && (
               <span className="mqg-star">
-                <Star size={12} strokeWidth={0} fill="currentColor" aria-hidden="true" />
+                <Star
+                  size={12}
+                  strokeWidth={0}
+                  fill="currentColor"
+                  aria-hidden="true"
+                />
                 Основна
               </span>
             )}
-            {finished && <span className={`mqg-res${ok ? " is-ok" : ""}`}>{ok ? "Виконано" : "Не виконано"}</span>}
+            {finished && (
+              <span className={`mqg-res${ok ? " is-ok" : ""}`}>
+                {ok ? "Виконано" : "Не виконано"}
+              </span>
+            )}
           </div>
           <h2 id="mqg-focus-title">{g.name}</h2>
         </div>
@@ -442,9 +520,22 @@ const FocusSection = forwardRef<HTMLElement, FocusProps>(function FocusSection(
               </span>
               <span>{vm.pct.toFixed(1).replace(".", ",")}%</span>
             </div>
-            <div className="mqg-track" role="img" aria-label={`Виконано ${l.done} з ${l.total} кроків`}>
+            <div
+              className="mqg-track"
+              role="img"
+              aria-label={`Виконано ${l.done} з ${l.total} кроків`}
+            >
               {Array.from({ length: l.total }, (_, i) => (
-                <span key={i} className={i < l.done ? "is-done" : i === l.done && !finished ? "is-cur" : ""} />
+                <span
+                  key={i}
+                  className={
+                    i < l.done
+                      ? "is-done"
+                      : i === l.done && !finished
+                        ? "is-cur"
+                        : ""
+                  }
+                />
               ))}
             </div>
             <div className="mqg-progress-foot">
@@ -466,7 +557,9 @@ const FocusSection = forwardRef<HTMLElement, FocusProps>(function FocusSection(
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <span style={{ width: `${Math.max(vm.pct, 1.5)}%` } as CSSProperties} />
+              <span
+                style={{ width: `${Math.max(vm.pct, 1.5)}%` } as CSSProperties}
+              />
             </div>
           </div>
         )}
@@ -481,13 +574,17 @@ const FocusSection = forwardRef<HTMLElement, FocusProps>(function FocusSection(
         </dl>
 
         <div className="mqg-rules">
-          <span className={`mqg-rule${discipline.status === "good" ? " is-good" : " is-warn"}`}>
+          <span
+            className={`mqg-rule${discipline.status === "good" ? " is-good" : " is-warn"}`}
+          >
             {discipline.status === "good" ? (
               <Check size={15} strokeWidth={2.4} aria-hidden="true" />
             ) : (
               <AlertTriangle size={15} strokeWidth={2} aria-hidden="true" />
             )}
-            {discipline.status === "good" ? "Правила дотримані" : "Є відхилення від правил"}
+            {discipline.status === "good"
+              ? "Правила дотримані"
+              : "Є відхилення від правил"}
           </span>
           <span className="mqg-linked">Прив’язано записів: {vm.linked}</span>
         </div>
@@ -510,14 +607,26 @@ const FocusSection = forwardRef<HTMLElement, FocusProps>(function FocusSection(
         <p className="mqg-next-note">{next.note}</p>
         <div className="mqg-next-actions">
           {!finished && (
-            <SwapPill label="Додати запис" onClick={onAddRecord} icon={<Plus size={16} strokeWidth={2.2} />} />
+            <SwapPill
+              label="Додати запис"
+              onClick={onAddRecord}
+              icon={<Plus size={16} strokeWidth={2.2} />}
+            />
           )}
           {finished && (
-            <SwapPill label="Підсумок цілі" onClick={onResult} icon={<ArrowRight size={16} strokeWidth={2.2} />} />
+            <SwapPill
+              label="Підсумок цілі"
+              onClick={onResult}
+              icon={<ArrowRight size={16} strokeWidth={2.2} />}
+            />
           )}
           {g.type === "ladder" && (
-            <button type="button" className="mqg-btn-dark-outline" onClick={onStairs}>
-              Деталі лесенки
+            <button
+              type="button"
+              className="mqg-btn-dark-outline"
+              onClick={onStairs}
+            >
+              Деталі прогресії
             </button>
           )}
         </div>
@@ -541,7 +650,16 @@ interface CardProps {
   onDelete: () => void;
 }
 
-function GoalCard({ vm, selected, warn, onSelect, onStar, onStairs, onResult, onDelete }: CardProps) {
+function GoalCard({
+  vm,
+  selected,
+  warn,
+  onSelect,
+  onStar,
+  onStairs,
+  onResult,
+  onDelete,
+}: CardProps) {
   const g = vm.goal;
   const finished = isFinished(g);
   const ok = g.status === "completed";
@@ -562,17 +680,28 @@ function GoalCard({ vm, selected, warn, onSelect, onStar, onStairs, onResult, on
           <small>{vm.typeLabel}</small>
           {g.isPrimary && !finished && (
             <span className="mqg-star is-sm">
-              <Star size={10} strokeWidth={0} fill="currentColor" aria-hidden="true" />
+              <Star
+                size={10}
+                strokeWidth={0}
+                fill="currentColor"
+                aria-hidden="true"
+              />
               Основна
             </span>
           )}
           {finished && (
-            <span className={`mqg-res is-sm${ok ? " is-ok" : ""}`}>{ok ? "Виконано" : "Не виконано"}</span>
+            <span className={`mqg-res is-sm${ok ? " is-ok" : ""}`}>
+              {ok ? "Виконано" : "Не виконано"}
+            </span>
           )}
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="mqg-card-menu" aria-label={`Дії цілі «${g.name}»`}>
+            <button
+              type="button"
+              className="mqg-card-menu"
+              aria-label={`Дії цілі «${g.name}»`}
+            >
               <MoreHorizontal size={20} aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
@@ -586,7 +715,7 @@ function GoalCard({ vm, selected, warn, onSelect, onStar, onStairs, onResult, on
             {g.type === "ladder" && (
               <DropdownMenuItem onSelect={onStairs}>
                 <GoalTypeIcon type="ladder" size={16} />
-                Деталі лесенки
+                Деталі прогресії
               </DropdownMenuItem>
             )}
             {finished && (
@@ -608,12 +737,21 @@ function GoalCard({ vm, selected, warn, onSelect, onStar, onStairs, onResult, on
         <small>{vm.of}</small>
       </span>
       <span className="mqg-card-foot">
-        <span className={`mqg-bar is-thin${finished ? (ok ? " is-ok" : " is-off") : ""}`} aria-hidden="true">
-          <span style={{ width: `${Math.max(vm.pct, 1.5)}%` } as CSSProperties} />
+        <span
+          className={`mqg-bar is-thin${finished ? (ok ? " is-ok" : " is-off") : ""}`}
+          aria-hidden="true"
+        >
+          <span
+            style={{ width: `${Math.max(vm.pct, 1.5)}%` } as CSSProperties}
+          />
         </span>
         <span className="mqg-card-meta">
           <span className={finished ? "" : warn ? "is-warn" : "is-good"}>
-            {finished ? shortDate(g.completedAt) : warn ? "Є відхилення" : "Правила дотримані"}
+            {finished
+              ? shortDate(g.completedAt)
+              : warn
+                ? "Є відхилення"
+                : "Правила дотримані"}
           </span>
           <span>{vm.progressLabel}</span>
         </span>

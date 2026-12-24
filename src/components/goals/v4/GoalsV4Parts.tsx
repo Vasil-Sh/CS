@@ -1,4 +1,4 @@
-// Цілі v4 — дрібні частини: іконки, кільце, графік лесенки, рубежі, ілюстрація.
+// Цілі v4 — дрібні частини: іконки, кільце, графік прогресії, рубежі, ілюстрація.
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { GoalType } from "@/hooks/useGoals";
 import {
@@ -169,7 +169,7 @@ export function LadderChart({ l, phone }: { l: LadderVm; phone?: boolean }) {
         <div
           className={`mq4g-chart${phone ? " is-phone" : ""}`}
           role="group"
-          aria-label="Кроки лесенки — натисніть сходинку"
+          aria-label="Кроки прогресії — натисніть сходинку"
         >
           {ladderLevels(l.bars).map((v) => (
             <span
@@ -306,7 +306,7 @@ export function MilestoneTile({
 export function ChanceText({ l }: { l: LadderVm }) {
   const lose = l.strict
     ? "Решта закінчується після першого програшу."
-    : "У м’якому режимі після програшу лесенка починається знову зі старту.";
+    : "У м’якому режимі після програшу прогресія починається знову зі старту.";
   return (
     <>
       <span>

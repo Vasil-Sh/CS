@@ -274,7 +274,7 @@ export function getGoalTypeLabel(type: GoalType): string {
     case "amount":
       return "Сума";
     case "ladder":
-      return "Лесенка";
+      return "Прогресія";
     case "roi":
       return "ROI";
     case "winrate":

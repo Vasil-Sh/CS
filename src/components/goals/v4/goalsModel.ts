@@ -67,7 +67,7 @@ export const TYPE_LABEL: Record<GoalType, string> = {
   amount: "Сума",
   roi: "ROI",
   winrate: "Відсоток перемог",
-  ladder: "Лесенка",
+  ladder: "Прогресія",
 };
 export const TYPES: GoalType[] = ["amount", "roi", "winrate", "ladder"];
 export const TYPE_CARD: Record<
@@ -93,7 +93,7 @@ export const TYPE_CARD: Record<
     ex: "Напр.: Вінрейт 60% на CS2",
   },
   ladder: {
-    title: "Лесенка",
+    title: "Прогресія",
     desc: "Від старту до цілі кроками — всім банком кроку",
     short: "Від старту до цілі кроками",
     ex: "Напр.: 1 000 → 100 000 ₴",

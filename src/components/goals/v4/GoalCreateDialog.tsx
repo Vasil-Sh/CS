@@ -165,11 +165,11 @@ export function GoalCreateDialog({
     {
       key: "lad",
       type: "ladder",
-      title: "Обережна лесенка ×10",
+      title: "Обережна прогресія ×10",
       sub: "1 000 → 10 000 · коеф. 1,30–1,45",
       star: true,
       form: {
-        name: "Обережна лесенка ×10",
+        name: "Обережна прогресія ×10",
         start: "1 000",
         target: "10 000",
         min: "1,30",
@@ -588,7 +588,7 @@ export function GoalCreateDialog({
               </div>
               {show("odds") && <span className="mq4t-err">{show("odds")}</span>}
               <span className="mq4g-cap">
-                Програш на будь-якому кроці завершує лесенку — вона піде в
+                Програш на будь-якому кроці завершує прогресію — вона піде в
                 «Завершені», а «Ще раз» запустить нову.
               </span>
               {rulesBox}
@@ -637,7 +637,7 @@ export function GoalCreateDialog({
                   </span>
                 )}
                 <span className="mq4g-cap is-lh">
-                  На кожному кроці ставиться весь банк лесенки. Один програш
+                  На кожному кроці ставиться весь банк прогресії. Один програш
                   обнуляє банк кроку — розрахунок плановий і не гарантує
                   результату.
                 </span>
@@ -720,7 +720,7 @@ export function GoalCreateDialog({
             aria-disabled={tried && bad}
             onClick={submit}
           >
-            {ladder ? "Створити лесенку" : "Створити ціль"}
+            {ladder ? "Створити прогресію" : "Створити ціль"}
           </button>
         </div>
       </SwipeSheet>

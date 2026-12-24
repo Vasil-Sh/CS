@@ -985,7 +985,7 @@ export function JournalDetailSheet(
             <>
               <button
                 type="button"
-                className="mq4p-btn is-outline"
+                className="mq4p-btn is-outline mq4j-shb"
                 onClick={() => p.onShare(b)}
               >
                 Поділитися

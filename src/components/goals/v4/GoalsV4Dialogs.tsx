@@ -1014,7 +1014,7 @@ export function GoalResultDialog({
             {ok
               ? "Ціль досягнута!"
               : lad
-                ? `Лесенка зупинилась на кроці ${failStep}`
+                ? `Прогресія зупинилась на кроці ${failStep}`
                 : "Ціль не досягнута"}
           </DialogTitle>
           <DialogDescription className="mq4g-cap">
@@ -1022,7 +1022,7 @@ export function GoalResultDialog({
             {(dayMonth(g.completedAt) || "сьогодні").replace(/\.$/, "")}.
             {lad && !ok
               ? g.steps?.[lad.done]?.actualOdds
-                ? " Програш закрив лесенку."
+                ? " Програш закрив прогресію."
                 : " Ціль завершено вручну."
               : ""}
           </DialogDescription>
@@ -1136,7 +1136,7 @@ export function GoalResultDialog({
             className="mq4p-btn is-green"
             onClick={() => onNext(g)}
           >
-            {ok ? "Наступна ціль →" : lad ? "Нова лесенка" : "Нова ціль"}
+            {ok ? "Наступна ціль →" : lad ? "Нова прогресія" : "Нова ціль"}
           </button>
         </div>
       </SwipeSheet>
@@ -1352,7 +1352,7 @@ export function PendingRecs({
       await cashOutBet(user?.username || "", b, v);
       toast.success("Кешаут записано", {
         description: c.ladder
-          ? "Лесенку перераховано від суми, що повернулась."
+          ? "Прогресію перераховано від суми, що повернулась."
           : undefined,
       });
       setCoId(null);
@@ -1456,11 +1456,11 @@ export function PendingRecs({
           const l = c.ladder;
           const ks = c.pending.map((b) => Number(b.odds) || 0);
           if (l && ks.some((k) => k > 1 && k < l.min - 1e-9))
-            return `Коефіцієнт нижчий за ціль (від ${odds(l.min)}): такий запис не стане кроком лесенки`;
+            return `Коефіцієнт нижчий за ціль (від ${odds(l.min)}): такий запис не стане кроком прогресії`;
           if (l && ks.some((k) => k > l.max + 1e-9))
             return `Коефіцієнт вищий за ціль (до ${odds(l.max)}): крок зарахується після виграшу, але буде позначений «!»`;
           return cashout
-            ? "Крок зарахується, коли позначите результат у Журналі. Закрили раніше в букмекера — натисніть «Кешаут»: лесенка перерахується від суми, що повернулась"
+            ? "Крок зарахується, коли позначите результат у Журналі. Закрили раніше в букмекера — натисніть «Кешаут»: прогресія перерахується від суми, що повернулась"
             : "Крок зарахується, коли позначите результат у Журналі";
         })()}
       </span>
@@ -1711,8 +1711,8 @@ export function GoalRulesDialog({
                 </div>
                 {ladder && (
                   <span className="mq4g-cap is-lh">
-                    Коефіцієнти й кроки лесенки задаються при створенні — щоб
-                    змінити їх, створіть нову лесенку.
+                    Коефіцієнти й кроки прогресії задаються при створенні — щоб
+                    змінити їх, створіть нову прогресію.
                   </span>
                 )}
               </div>

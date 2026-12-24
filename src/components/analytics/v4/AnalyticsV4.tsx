@@ -29,6 +29,7 @@ import {
 import {
   GAME_LABEL,
   PERIODS,
+  bankBase,
   bankModel,
   daysIn,
   dm,
@@ -138,7 +139,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
   const [sheet, setSheet] = useState<false | "period" | "game" | "all">(false);
 
   // data
-  const moves = useMemo(
+  const allMoves = useMemo(
     () =>
       p.username
         ? UserDataService.getUserData<Move[]>(p.username, "bank_movements", [])
@@ -146,7 +147,7 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
     [p.username, p.bets],
   );
   const bankrollVersion = useAppStore((s) => s.bankrollVersion);
-  const start = useMemo(() => {
+  const stored = useMemo(() => {
     const d = UserDataService.getUserData<{
       initialBankUAH?: number;
       initialBank?: number;
@@ -158,6 +159,10 @@ export default function AnalyticsV4(p: AnalyticsV4Props) {
     // bankrollVersion: the bank can be restored from the server after mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.username, f.cur, p.bets, bankrollVersion]);
+  const { start, moves } = useMemo(
+    () => bankBase(stored, allMoves, f.cur),
+    [stored, allMoves, f.cur],
+  );
   const pool = useMemo(() => poolOf(p.bets, f), [p.bets, f]);
   const first = pool.length ? Math.min(...pool.map(tsOf)) : undefined;
   const range = useMemo(() => rangeOf(f, Date.now(), first), [f, first]);

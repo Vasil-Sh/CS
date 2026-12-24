@@ -514,15 +514,27 @@ export default function MatchesV4({
                     .reduce((a, b) => a + (journalProfit(b as JBet) ?? 0), 0);
                 const fmt = (v: number, sign: string) =>
                   `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("uk-UA", { maximumFractionDigits: sign === "$" ? 2 : 0 })} ${sign}`;
-                const parts = [
-                  r.some((b) => b.currency !== "USD")
-                    ? fmt(sum("UAH"), "₴")
-                    : "",
-                  r.some((b) => b.currency === "USD")
-                    ? fmt(sum("USD"), "$")
-                    : "",
-                ].filter(Boolean);
-                return r.length ? `ваші записи ${parts.join(" · ")}` : "";
+                if (!r.length) return "";
+                return (
+                  <>
+                    Ваші записи{" "}
+                    {(["UAH", "USD"] as const)
+                      .filter((c) =>
+                        r.some((b) => (b.currency === "USD") === (c === "USD")),
+                      )
+                      .map((c, i) => {
+                        const v = sum(c);
+                        return (
+                          <span key={c}>
+                            {i > 0 && " · "}
+                            <b className={v > 0 ? "is-g" : v < 0 ? "is-r" : ""}>
+                              {fmt(v, c === "USD" ? "$" : "₴")}
+                            </b>
+                          </span>
+                        );
+                      })}
+                  </>
+                );
               })()}
             </span>
             <span className="mq4mt-done-c">

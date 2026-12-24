@@ -18,7 +18,7 @@ const day = (n: number) => {
 const stakes = [500, 675, 911, 1230, 1661, 2242, 3027, 4087, 5517, 7448];
 const ladder: Goal = {
   id: "l",
-  name: "Лесенка 500 → 10 000 ₴",
+  name: "Прогресія 500 → 10 000 ₴",
   type: "ladder",
   status: "active",
   createdAt: day(9),
