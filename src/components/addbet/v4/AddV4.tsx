@@ -1,3 +1,5 @@
+import { readPrefs } from "@/components/profile/v4/profileV4Model";
+import { activeCur } from "@/components/shell/account";
 // «Додати запис» v4 (макети «Додати запис» · веб і мобільна).
 // The form logic (validation, strategy rules, tilt pause, saving) stays in
 // useBettingForm; this file is only the new look on top of it.
@@ -148,7 +150,12 @@ export default function AddV4(p: AddV4Props) {
   const navigate = useNavigate();
   const [saved, setSaved] = useState<Saved | null>(null);
   const snap = useRef<Saved | null>(null);
+  // the currency the user bets in most; with no records yet — the main one
+  const defaultCurrency = p.bets.length
+    ? activeCur(p.bets)
+    : readPrefs(p.username).mainCurrency;
   const h = useBettingForm({
+    defaultCurrency,
     prefillData: p.prefillData,
     onPrefillConsumed: p.onPrefillConsumed,
     expressMatchesData: p.expressMatchesData,
@@ -2583,7 +2590,7 @@ export default function AddV4(p: AddV4Props) {
           {phone ? (
             <span>
               <span>Банк</span>
-              <b>{moneyR(p.bank.uah)}</b>
+              <b>{moneyR(bank, C === "USD" ? "USD" : "UAH")}</b>
             </span>
           ) : (
             <>

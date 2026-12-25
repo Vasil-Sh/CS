@@ -10,6 +10,25 @@ import { useCallback, useRef } from "react";
  * The sheet styles fix `transform` with !important, so the drag moves the
  * sheet through `bottom` (CSS variables `--kb` and `--drag`, see index.css).
  */
+/** Scroll the block with the focused field so that the field is in its middle. */
+function showFocused(sheet: HTMLElement) {
+  const field = document.activeElement as HTMLElement | null;
+  if (!field?.matches("input, textarea, select") || !sheet.contains(field))
+    return;
+  for (
+    let n = field.parentElement;
+    n && n !== sheet.parentElement;
+    n = n.parentElement
+  ) {
+    if (n.scrollHeight <= n.clientHeight + 1) continue;
+    if (!/auto|scroll/.test(getComputedStyle(n).overflowY)) continue;
+    const box = n.getBoundingClientRect();
+    const f = field.getBoundingClientRect();
+    n.scrollTop += f.top + f.height / 2 - (box.top + box.height / 2);
+    return;
+  }
+}
+
 export function useSwipeClose(onClose: () => void) {
   const cleanup = useRef<(() => void) | null>(null);
   const close = useRef(onClose);
@@ -35,13 +54,26 @@ export function useSwipeClose(onClose: () => void) {
     // iOS keyboard
     el.setAttribute("data-kb", "");
     const vv = window.visualViewport;
+    let lastKb = 0;
+    let timer = 0;
+    // after the sheet has shrunk to the space above the keyboard
+    const reveal = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (el.hasAttribute("data-kb-open")) showFocused(el);
+      }, 60);
+    };
     const onVV = () => {
       if (!vv) return;
       const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
       el.style.setProperty("--kb", `${Math.round(kb)}px`);
       el.style.setProperty("--vvt", `${Math.round(vv.offsetTop)}px`);
       el.toggleAttribute("data-kb-open", kb > 80);
+      // only when the keyboard changes: the user may scroll away meanwhile
+      if (Math.abs(kb - lastKb) > 20) reveal();
+      lastKb = kb;
     };
+    el.addEventListener("focusin", reveal);
     vv?.addEventListener("resize", onVV);
     vv?.addEventListener("scroll", onVV);
     onVV();
@@ -97,6 +129,8 @@ export function useSwipeClose(onClose: () => void) {
     el.addEventListener("touchend", onEnd);
     el.addEventListener("touchcancel", onEnd);
     cleanup.current = () => {
+      window.clearTimeout(timer);
+      el.removeEventListener("focusin", reveal);
       vv?.removeEventListener("resize", onVV);
       vv?.removeEventListener("scroll", onVV);
       el.removeEventListener("touchstart", onStart);

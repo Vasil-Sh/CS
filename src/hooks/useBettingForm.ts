@@ -239,7 +239,11 @@ export function useBettingForm({
   onPrefillConsumed,
   expressMatchesData,
   onExpressMatchesConsumed,
-}: CS2BettingFormProps) {
+  defaultCurrency = "UAH",
+}: CS2BettingFormProps & {
+  /** the currency of a new record: what the user bets in most */
+  defaultCurrency?: "UAH" | "USD";
+}) {
   const { user } = useAuth();
   const currentUser = user?.username || "";
 
@@ -291,6 +295,7 @@ export function useBettingForm({
         ? "Експрес"
         : "Ординар";
     const defaults = getDefaultFormData(undefined, initialCategory);
+    defaults.currency = defaultCurrency;
     // «+ Додати запис» on the Strategies screen picks a (non-primary) strategy
     try {
       const sn = sessionStorage.getItem("mq_prefill_strategy") || "";
@@ -752,9 +757,21 @@ export function useBettingForm({
     validateAgainstStrategy();
   }, [validateAgainstStrategy]);
 
+  // the records arrive after the form: an untouched one takes their currency
+  useEffect(() => {
+    setFormData((prev) =>
+      prev.stake || prev.goalId || prev.currency === defaultCurrency
+        ? prev
+        : { ...prev, currency: defaultCurrency },
+    );
+  }, [defaultCurrency]);
+
   // ── Handlers ──
   const clearForm = () => {
-    setFormData(getDefaultFormData(primaryStrategy?.name));
+    setFormData({
+      ...getDefaultFormData(primaryStrategy?.name),
+      currency: defaultCurrency,
+    });
     setSource("");
     setExpressEvents([]);
     setStrategyViolations([]);
@@ -1175,7 +1192,10 @@ export function useBettingForm({
       else if (mark)
         toast.success("Запис збережено з позначкою «всупереч правилам»");
       else toast.success("Запис успішно створено!");
-      setFormData(getDefaultFormData(primaryStrategy?.name));
+      setFormData({
+        ...getDefaultFormData(primaryStrategy?.name),
+        currency: defaultCurrency,
+      });
       setSource("");
       setExpressEvents([]);
       setStrategyViolations([]);

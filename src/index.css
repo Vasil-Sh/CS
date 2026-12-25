@@ -512,3 +512,14 @@ html {
     margin-inline: auto;
   }
 }
+
+/* клавіатура відкрита: під кнопками шторки не треба місця для смужки «Додому» —
+   більше лишається полям */
+@media (max-width: 640px) {
+  body
+    [data-kb][data-kb-open]
+    :is(.mq4t-dlg-foot, .mq4p-dlg-foot, .mq4g-cfoot, .mqfb-foot) {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+}
