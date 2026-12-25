@@ -276,6 +276,11 @@ export function useRiskV4() {
     [statuses],
   );
 
+  // where a team that keeps winning goes: the «good» status without conditions,
+  // whatever the user has named it
+  const goodName =
+    statuses.find((s) => s.level === "good" && !s.conds.length)?.name || "";
+
   const views = useMemo((): TeamView[] => {
     return teams.map((t) => {
       const status =
@@ -301,8 +306,9 @@ export function useRiskV4() {
       )
         advice = "doubt";
       else if (
+        goodName &&
         status.level !== "block" &&
-        status.name !== "Надійні" &&
+        status.level !== "good" &&
         stats.on.length >= 3 &&
         stats.on.filter((b) => b.result === "Win").length >=
           Math.ceil(stats.on.length * 0.7)
@@ -327,7 +333,7 @@ export function useRiskV4() {
         rosterChanged,
       };
     });
-  }, [teams, byName, statuses, bets, matches]);
+  }, [teams, byName, statuses, bets, matches, goodName]);
 
   const attention = useMemo((): Attention[] => {
     const out: Attention[] = [];
@@ -517,6 +523,7 @@ export function useRiskV4() {
     failed,
     teams,
     statuses,
+    goodName,
     views,
     attention,
     soon,

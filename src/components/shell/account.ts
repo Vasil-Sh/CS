@@ -1,3 +1,9 @@
+import {
+  curOf,
+  profitOf,
+  settled,
+  type Cur,
+} from "@/components/journal/v4/journalV4Model";
 import type { Bet } from "@/types/betting";
 
 const MONTH = 30 * 86_400_000;
@@ -34,4 +40,23 @@ export function isPro(username: string, now = Date.now()): boolean {
   } catch {
     return false;
   }
+}
+
+/** The profit of settled records by currency, the one with more records first.
+ *  Never empty: with no settled records it is 0 in the currency of the rest. */
+export function sumsOf(bets: Bet[]): { cur: Cur; sum: number }[] {
+  const done = bets.filter(settled);
+  const by = (["USD", "UAH"] as const)
+    .map((cur) => {
+      const own = done.filter((b) => curOf(b) === cur);
+      return {
+        cur,
+        n: own.length,
+        sum: own.reduce((a, b) => a + (profitOf(b) ?? 0), 0),
+      };
+    })
+    .filter((x) => x.n)
+    .sort((a, b) => b.n - a.n);
+  if (!by.length) return [{ cur: activeCur(bets), sum: 0 }];
+  return by.map(({ cur, sum }) => ({ cur, sum }));
 }

@@ -46,19 +46,43 @@ export function TeamAv({
 }
 
 /** Coloured status label: «● Не ставити». */
+/** The colour darkened until it reads as text on white (contrast 5.5 : 1). */
+export function inkOf(hex: string): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return "#171a21";
+  const rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  const lin = (v: number) =>
+    v <= 10.3 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4;
+  for (let k = 1; k > 0.1; k -= 0.05) {
+    const [r, g, b] = rgb.map((v) => Math.round(v * k));
+    const l = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    if (1.05 / (l + 0.05) >= 5.5) return `rgb(${r}, ${g}, ${b})`;
+  }
+  return "#171a21";
+}
+
 export function StatusChip({
   s,
   dark,
   big,
+  light,
 }: {
   s: RiskStatus;
   dark?: boolean;
+  /** on white: the same hue, dark enough to read */
+  light?: boolean;
   big?: boolean;
 }) {
   return (
     <span
       className={`mq4r-dl${dark ? " is-dark" : ""}${big ? " is-big" : ""}`}
-      style={dark ? { background: `${s.color}26`, color: s.color } : undefined}
+      style={
+        light
+          ? { background: `${s.color}2e`, color: inkOf(s.color) }
+          : dark
+            ? { background: `${s.color}26`, color: s.color }
+            : undefined
+      }
     >
       <i style={{ background: s.color }} />
       {s.name}

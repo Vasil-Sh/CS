@@ -233,6 +233,9 @@ export interface BankModel {
   drawdown: {
     from: number;
     to: number;
+    /** the bank before the fall and at its lowest */
+    high: number;
+    low: number;
     pct: number;
     back: number | null;
   } | null;
@@ -285,20 +288,35 @@ export function bankModel(
     pk && last && pk.v > 0 && last.v < pk.v
       ? ((last.v - pk.v) / pk.v) * 100
       : null;
-  // the deepest fall from a running peak, and how long it took to get back
-  let dd: BankModel["drawdown"] = null;
-  let top = points[0];
-  points.forEach((p) => {
-    if (p.v > top.v) top = p;
-    const pct = top.v > 0 ? ((p.v - top.v) / top.v) * 100 : 0;
-    if (pct < -0.5 && (!dd || pct < dd.pct))
-      dd = { from: top.t, to: p.t, pct, back: null };
+  // The deepest fall from a running peak, and how long it took to win it back.
+  // Money put in or taken out moves the peak with it: a withdrawal is not a
+  // fall and a deposit does not win anything back.
+  const moveOn = new Map<number, number>();
+  mv.forEach((m) => {
+    const d = startOfDay(new Date(`${m.date}T12:00:00`).getTime());
+    moveOn.set(d, (moveOn.get(d) || 0) + signed(m));
   });
-  const ddv = dd as BankModel["drawdown"];
-  if (ddv) {
-    const level = points.find((p) => p.t === ddv.from)?.v ?? 0;
-    const back = points.find((p) => p.t > ddv.to && p.v >= level);
-    ddv.back = back ? Math.round((back.t - ddv.to) / DAY) : null;
+  let ddv: BankModel["drawdown"] = null;
+  let top = points[0] ? { ...points[0] } : null;
+  for (const p of points.slice(1)) {
+    if (!top) break;
+    top.v += moveOn.get(p.t) || 0;
+    if (p.v >= top.v - 0.005) {
+      if (ddv && ddv.back == null && ddv.from === top.t)
+        ddv.back = Math.round((p.t - ddv.to) / DAY);
+      top = { ...p };
+      continue;
+    }
+    const pct: number = top.v > 0 ? ((p.v - top.v) / top.v) * 100 : 0;
+    if (pct < -0.5 && (!ddv || pct < ddv.pct))
+      ddv = {
+        from: top.t,
+        to: p.t,
+        high: top.v,
+        low: p.v,
+        pct,
+        back: null,
+      };
   }
   const deposits = mv
     .map((m) => ({

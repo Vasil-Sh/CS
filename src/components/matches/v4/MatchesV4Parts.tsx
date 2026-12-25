@@ -539,8 +539,10 @@ export function MatchDetail({
       <span className="mq4mt-d-h">
         <span>
           {head}
-          <b className="mq4mt-d-title">
-            {m.team1} — {m.team2}
+          <b
+            className={`mq4mt-d-title${m.team1.length + m.team2.length > 25 ? " is-long" : ""}`}
+          >
+            <span>{m.team1} —</span> <span>{m.team2}</span>
           </b>
         </span>
         <span className="mq4mt-d-hb">

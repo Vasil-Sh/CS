@@ -3232,3 +3232,32 @@
   width: 10px;
   height: 10px;
 }
+
+/* ── Телефон: назва матчу на всю ширину, під кнопками; переноситься лише
+   цілою командою, коли в один рядок не влазить ── */
+.mq4mt-d.is-ph .mq4mt-d-h {
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.mq4mt-d.is-ph .mq4mt-d-h > span:first-child {
+  display: contents;
+}
+.mq4mt-d.is-ph .mq4mt-d-top {
+  order: 1;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.mq4mt-d.is-ph .mq4mt-d-hb {
+  order: 2;
+}
+.mq4mt-d.is-ph .mq4mt-d-title {
+  order: 3;
+  flex: 0 0 100%;
+}
+.mq4mt-d.is-ph .mq4mt-d-title.is-long {
+  font-size: 19px;
+}
+.mq4mt-d-title > span {
+  display: inline-block;
+  max-width: 100%;
+}

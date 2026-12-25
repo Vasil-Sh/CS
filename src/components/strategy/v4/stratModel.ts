@@ -18,9 +18,6 @@ import {
 
 const int = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 });
 export const num = (n: number) => int.format(Math.round(n)).replace(/\s/g, " ");
-export const uah = (n: number) => `${n < 0 ? "−" : ""}${num(Math.abs(n))} ₴`;
-export const sUah = (n: number) =>
-  `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n))} ₴`;
 export const sPct = (n: number) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.round(Math.abs(n))}%`;
 export { odds2, LOW_DATA };
@@ -232,7 +229,7 @@ export interface StratVm {
   today: number;
   streak: number;
   tiltOn: boolean;
-  month: { profit: number; ok: number; pending: number; bad: number };
+  month: { bets: Bet[]; ok: number; pending: number; bad: number };
   early: boolean;
   plan: number;
 }
@@ -265,9 +262,7 @@ export function stratVm(
   const mStart = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   const mChecks = checks.filter((x) => betTime(x.b) >= mStart);
   const month = {
-    profit: mChecks
-      .filter((x) => isSettled(x.b))
-      .reduce((a, x) => a + (x.b.profit || 0), 0),
+    bets: mChecks.map((x) => x.b),
     ok: mChecks.filter((x) => !x.codes.length && isSettled(x.b)).length,
     pending: mChecks.filter((x) => !isSettled(x.b)).length,
     bad: mChecks.filter((x) => x.codes.length).length,

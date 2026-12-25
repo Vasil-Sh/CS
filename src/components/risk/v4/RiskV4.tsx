@@ -1,3 +1,5 @@
+import { Sums } from "@/components/shell/Sums";
+import { inkOf } from "./RiskV4Parts";
 import { GameMark, GameTag } from "./GameTag";
 // Ризиковані команди v4 (макети RtDark / RtTable / RtEmpty / RtMobile / RtMobileEmpty).
 import { useEffect, useMemo, useState } from "react";
@@ -14,7 +16,6 @@ import {
   gameLabel,
   statusLine,
   teamWord,
-  uah,
   words,
   type Level,
   type RiskStatus,
@@ -195,11 +196,11 @@ export default function RiskV4() {
   const blockV = vm.views.filter((v) => v.status.level === "block");
   const goodV = vm.views.filter((v) => v.status.level === "good");
   const sumBad = blockV.reduce((s, v) => s + v.stats.onProfit, 0);
+  const badOn = blockV.flatMap((v) => v.stats.on);
   const badAfter = blockV.reduce((s, v) => s + v.stats.afterOn, 0);
   const goodOn = goodV.flatMap((v) =>
     v.stats.on.filter((b) => b.result !== "Pending"),
   );
-  const sumGood = goodV.reduce((s, v) => s + v.stats.onProfit, 0);
   const goodWins = goodOn.filter((b) => b.result === "Win").length;
   const withBets = vm.views.filter((v) =>
     v.stats.on.some((b) => b.result !== "Pending"),
@@ -219,6 +220,7 @@ export default function RiskV4() {
     const w = bets.filter((b) => b.result === "Win").length;
     return {
       s,
+      bets,
       n: bets.length,
       wr: bets.length ? Math.round((w / bets.length) * 100) : null,
       profit: vs.reduce((x, v) => x + v.stats.onProfit, 0),
@@ -259,8 +261,8 @@ export default function RiskV4() {
     if (a.kind === "violation") navigate("/app/my-bets");
     else if (a.kind === "doubt")
       doMove(a.view, FALLBACK, "Після позначки статус не підтверджується");
-    else if (a.kind === "promote")
-      doMove(a.view, "Надійні", "Ставки на них виграють");
+    else if (a.kind === "promote" && vm.goodName)
+      doMove(a.view, vm.goodName, "Ставки на них виграють");
     else setTeamKey(a.view.key);
   };
 
@@ -405,7 +407,10 @@ export default function RiskV4() {
         open={effect}
         rows={effectRows}
         sumBad={sumBad}
-        sumGood={sumGood}
+        badOn={badOn}
+        goodOn={goodOn}
+        goodName={goodV[0]?.status.name || "Надійні"}
+        badName={blockV[0]?.status.name || "Не ставити"}
         onClose={() => setEffect(false)}
         onManage={() => {
           setEffect(false);
@@ -597,28 +602,31 @@ export default function RiskV4() {
           ? `Після позначки ${v.stats.afterWins} В · ${v.stats.afterLosses} П — статус не підтверджується`
           : a.kind === "roster"
             ? `Склад змінився ${dayMonth(v.rosterChanged)}${v.next ? ` · грають ${matchWhen(v.next.date)}` : ""}`
-            : `${v.stats.on.length} ${betWord(v.stats.on.length)} на них — ${v.stats.on.filter((b) => b.result === "Win").length} виграли. Може, в «Надійні»?`;
+            : `${v.stats.on.length} ${betWord(v.stats.on.length)} на них — ${v.stats.on.filter((b) => b.result === "Win").length} виграли. Може, в «${vm.goodName}»?`;
     const label =
       a.kind === "violation"
         ? "Відкрити запис"
         : a.kind === "doubt"
           ? `В «${FALLBACK}»`
           : a.kind === "promote"
-            ? "В «Надійні»"
+            ? `В «${vm.goodName}»`
             : "Відкрити";
     const primary = a.kind === "violation" || a.kind === "doubt";
     return (
-      <div key={`${a.kind}:${v.key}`} className="mq4r-att">
+      <div key={`${a.kind}:${v.key}`} className={`mq4r-att is-${a.kind}`}>
         <span
           className="mq4r-att-i"
-          style={{ background: `${ico[1]}26`, color: ico[1] }}
+          style={{
+            background: `${ico[1]}${phone ? "40" : "26"}`,
+            color: phone ? inkOf(ico[1]) : ico[1],
+          }}
         >
           {ico[0]}
         </span>
         <span className="mq4r-att-m">
           <span className="mq4r-att-t">
             <b>{title}</b>
-            <StatusChip s={v.status} dark />
+            <StatusChip s={v.status} dark light={phone} />
           </span>
           <span className="mq4t-cap">{text}</span>
         </span>
@@ -692,7 +700,7 @@ export default function RiskV4() {
               {blockV[0]?.status.name || "Не ставити"}»
             </span>
             <span>
-              <b style={{ color: "#ff8a7a" }}>{uah(sumBad)}</b>{" "}
+              <Sums bets={badOn} />{" "}
               <span className="mq4t-cap">
                 {badAfter ? `${badAfter} після позначки` : "усі до позначки"}
               </span>
@@ -702,7 +710,7 @@ export default function RiskV4() {
               {goodV[0]?.status.name || "Надійні"}»
             </span>
             <span>
-              <b style={{ color: "#3ddc84" }}>{uah(sumGood)}</b>{" "}
+              <Sums bets={goodOn} />{" "}
               <span className="mq4t-cap">
                 {goodOn.length
                   ? `${goodWins} з ${goodOn.length} виграні`
@@ -843,7 +851,7 @@ export default function RiskV4() {
                   </span>
                 )}
               </span>
-              {att ? (
+              {att && att === tip ? null : att ? (
                 <button
                   type="button"
                   className="mq4r-matt-card"
@@ -865,12 +873,12 @@ export default function RiskV4() {
                       <TeamAv team={tip.view.team} size={34} />
                       <span>
                         <b>{tip.view.team.name}</b>
-                        <StatusChip s={tip.view.status} dark />
+                        <StatusChip s={tip.view.status} light />
                       </span>
                     </span>
                     <span className="mq4r-sug-t">
                       {tip.kind === "promote"
-                        ? `${tip.view.stats.on.length} ${betWord(tip.view.stats.on.length)} на них — ${tip.view.stats.on.filter((b) => b.result === "Win").length} виграли. Може, вже «Надійні»?`
+                        ? `${tip.view.stats.on.length} ${betWord(tip.view.stats.on.length)} на них — ${tip.view.stats.on.filter((b) => b.result === "Win").length} виграли. Може, вже «${vm.goodName}»?`
                         : `Після позначки ${tip.view.stats.afterWins} В · ${tip.view.stats.afterLosses} П — статус не підтверджується.`}
                     </span>
                     <span className="mq4r-sug-b">
@@ -880,7 +888,7 @@ export default function RiskV4() {
                         onClick={() => attAction(tip)}
                       >
                         {tip.kind === "promote"
-                          ? "В «Надійні»"
+                          ? `В «${vm.goodName}»`
                           : `В «${FALLBACK}»`}
                       </button>
                       <button
@@ -903,11 +911,10 @@ export default function RiskV4() {
               <span>
                 <b>Чи працюють ваші статуси</b>
                 <span className="mq4t-cap">
-                  {blockV[0]?.status.name || "Не ставити"}{" "}
-                  <b style={{ color: "#ff8a7a" }}>{uah(sumBad)}</b> ·{" "}
+                  {blockV[0]?.status.name || "Не ставити"} <Sums bets={badOn} />{" "}
+                  ·{" "}
                   {badAfter ? `${badAfter} після позначки` : "усі до позначки"}{" "}
-                  · {goodV[0]?.status.name || "Надійні"}{" "}
-                  <b style={{ color: "#3ddc84" }}>{uah(sumGood)}</b>
+                  · {goodV[0]?.status.name || "Надійні"} <Sums bets={goodOn} />
                 </span>
               </span>
               <i className="mq4r-go" aria-hidden="true">
