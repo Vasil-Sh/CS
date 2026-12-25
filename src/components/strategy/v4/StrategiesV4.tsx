@@ -1,3 +1,5 @@
+import { Sums } from "./Sums";
+import { curOf, money, profitOf } from "@/components/journal/v4/journalV4Model";
 // Стратегії v4 (макети StDark / StWide / StEmpty / StMobile / StMobileEmpty / StMobileDetail / StDelete).
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -35,7 +37,6 @@ import {
   recW,
   resultLetter,
   sPct,
-  sUah,
   sortVms,
   stratVm,
   withMode,
@@ -310,7 +311,9 @@ export default function StrategiesV4() {
             <i className={l === "В" ? "is-w" : l === "П" ? "is-l" : ""}>{l}</i>
             {ddmm(new Date(b.date).getTime())} ·{" "}
             {matchShort(b).split(" vs ")[0]} {pickOf(b).slice(0, 14)}
-            {b.result === "Pending" ? " · очікує" : ` · ${sUah(b.profit || 0)}`}
+            {b.result === "Pending"
+              ? " · очікує"
+              : ` · ${money(profitOf(b) ?? 0, curOf(b), true)}`}
             {bad ? " · проти умови" : ""}
           </span>
         );
@@ -364,9 +367,7 @@ export default function StrategiesV4() {
         </span>
         <span className="mq4s-tile">
           <span className="mq4s-cap">Цього місяця</span>
-          <b className={m.profit > 0 ? "is-g" : m.profit < 0 ? "is-r" : ""}>
-            {sUah(m.profit)}
-          </b>
+          <Sums bets={m.bets} />
           <span className="mq4s-mbar" aria-hidden="true">
             <i className="is-ok" style={{ flex: m.ok / mTotal || 0 }} />
             <i className="is-wait" style={{ flex: m.pending / mTotal || 0 }} />
@@ -690,14 +691,7 @@ export default function StrategiesV4() {
             )}
             <span className="mq4s-ft">
               <span className="mq4s-mut">
-                {v.recs.length} {recW(v.recs.length)} ·{" "}
-                <b
-                  className={
-                    v.st.profit < 0 ? "is-r" : v.st.profit > 0 ? "is-g" : ""
-                  }
-                >
-                  {sUah(v.st.profit)}
-                </b>
+                {v.recs.length} {recW(v.recs.length)} · <Sums bets={v.recs} />
                 {v.st.pending ? ` · ${v.st.pending} очікує` : ""}
               </span>
               <b className={v.badN ? "is-a" : "is-g"}>
@@ -899,11 +893,7 @@ export default function StrategiesV4() {
           </span>
         </span>
         <span>
-          <b
-            className={v.st.profit < 0 ? "is-r" : v.st.profit > 0 ? "is-g" : ""}
-          >
-            {sUah(v.st.profit)}
-          </b>
+          <Sums bets={v.recs} />
           <span>
             Прибуток · {v.recs.length} {recW(v.recs.length)}
           </span>
@@ -1039,11 +1029,11 @@ export default function StrategiesV4() {
                     ? "Очікує"
                     : "✓ За правилами"}
               </span>
-              <b
-                className={`mq4s-famt ${(x.b.profit || 0) > 0 ? "is-g" : (x.b.profit || 0) < 0 ? "is-r" : ""}`}
-              >
-                {x.b.result === "Pending" ? "очікує" : sUah(x.b.profit || 0)}
-              </b>
+              {x.b.result === "Pending" ? (
+                <b className="mq4s-famt">очікує</b>
+              ) : (
+                <Sums bets={[x.b]} className="mq4s-famt" />
+              )}
             </div>
           );
         })}

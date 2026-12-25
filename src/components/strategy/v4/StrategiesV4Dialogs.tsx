@@ -1,3 +1,4 @@
+import { Sums } from "./Sums";
 // Стратегії v4 — шторка правил (StMobileDetail) і «Прибрати» (StDelete / StMobileDelete).
 import { useEffect, useState } from "react";
 import {
@@ -17,7 +18,6 @@ import {
   pickOf,
   recW,
   sPct,
-  sUah,
   type RuleRow,
   type StratVm,
 } from "./stratModel";
@@ -107,13 +107,7 @@ export function StrategyDetailSheet({
                   </span>
                 </span>
                 <span>
-                  <b
-                    className={
-                      v.st.profit < 0 ? "is-r" : v.st.profit > 0 ? "is-g" : ""
-                    }
-                  >
-                    {sUah(v.st.profit)}
-                  </b>
+                  <Sums bets={v.recs} />
                   <span>
                     Прибуток · {v.recs.length} {recW(v.recs.length)}
                   </span>

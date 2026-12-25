@@ -1,6 +1,12 @@
 // Стратегії v4 — розрахунки для екрана (StDark / StMobile / StEmpty).
 import type { ActionMode, CS2Strategy } from "@/types/strategy";
 import type { Bet } from "@/types/betting";
+import { activeCur } from "@/components/shell/account";
+import {
+  curOf,
+  profitOf,
+  type Cur,
+} from "@/components/journal/v4/journalV4Model";
 import {
   LOW_DATA,
   betTime,
@@ -18,9 +24,6 @@ import {
 
 const int = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 });
 export const num = (n: number) => int.format(Math.round(n)).replace(/\s/g, " ");
-export const uah = (n: number) => `${n < 0 ? "−" : ""}${num(Math.abs(n))} ₴`;
-export const sUah = (n: number) =>
-  `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n))} ₴`;
 export const sPct = (n: number) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.round(Math.abs(n))}%`;
 export { odds2, LOW_DATA };
@@ -232,7 +235,7 @@ export interface StratVm {
   today: number;
   streak: number;
   tiltOn: boolean;
-  month: { profit: number; ok: number; pending: number; bad: number };
+  month: { bets: Bet[]; ok: number; pending: number; bad: number };
   early: boolean;
   plan: number;
 }
@@ -265,9 +268,7 @@ export function stratVm(
   const mStart = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   const mChecks = checks.filter((x) => betTime(x.b) >= mStart);
   const month = {
-    profit: mChecks
-      .filter((x) => isSettled(x.b))
-      .reduce((a, x) => a + (x.b.profit || 0), 0),
+    bets: mChecks.map((x) => x.b),
     ok: mChecks.filter((x) => !x.codes.length && isSettled(x.b)).length,
     pending: mChecks.filter((x) => !isSettled(x.b)).length,
     bad: mChecks.filter((x) => x.codes.length).length,
@@ -290,6 +291,25 @@ export function stratVm(
     early: st.settled < LOW_DATA,
     plan: s.expectedROI || 0,
   };
+}
+
+/** The profit of settled records by currency, the one with more records first.
+ *  Never empty: with no settled records it is 0 in the currency of the rest. */
+export function sumsOf(bets: Bet[]): { cur: Cur; sum: number }[] {
+  const done = bets.filter(isSettled);
+  const by = (["USD", "UAH"] as const)
+    .map((cur) => {
+      const own = done.filter((b) => curOf(b) === cur);
+      return {
+        cur,
+        n: own.length,
+        sum: own.reduce((a, b) => a + (profitOf(b) ?? 0), 0),
+      };
+    })
+    .filter((x) => x.n)
+    .sort((a, b) => b.n - a.n);
+  if (!by.length) return [{ cur: activeCur(bets), sum: 0 }];
+  return by.map(({ cur, sum }) => ({ cur, sum }));
 }
 
 export const resultLetter = (b: Bet) =>

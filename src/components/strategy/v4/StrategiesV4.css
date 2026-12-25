@@ -3069,3 +3069,37 @@ span.mq4s-mode {
 .mq4m .mq4s-focus-top .mq4s-mname.is-long h2 {
   font-size: 19px;
 }
+
+/* ── Телефон: картка основної стратегії — лінії між назвою, поясненням,
+   записами й плитками ── */
+.mq4m .mq4s-focus-top {
+  row-gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #ffffff17;
+}
+.mq4m .mq4s-focus-top::before {
+  height: 1px;
+  margin-bottom: 0;
+  background: #ffffff17;
+}
+.mq4m .mq4s-focus > .mq4s-recs {
+  padding-bottom: 14px;
+}
+.mq4m .mq4s-focus > .mq4s-tiles {
+  padding-top: 14px;
+  border-top: 1px solid #ffffff17;
+  margin-top: -14px;
+}
+/* $ і ₴ в одній плитці — кожна сума ціла */
+.mq4s-tile b > span {
+  white-space: nowrap;
+}
+.mq4s-dot {
+  font-style: normal;
+}
+.mq4m .mq4s-tile b > span:not(:only-child) {
+  display: block;
+}
+.mq4m .mq4s-tile .mq4s-dot {
+  display: none;
+}
