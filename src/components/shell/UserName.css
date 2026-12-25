@@ -4,3 +4,7 @@
   -webkit-user-select: none;
   pointer-events: none;
 }
+/* a title that cuts long names would cut the blur into a hard-edged box */
+:is(h1, h2, b, span):has(> .mq-name-hid) {
+  overflow: visible !important;
+}
