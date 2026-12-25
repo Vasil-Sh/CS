@@ -1,3 +1,4 @@
+import { GameMark, GameTag } from "./GameTag";
 // Ризиковані команди v4 (макети RtDark / RtTable / RtEmpty / RtMobile / RtMobileEmpty).
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -534,7 +535,7 @@ export default function RiskV4() {
           <span className="mq4r-nm">{v.team.name}</span>
           {v.team.until && <ExpChip until={v.team.until} />}
         </span>
-        <span className="mq4r-gchip">{gameLabel(v.team.game)}</span>
+        <GameTag game={v.team.game} short={!phone} />
         {phone && <Ico n="chev" s={14} />}
       </span>
       <span className={`mq4r-nt${v.team.notes ? "" : " none"}`}>
@@ -922,6 +923,7 @@ export default function RiskV4() {
                     aria-pressed={game === k}
                     onClick={() => setGame(k)}
                   >
+                    {k !== "all" && <GameMark game={k} />}
                     {k === "all" ? "Усі" : k === "cs2" ? "CS2" : "Dota 2"}
                     <span>{counts[k]}</span>
                   </button>
@@ -1098,6 +1100,7 @@ export default function RiskV4() {
               aria-pressed={game === k}
               onClick={() => setGame(k)}
             >
+              {k !== "all" && <GameMark game={k} />}
               {k === "all" ? "Усі ігри" : k === "cs2" ? "CS2" : "Dota 2"}{" "}
               <i>{counts[k]}</i>
             </button>
@@ -1362,7 +1365,10 @@ function RiskTable({
           <TeamAv team={v.team} size={32} />
           <span className="mq4r-tn">
             <b>{v.team.name}</b>
-            <span>{gameLabel(v.team.game)}</span>
+            <span>
+              <GameMark game={v.team.game} />
+              {gameLabel(v.team.game)}
+            </span>
           </span>
           <span className="mq4r-tst">
             <span className="mq4r-sl">

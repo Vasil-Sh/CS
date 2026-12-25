@@ -216,7 +216,10 @@ export function statusLine(s: RiskStatus) {
 // ── Bets with a team ──
 const splitMatch = (m: string) =>
   (m || "").split(/\s+(?:vs\.?|v|—|–|-)\s+/i).map((x) => x.trim());
-export function involves(b: Bet, t: { name: string }) {
+/** NAVI in CS2 and NAVI in Dota 2 are two teams: a record counts for its own
+ *  game only (one saved without a game — for both). */
+export function involves(b: Bet, t: { name: string; game?: string }) {
+  if (b.game && t.game && gameKey(b.game) !== gameKey(t.game)) return false;
   const sides = [b.team1, b.team2].filter(Boolean) as string[];
   const names = sides.length ? sides : splitMatch(b.match);
   return names.some((n) => teamNamesMatch(n, t.name));

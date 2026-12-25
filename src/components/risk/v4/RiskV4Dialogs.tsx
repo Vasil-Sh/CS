@@ -1,3 +1,4 @@
+import { GameMark, GameTag } from "./GameTag";
 // Шторки й вікна реєстру команд (RtAdd / RtEdit / RtMobileTeam / RtMobileMove / RtDelete /
 // RtStatuses / RtStatusNew / RtStatusDelete / RtEffect / RtImport / RtExport).
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
@@ -305,6 +306,7 @@ export function TeamFormDialog({
                     aria-pressed={game === g}
                     onClick={() => setGame(g)}
                   >
+                    <GameMark game={g} />
                     {g === "CS" ? "CS2" : "Dota 2"}
                   </button>
                 ))}
@@ -518,6 +520,7 @@ export function TeamSheet({
                 <TeamAv team={v.team} size={48} dark />
                 <span>
                   <span className="mq4t-cap">
+                    <GameMark game={v.team.game} />
                     {gameLabel(v.team.game)}
                     {v.team.since ? ` · змінено ${dayMonth(v.team.since)}` : ""}
                   </span>
@@ -895,6 +898,7 @@ export function DeleteTeamDialog({
                 <span>
                   <b>{view.team.name}</b>
                   <span>
+                    <GameMark game={view.team.game} />
                     {gameLabel(view.team.game)}
                     {view.team.notes
                       ? ` · «${view.team.notes.slice(0, 40)}${view.team.notes.length > 40 ? "…" : ""}»`
@@ -1460,6 +1464,7 @@ export function StatusDeleteDialog({
               <span>
                 <b>{v.team.name}</b>
                 <span>
+                  <GameMark game={v.team.game} />
                   {gameLabel(v.team.game)}
                   {v.team.notes ? ` · «${v.team.notes.slice(0, 36)}»` : ""}
                 </span>
@@ -1775,9 +1780,7 @@ export function ImportDialog({
                     return (
                       <span key={teamKey(d.t)} className="mq4r-idrow">
                         <b>{d.t.name}</b>
-                        <span className="mq4r-gchip">
-                          {gameLabel(d.t.game)}
-                        </span>
+                        <GameTag game={d.t.game} />
                         <em className={d.kind === "new" ? "is-g" : "is-y"}>
                           {d.kind === "new" ? "нова" : "зміна"}
                         </em>
