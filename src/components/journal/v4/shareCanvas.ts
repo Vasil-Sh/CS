@@ -1,3 +1,5 @@
+import { gameKey } from "@/components/risk/v4/riskModel";
+import { GAME_MARK } from "./gameMarks";
 // Квиток / рядок для «Поділитися записом», намальований прямо на canvas.
 // Те саме зображення йде і в прев'ю, і в PNG — без SVG і зовнішніх шрифтів,
 // тож Safari на iPhone не «псує» полотно і копіювання/збереження працюють.
@@ -122,6 +124,8 @@ function wrap(
   lines: number,
   f: string,
   c: string,
+  /** room left at the start of the first line (for the mark of the game) */
+  indent = 0,
 ) {
   ctx.font = f;
   const words = s.split(/\s+/);
@@ -129,7 +133,8 @@ function wrap(
   let cur = "";
   for (const w of words) {
     const next = cur ? `${cur} ${w}` : w;
-    if (ctx.measureText(next).width > max && cur) {
+    const room = out.length ? max : max - indent;
+    if (ctx.measureText(next).width > room && cur) {
       out.push(cur);
       cur = w;
     } else cur = next;
@@ -138,7 +143,10 @@ function wrap(
   const shown = out.slice(0, lines);
   if (out.length > lines)
     shown[lines - 1] = shown[lines - 1] + " " + out.slice(lines).join(" ");
-  shown.forEach((l, i) => text(ctx, l, x, y + i * lh, { f, c, max }));
+  shown.forEach((l, i) => {
+    const dx = i ? 0 : indent;
+    text(ctx, l, x + dx, y + i * lh, { f, c, max: max - dx });
+  });
   return y + (shown.length - 1) * lh;
 }
 
@@ -166,6 +174,26 @@ function brand(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
     f: font(800, s * 0.6),
     c: "#111318",
   });
+}
+/** The mark of the record's game, `s` px, its top left corner at (x, y). */
+function gameMark(
+  ctx: CanvasRenderingContext2D,
+  b: Bet,
+  x: number,
+  y: number,
+  s: number,
+) {
+  const g = GAME_MARK[gameKey(b.game || "CS2")];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s / g.box, s / g.box);
+  ctx.fillStyle = g.color;
+  try {
+    ctx.fill(new Path2D(g.d));
+  } catch {
+    /* Path2D strings unsupported — no mark */
+  }
+  ctx.restore();
 }
 function pill(
   ctx: CanvasRenderingContext2D,
@@ -453,7 +481,19 @@ function drawHorizontal(
     font(600, 16),
     "#111318",
   );
-  wrap(ctx, meta(b), 94, y2 + 18, cut - 114, 14, 2, font(500, 11), "#7d8391");
+  gameMark(ctx, b, 94, y2 + 8.5, 11);
+  wrap(
+    ctx,
+    meta(b),
+    94,
+    y2 + 18,
+    cut - 114,
+    14,
+    2,
+    font(500, 11),
+    "#7d8391",
+    15,
+  );
   rr(ctx, 20, 148, cut - 40, 34, 12);
   fill(ctx, "#eef2ff");
   text(ctx, forecast(b, true), 32, 170, {
@@ -544,10 +584,11 @@ function drawSquare(
     ? `Експрес · ${eventsN(b)} ${eventsW(eventsN(b))}`
     : `${p.t1}${p.t2 ? ` — ${p.t2}` : ""}`;
   text(ctx, title, 98, 88, { f: font(600, 16), c: "#111318", max: W - 120 });
-  text(ctx, forecast(b), 98, 108, {
+  gameMark(ctx, b, 98, 97, 13);
+  text(ctx, forecast(b), 116, 108, {
     f: font(700, 12.5),
     c: "#2f5ed8",
-    max: W - 120,
+    max: W - 138,
   });
   ctx.save();
   ctx.setLineDash([6, 6]);
@@ -678,12 +719,13 @@ function drawRow(ctx: CanvasRenderingContext2D, p: Prepared, amounts: boolean) {
     align: "right",
   });
   const date = new Date(tsOf(b)).toLocaleDateString("uk-UA");
+  gameMark(ctx, b, 22, 81.5, 12);
   text(
     ctx,
     ["MatchIQ", b.tournament, date].filter(Boolean).join(" · "),
-    22,
+    39,
     92,
-    { f: font(500, 12), c: "#7d8391", max: 380 },
+    { f: font(500, 12), c: "#7d8391", max: 363 },
   );
   if (amounts)
     text(

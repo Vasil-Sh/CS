@@ -1,3 +1,4 @@
+import { GameMark } from "@/components/risk/v4/GameTag";
 // «Матчі» v4 — рядок, логотип, деталі матчу (MtDark / MtMobile / MtMobileDetail).
 import { createContext, useContext, type CSSProperties } from "react";
 import type { Match } from "@/hooks/useMatches";
@@ -240,6 +241,7 @@ export function MatchRow({
       <span className="mq4mt-r-t">
         {live ? <span className="mq4mt-live">LIVE</span> : <b>{hhmm(t)}</b>}
         <span className={`mq4mt-gb${m.game === "Dota2" ? " is-d" : ""}`}>
+          <GameMark game={m.game} />
           {m.game === "Dota2" ? "Dota 2" : "CS2"}
         </span>
         <span className="mq4mt-fmt">{m.matchType.toUpperCase()}</span>

@@ -1737,8 +1737,8 @@
   border-radius: 26px;
 }
 .mq4m .mq4mt-r {
-  grid-template-columns: 48px minmax(0, 1fr) 62px 40px;
-  gap: 10px;
+  grid-template-columns: 54px minmax(0, 1fr) 62px 40px;
+  gap: 8px;
   padding: 10px 12px;
 }
 .mq4m .mq4mt-r-t > b {
@@ -3212,4 +3212,23 @@
   box-sizing: border-box;
   width: 140px;
   justify-content: flex-start;
+}
+
+/* значок гри в чипі біля часу: вузька колонка, тож менший і ближче */
+.mq4mt-gb {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.mq4mt-gb i.mq4r-gm.mq4r-gm {
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+}
+.mq4m .mq4mt-r-t .mq4mt-gb {
+  padding: 0 4px;
+}
+.mq4m .mq4mt-gb i.mq4r-gm.mq4r-gm {
+  width: 10px;
+  height: 10px;
 }
