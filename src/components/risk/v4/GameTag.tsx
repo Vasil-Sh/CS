@@ -1,4 +1,5 @@
 import { gameKey, gameLabel } from "./riskModel";
+import "./GameTag.css";
 
 /** The mark of the game (CS2 / Dota 2) in the colour of its text. */
 export const GameMark = ({ game }: { game: string }) => (

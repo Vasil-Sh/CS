@@ -1,3 +1,5 @@
+import { GameMark } from "@/components/risk/v4/GameTag";
+import { gameLabel } from "@/components/risk/v4/riskModel";
 // Журнал v4 — макети JournalWide (веб) і JournalMobile (телефон).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -266,6 +268,15 @@ export interface JournalV4Props {
   loadedAt?: number;
   onRetry?: () => void;
 }
+
+/** The game of a record, in front of its pick. */
+const PickGame = ({ b }: { b: Bet }) =>
+  b.game ? (
+    <>
+      <GameMark game={b.game} />
+      <span className="mq4t-sr">{gameLabel(b.game)}: </span>
+    </>
+  ) : null;
 
 export default function JournalV4(p: JournalV4Props) {
   const logos = useTeamLogos(p.bets);
@@ -645,7 +656,10 @@ function JournalV4Body(p: JournalV4Props) {
                       <b>{matchTitle(b)}</b>
                       {/* two records on one match differ only by the pick */}
                       {phone && !isExpress(b) && (
-                        <span className="mq4j-ppick">{marketShort(b)}</span>
+                        <span className="mq4j-ppick">
+                          <PickGame b={b} />
+                          {marketShort(b)}
+                        </span>
                       )}
                       <span className="mq4j-mut">
                         {phone
@@ -771,7 +785,10 @@ function JournalV4Body(p: JournalV4Props) {
           </b>
           {phone ? (
             <span className="mq4j-r-sub">
-              <i className="mq4j-tag">{marketShort(b)}</i>
+              <i className="mq4j-tag">
+                <PickGame b={b} />
+                {marketShort(b)}
+              </i>
               <span>
                 {ql
                   ? `${money(amountOf(b), curOf(b))} × ${odds2(Number(b.odds))}`

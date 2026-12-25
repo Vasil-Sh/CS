@@ -4022,3 +4022,9 @@
 .mq4j-dlg .mq4p-btn.is-outline.mq4j-shb:hover {
   background: #2f5bd3;
 }
+
+/* значок гри перед вибором: CS2 — темний, Dota 2 — червоний */
+.mq4j-tag i.mq4r-gm.mq4r-gm.is-dota2,
+.mq4j-ppick i.mq4r-gm.mq4r-gm.is-dota2 {
+  background: #d44632;
+}
