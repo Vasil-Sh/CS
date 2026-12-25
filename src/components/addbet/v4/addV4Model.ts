@@ -1,5 +1,6 @@
 // «Додати запис» v4: pure helpers (markets, stakes, checks, history, header stats).
 import type { Bet } from "@/types/betting";
+import { journalProfit } from "@/components/mybets/journalModel";
 import type { CS2Strategy } from "@/types/strategy";
 import { rulesOf } from "@/components/strategy/strategyView";
 import { getBetTypeLabel } from "@/lib/utils/betTypeOptions";
@@ -203,7 +204,10 @@ export function headStats(
   bets: Bet[],
   strategy: CS2Strategy | null,
   now = Date.now(),
+  /** the money figures count only records of this currency, in it */
+  c: "UAH" | "USD" = "UAH",
 ): HeadStats {
+  const own = bets.filter((b) => (b.currency === "USD") === (c === "USD"));
   const today = new Date(now).toDateString();
   const sName = strategy?.name.trim() || "";
   const todayList = bets.filter(
@@ -212,12 +216,20 @@ export function headStats(
       (!sName || (b.strategy || "").trim() === sName),
   );
   const limit = strategy ? (rulesOf(strategy).limit?.perDay ?? null) : null;
-  const month = bets
+  const month = own
     .filter((b) => now - stamp(b) <= 30 * 86400000)
-    .reduce((s, b) => s + profitOf(b), 0);
-  const pending = bets
+    .reduce((s, b) => s + (journalProfit(b) ?? 0), 0);
+  const pending = own
     .filter((b) => b.result === "Pending")
-    .reduce((s, b) => s + (b.amount || 0), 0);
+    .reduce(
+      (s, b) =>
+        s +
+        (c === "USD"
+          ? (b.originalAmount ??
+            (b.amount || 0) / (Number(b.exchangeRate) || Infinity))
+          : b.amount || 0),
+      0,
+    );
   const settled = settledOf(bets);
   const last7 = settled
     .slice(0, 7)

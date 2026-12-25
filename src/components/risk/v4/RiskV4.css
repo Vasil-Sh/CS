@@ -2895,3 +2895,37 @@ button.mq4r-chip:hover {
   background: #3a6cf0;
   color: #fff;
 }
+
+/* ── Значок гри: CS2 / Dota 2, у кольорі тексту ── */
+i.mq4r-gm.mq4r-gm {
+  display: inline-block;
+  flex: none;
+  width: 13px;
+  min-width: 0;
+  height: 13px;
+  margin: 0 5px 0 0;
+  padding: 0;
+  border-radius: 0;
+  vertical-align: -2px;
+  background: currentColor;
+  opacity: 1;
+  -webkit-mask: url("/assets/public-profile/mark-cs2.svg") center / contain
+    no-repeat;
+  mask: url("/assets/public-profile/mark-cs2.svg") center / contain no-repeat;
+}
+i.mq4r-gm.mq4r-gm.is-dota2 {
+  -webkit-mask-image: url("/assets/public-profile/mark-dota2.svg");
+  mask-image: url("/assets/public-profile/mark-dota2.svg");
+}
+.mq4r-gchip i.mq4r-gm.mq4r-gm.is-dota2 {
+  background: #d44632;
+}
+.mq4r-gchip.is-short {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  justify-content: center;
+}
+.mq4r-gchip.is-short i.mq4r-gm.mq4r-gm {
+  margin: 0;
+}

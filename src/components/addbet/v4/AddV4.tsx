@@ -60,7 +60,6 @@ import {
   marketOf,
   money,
   moneyR,
-  num,
   o2,
   ordinal,
   parseNum,
@@ -596,9 +595,11 @@ export default function AddV4(p: AddV4Props) {
     : quickStakes(lastAmt, bank, kelly);
 
   /* ── strategy, goal, source ── */
+  // the figures at the top follow the currency of the sum
+  const headCur = C === "USD" ? "USD" : "UAH";
   const stats = useMemo(
-    () => headStats(bets, h.primaryStrategy),
-    [bets, h.primaryStrategy],
+    () => headStats(bets, h.primaryStrategy, undefined, headCur),
+    [bets, h.primaryStrategy, headCur],
   );
   const goals = h.activeGoals as unknown as FullGoal[];
   const goal = goals.find((g) => g.id === d.goalId) || null;
@@ -2590,7 +2591,7 @@ export default function AddV4(p: AddV4Props) {
           {phone ? (
             <span>
               <span>Банк</span>
-              <b>{moneyR(bank, C === "USD" ? "USD" : "UAH")}</b>
+              <b>{moneyR(bank, headCur)}</b>
             </span>
           ) : (
             <>
@@ -2656,10 +2657,10 @@ export default function AddV4(p: AddV4Props) {
           <i>{Ico.wallet}</i>Банк за 30 днів
         </span>
         <b className={stats.month > 0 ? "is-g" : stats.month < 0 ? "is-r" : ""}>
-          {signed(stats.month)}
+          {signed(stats.month, headCur)}
         </b>
         <span className="mq4ad-stat-s">
-          {num(p.bank.uah)} ₴ · у грі {num(stats.pending)} ₴
+          {moneyR(bank, headCur)} · у грі {moneyR(stats.pending, headCur)}
         </span>
       </span>
       <span className="mq4ad-stat">
