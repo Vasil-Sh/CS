@@ -4418,3 +4418,14 @@
     animation: none;
   }
 }
+
+/* ── Телефон: лінія над підсумком — від краю до краю; підказка темпу
+   не зливається з карткою ── */
+.mq4m .mq4g-card .mq4g-ft {
+  margin-inline: -14px;
+  padding-inline: 14px;
+}
+.mq4g-card .mq4g-pace.is-plain {
+  background: #eef2fb;
+  border-color: #dde4f3;
+}

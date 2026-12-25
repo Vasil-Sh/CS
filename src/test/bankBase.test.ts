@@ -49,3 +49,29 @@ describe("bankBase", () => {
     expect(bankBase(40, [move({})], "USD")).toEqual({ start: 40, moves: [] });
   });
 });
+
+describe("the deepest fall of the bank", () => {
+  const at = (d: number, profit: number) =>
+    ({
+      ...win,
+      id: `d${d}`,
+      date: `2026-12-${String(d).padStart(2, "0")}`,
+      result: profit > 0 ? "Win" : "Loss",
+      profit: profit * 41.5,
+    }) as unknown as Bet;
+  const fall = (bets: Bet[], moves: Move[]) =>
+    bankModel(bets, moves, 100, "USD", range as never).drawdown;
+
+  it("a deposit does not win a loss back", () => {
+    const m = [move({ date: "2026-12-11" })];
+    const d = fall([at(10, -50)], m);
+    expect(d).toMatchObject({ high: 100, low: 50, back: null });
+    expect(d!.pct).toBeCloseTo(-50);
+    // 50 $ won afterwards do
+    expect(fall([at(10, -50), at(12, 50)], m)!.back).toBe(2);
+  });
+  it("a withdrawal is not a loss", () => {
+    const out = [move({ kind: "out", amount: 60, date: "2026-12-11" })];
+    expect(fall([], out)).toBeNull();
+  });
+});

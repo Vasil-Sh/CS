@@ -1,5 +1,5 @@
 import type { Bet } from "@/types/betting";
-import { sumsOf } from "@/components/strategy/v4/stratModel";
+import { sumsOf } from "@/components/shell/account";
 
 const bet = (o: Partial<Bet>) =>
   ({

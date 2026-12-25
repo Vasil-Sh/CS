@@ -1,4 +1,4 @@
-import { Sums } from "./Sums";
+import { Sums } from "@/components/shell/Sums";
 import { curOf, money, profitOf } from "@/components/journal/v4/journalV4Model";
 // Стратегії v4 (макети StDark / StWide / StEmpty / StMobile / StMobileEmpty / StMobileDetail / StDelete).
 import { useEffect, useMemo, useState, type ReactNode } from "react";

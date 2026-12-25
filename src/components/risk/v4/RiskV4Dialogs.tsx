@@ -1,3 +1,5 @@
+import type { Bet } from "@/types/betting";
+import { Sums } from "@/components/shell/Sums";
 import { GameMark, GameTag } from "./GameTag";
 // Шторки й вікна реєстру команд (RtAdd / RtEdit / RtMobileTeam / RtMobileMove / RtDelete /
 // RtStatuses / RtStatusNew / RtStatusDelete / RtEffect / RtImport / RtExport).
@@ -1498,14 +1500,26 @@ export function EffectSheet({
   open,
   rows,
   sumBad,
-  sumGood,
+  badOn,
+  goodOn,
+  badName,
+  goodName,
   onClose,
   onManage,
 }: {
   open: boolean;
-  rows: { s: RiskStatus; n: number; wr: number | null; profit: number }[];
+  rows: {
+    s: RiskStatus;
+    n: number;
+    wr: number | null;
+    profit: number;
+    bets: Bet[];
+  }[];
   sumBad: number;
-  sumGood: number;
+  badOn: Bet[];
+  goodOn: Bet[];
+  badName: string;
+  goodName: string;
   onClose: () => void;
   onManage: () => void;
 }) {
@@ -1562,19 +1576,16 @@ export function EffectSheet({
                     )}
                     <i />
                   </span>
-                  <b className={profitCls(r.profit)}>
-                    {r.n ? uah(r.profit) : "—"}
-                  </b>
+                  {r.n ? <Sums bets={r.bets} /> : <b>—</b>}
                 </div>
               );
             })}
           </div>
           <div className="mq4r-effnote">
-            На командах із «Не ставити» ви{" "}
-            {sumBad < 0 ? "втратили" : "заробили"}{" "}
-            <b className={profitCls(sumBad)}>{uah(sumBad)}</b>
-            {sumBad < 0 ? " — до того, як їх позначили" : ""}. «Надійні» дали{" "}
-            <b className={profitCls(sumGood)}>{uah(sumGood)}</b>
+            На командах із «{badName}» ви {sumBad < 0 ? "втратили" : "заробили"}{" "}
+            <Sums bets={badOn} />
+            {sumBad < 0 ? " — до того, як їх позначили" : ""}. «{goodName}» дали{" "}
+            <Sums bets={goodOn} />
             {goodWr != null ? ` і ${goodWr}% виграшів` : ""}.
           </div>
         </div>

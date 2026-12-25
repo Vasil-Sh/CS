@@ -1,12 +1,6 @@
 // Стратегії v4 — розрахунки для екрана (StDark / StMobile / StEmpty).
 import type { ActionMode, CS2Strategy } from "@/types/strategy";
 import type { Bet } from "@/types/betting";
-import { activeCur } from "@/components/shell/account";
-import {
-  curOf,
-  profitOf,
-  type Cur,
-} from "@/components/journal/v4/journalV4Model";
 import {
   LOW_DATA,
   betTime,
@@ -291,25 +285,6 @@ export function stratVm(
     early: st.settled < LOW_DATA,
     plan: s.expectedROI || 0,
   };
-}
-
-/** The profit of settled records by currency, the one with more records first.
- *  Never empty: with no settled records it is 0 in the currency of the rest. */
-export function sumsOf(bets: Bet[]): { cur: Cur; sum: number }[] {
-  const done = bets.filter(isSettled);
-  const by = (["USD", "UAH"] as const)
-    .map((cur) => {
-      const own = done.filter((b) => curOf(b) === cur);
-      return {
-        cur,
-        n: own.length,
-        sum: own.reduce((a, b) => a + (profitOf(b) ?? 0), 0),
-      };
-    })
-    .filter((x) => x.n)
-    .sort((a, b) => b.n - a.n);
-  if (!by.length) return [{ cur: activeCur(bets), sum: 0 }];
-  return by.map(({ cur, sum }) => ({ cur, sum }));
 }
 
 export const resultLetter = (b: Bet) =>

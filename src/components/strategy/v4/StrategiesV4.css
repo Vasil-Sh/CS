@@ -3094,12 +3094,23 @@ span.mq4s-mode {
 .mq4s-tile b > span {
   white-space: nowrap;
 }
-.mq4s-dot {
+.mq-dot {
   font-style: normal;
 }
 .mq4m .mq4s-tile b > span:not(:only-child) {
   display: block;
 }
-.mq4m .mq4s-tile .mq4s-dot {
+.mq4m .mq4s-tile .mq-dot {
   display: none;
+}
+
+/* ── Телефон: лінії в картках стратегій — від краю до краю ── */
+.mq4m .mq4s-card .mq4s-card-n {
+  margin: 0 -16px;
+  padding: 0 16px 12px;
+  border-bottom: 1px solid #eef0f3;
+}
+.mq4m .mq4s-card .mq4s-ft {
+  margin: 0 -16px;
+  padding: 12px 16px 0;
 }

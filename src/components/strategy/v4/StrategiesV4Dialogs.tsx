@@ -1,4 +1,4 @@
-import { Sums } from "./Sums";
+import { Sums } from "@/components/shell/Sums";
 // Стратегії v4 — шторка правил (StMobileDetail) і «Прибрати» (StDelete / StMobileDelete).
 import { useEffect, useState } from "react";
 import {

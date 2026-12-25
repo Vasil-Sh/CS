@@ -2909,3 +2909,35 @@ button.mq4r-chip:hover {
 .mq4r-gchip.is-short i.mq4r-gm.mq4r-gm {
   margin: 0;
 }
+
+/* ── Телефон, «Потребує уваги»: колір картки каже, що це ──
+   запис проти правил — червоний, сумнів — жовтий, решта — спокійний ── */
+.mq4r-matt .mq4r-matt-card .mq4r-att {
+  background: #f3f5f9;
+  border-color: #e0e5ee;
+}
+.mq4r-matt .mq4r-matt-card .mq4r-att.is-violation {
+  background: #ffefec;
+  border-color: #f5c9c0;
+}
+.mq4r-matt .mq4r-matt-card .mq4r-att.is-doubt {
+  background: #fdf6e3;
+  border-color: #eeddb0;
+}
+.mq4r-matt .mq4r-matt-card .mq4r-att.is-promote {
+  background: #eaf8f0;
+  border-color: #c4e8d3;
+}
+/* суми за статусами — у валюті записів */
+.mq4r-meff b .is-g,
+.mq4r-meff b.is-g,
+.mq4r-sum-bets b .is-g,
+.mq4r-sum-bets b.is-g {
+  color: #3ddc84;
+}
+.mq4r-meff b .is-r,
+.mq4r-meff b.is-r,
+.mq4r-sum-bets b .is-r,
+.mq4r-sum-bets b.is-r {
+  color: #ff8a7a;
+}

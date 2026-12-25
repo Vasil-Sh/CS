@@ -257,7 +257,7 @@ export function BankChart({
             return { left: `${(from + to) / 2}%` };
           })()}
         >
-          просідання {pct(dd.pct, 1)}
+          найбільший спад {pct(dd.pct, 1)}
         </span>
       )}
       <span
@@ -294,11 +294,12 @@ export function bankNote(bank: BankModel, cur: Cur) {
       {dd && (
         <>
           {" "}
-          Найбільше просідання було {dm(dd.from)}–{dm(dd.to)}:{" "}
-          <b className="is-r">{pct(dd.pct, 1)}</b>
+          Найбільший спад за період: {dm(dd.from)}–{dm(dd.to)} програші зменшили
+          банк із {money(dd.high, cur)} до {money(dd.low, cur)} (
+          <b className="is-r">{pct(dd.pct, 1)}</b>)
           {dd.back != null
-            ? `, відновили за ${dd.back} ${dd.back === 1 ? "день" : dd.back < 5 ? "дні" : "днів"}.`
-            : ", ще не відновили."}
+            ? `, відіграли за ${dd.back} ${dd.back === 1 ? "день" : dd.back < 5 ? "дні" : "днів"}.`
+            : ", ще не відіграли."}
         </>
       )}
     </>
