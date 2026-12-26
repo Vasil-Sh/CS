@@ -1,13 +1,13 @@
 // «Додати запис» v4: small presentational pieces.
 import { knownLogo, useLogoVersion } from "@/components/journal/v4/teamLogos";
-import { absoluteApiUrl, proxyLogoUrl } from "@/lib/logoProxy";
+import { absoluteApiUrl, proxyLogoUrl, ownLogo } from "@/lib/logoProxy";
 import { useState } from "react";
 import { LogoImg } from "@/components/ui/logo-img";
 import { initials, TONE_COLOR, type Check } from "./addV4Model";
 
 /** Team logo: the match's own, then the admin one, then initials. */
 export function Logo({
-  src,
+  src: given,
   name,
   game,
   size = 30,
@@ -20,6 +20,7 @@ export function Logo({
   dark?: boolean;
 }) {
   useLogoVersion();
+  const src = ownLogo(name, given);
   const own = src
     ? src.startsWith("/") || src.startsWith("data:")
       ? absoluteApiUrl(src)

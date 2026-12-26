@@ -23,7 +23,7 @@ import {
   whenOf,
 } from "./journalV4Model";
 import { knownLogo } from "./teamLogos";
-import { proxyLogoUrl } from "@/lib/logoProxy";
+import { proxyLogoUrl, ownLogo } from "@/lib/logoProxy";
 
 export type ShareKind = "horizontal" | "square" | "row";
 const F = "Manrope, -apple-system, 'Segoe UI', Arial, sans-serif";
@@ -763,8 +763,14 @@ export async function drawShare(
   const [img1, img2] = ex
     ? [null, null]
     : await Promise.all([
-        firstImg([knownLogo(t1, b.game), proxyLogoUrl(b.logoTeam1, b.game)]),
-        firstImg([knownLogo(t2, b.game), proxyLogoUrl(b.logoTeam2, b.game)]),
+        firstImg([
+          knownLogo(t1, b.game),
+          proxyLogoUrl(ownLogo(t1, b.logoTeam1), b.game),
+        ]),
+        firstImg([
+          knownLogo(t2, b.game),
+          proxyLogoUrl(ownLogo(t2, b.logoTeam2), b.game),
+        ]),
       ]);
   const p: Prepared = {
     b,

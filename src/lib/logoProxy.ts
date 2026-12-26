@@ -1,3 +1,5 @@
+import { sameTeam } from "./teamNameMatch";
+
 /**
  * Shared logo URL proxy helper.
  *
@@ -72,3 +74,26 @@ export function isFillerLogo(url: string | null | undefined): boolean {
 /** Addresses that already failed to load in this tab: never try them again
  * (a retried broken image shows the browser's «?» square on iPhone). */
 export const deadLogos = new Set<string>();
+
+/** The logo unless it is another team's file from the logo pack: the backend
+ *  used to find files by any part of the name («frOGlings» got the logo of OG),
+ *  and such addresses are saved in records too. */
+export function ownLogo(
+  name: string | null | undefined,
+  url: string | null | undefined,
+): string | null {
+  if (!url) return null;
+  const m = url.match(/\/logo\/(?:local|dota2local)\/([^/?#]+)/);
+  if (!m || !name) return url;
+  let file = m[1];
+  try {
+    file = decodeURIComponent(file);
+  } catch {
+    /* not encoded */
+  }
+  const pack = file
+    .replace(/\.\w+$/, "")
+    .replace(/^\d+_/, "")
+    .replace(/_/g, " ");
+  return sameTeam(name, pack) ? url : null;
+}

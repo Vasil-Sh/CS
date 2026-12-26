@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Bet } from "@/types/betting";
 import { googleSheetsRiskyTeamsService } from "@/lib/googleSheetsRiskyTeams";
-import { normalizeGameForLogo, proxyLogoUrl } from "@/lib/logoProxy";
+import { normalizeGameForLogo, ownLogo, proxyLogoUrl } from "@/lib/logoProxy";
 import { isExpress, teamsOf } from "./journalV4Model";
 
 const STORE = "mq_team_logos_v1";
@@ -42,7 +42,7 @@ export function knownLogo(
   if (!name) return null;
   const e = load()[key(name, game)];
   if (!e) return undefined;
-  return e.u ? proxyLogoUrl(e.u, game) : null;
+  return e.u ? proxyLogoUrl(ownLogo(name, e.u), game) : null;
 }
 
 type Want = { name: string; game?: string | null };

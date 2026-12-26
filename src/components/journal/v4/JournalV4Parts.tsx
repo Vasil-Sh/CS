@@ -46,7 +46,7 @@ import {
   whenOf,
 } from "./journalV4Model";
 import { knownLogo, useLogosFor, useLogoVersion } from "./teamLogos";
-import { proxyLogoUrl } from "@/lib/logoProxy";
+import { proxyLogoUrl, ownLogo } from "@/lib/logoProxy";
 import { LogoImg } from "@/components/ui/logo-img";
 
 const X = () => (
@@ -83,7 +83,7 @@ export function Logo({
   pick?: boolean;
 }) {
   useLogoVersion();
-  const list = [knownLogo(name, game), proxyLogoUrl(own, game)];
+  const list = [knownLogo(name, game), proxyLogoUrl(ownLogo(name, own), game)];
   return (
     <span className={`mq4j-logo${pick ? " is-pick" : ""}`}>
       <LogoImg
