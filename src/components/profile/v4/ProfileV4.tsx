@@ -1369,15 +1369,15 @@ export default function ProfileV4(p: ProfileV4Props) {
               <b>Показувати суми</b>
               <span className="mq4p-k">
                 {prefs.publicShowAmounts
-                  ? "інші бачать суми у гривнях"
-                  : "інші бачать ROI, вінрейт і % банку, без сум"}
+                  ? "інші бачать прибуток у грошах"
+                  : "інші бачать ROI і вінрейт, без сум"}
               </span>
             </span>
             <Seg<string>
               label="Показувати суми"
               value={prefs.publicShowAmounts ? "uah" : "pct"}
               options={[
-                ["У гривнях", "uah"],
+                ["Суми й %", "uah"],
                 ["Лише % і ROI", "pct"],
               ]}
               onChange={(v) => setPrefs({ publicShowAmounts: v === "uah" })}

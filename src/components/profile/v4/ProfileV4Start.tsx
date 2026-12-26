@@ -451,7 +451,7 @@ export default function ProfileV4Start(p: Props) {
           <div className="mq4m-kv">
             <span className="mq4p-k">Показувати суми</span>
             <span className="mq4p-k">
-              {p.prefs.publicShowAmounts ? "у гривнях" : "лише % і ROI"}
+              {p.prefs.publicShowAmounts ? "суми й %" : "лише % і ROI"}
             </span>
           </div>
           <div className="mq4m-kv">

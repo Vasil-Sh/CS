@@ -349,3 +349,34 @@ describe("Public formatting", () => {
     expect(displayValue(100, "UAH", null)).toBe(100);
   });
 });
+
+describe("public profile without sums", () => {
+  it("shows % and ROI only when the owner hides the money", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          ...fixture,
+          showAmounts: false,
+          stats: {
+            ...fixture.stats,
+            displayProfit: null,
+            profitUAH: null,
+            profitUSD: null,
+          },
+          monthlyProfit: [
+            { month: "2026-10", profit: null, roi: 41.4, count: 2 },
+          ],
+          recentBets: [{ ...fixture.recentBets[0], profit: null }],
+        }),
+      })),
+    );
+    const { container } = mount();
+    expect(await screen.findByText("ROI за місяцями")).toBeInTheDocument();
+    expect(screen.getByText("+41 %")).toBeInTheDocument();
+    expect(screen.getByLabelText("Виграш")).toHaveTextContent("+100%");
+    expect(screen.queryByLabelText("Валюта статистики")).toBeNull();
+    expect(container.textContent).not.toMatch(/[₴$]/);
+  });
+});
