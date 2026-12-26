@@ -3,7 +3,7 @@ import { finishedTooEarly } from "@/lib/matchTypes";
 // Fetches match data from MatchIQ backend proxy (tips.gg scraper).
 
 import type { BaseApiMatch } from "./matchTypes";
-import { absoluteApiUrl } from "./logoProxy";
+import { absoluteApiUrl, ownLogo } from "./logoProxy";
 export { ApiError } from "./matchTypes";
 
 export type ApiMatch = BaseApiMatch;
@@ -50,6 +50,12 @@ function tipsGgToApiMatch(m: Record<string, unknown>): ApiMatch {
   const csSlug = String(m.id || "");
   const link = String(m.link || "");
 
+  const raw1 = (m.logoTeam1 as string | null) ?? null;
+  const logo1 = ownLogo(String(m.nameTeam1 || ""), raw1);
+  const strange1 = !!raw1 && !logo1;
+  const raw2 = (m.logoTeam2 as string | null) ?? null;
+  const logo2 = ownLogo(String(m.nameTeam2 || ""), raw2);
+  const strange2 = !!raw2 && !logo2;
   return {
     id: stringHash(String(m.id || m.link || "")),
     date: String(m.startDate || String(m.date) || ""),
@@ -62,10 +68,16 @@ function tipsGgToApiMatch(m: Record<string, unknown>): ApiMatch {
     nameTeam2: String(m.nameTeam2 || ""),
     lastChangeDateTeam1: null,
     lastChangeDateTeam2: null,
-    positionTeam1: (m.positionTeam1 as number | null) ?? null,
-    positionTeam2: (m.positionTeam2 as number | null) ?? null,
-    logoTeam1: proxyLogoUrl(m.logoTeam1 as string | null),
-    logoTeam2: proxyLogoUrl(m.logoTeam2 as string | null),
+    // the rank comes from the same file as the logo
+    positionTeam1: strange1
+      ? null
+      : ((m.positionTeam1 as number | null) ?? null),
+    // the rank comes from the same file as the logo
+    positionTeam2: strange2
+      ? null
+      : ((m.positionTeam2 as number | null) ?? null),
+    logoTeam1: proxyLogoUrl(logo1),
+    logoTeam2: proxyLogoUrl(logo2),
     tournamentLogo: proxyLogoUrl(m.tournamentLogo as string | null),
     predictionPercentTeam1: (m.pred1 as number) ?? null,
     predictionPercentTeam2: (m.pred2 as number) ?? null,

@@ -19,7 +19,7 @@ import {
 import { useDocumentBackground } from "@/hooks/useDocumentBackground";
 import UserAvatar from "@/components/UserAvatar";
 import { LogoImg } from "@/components/ui/logo-img";
-import { proxyLogoUrl } from "@/lib/logoProxy";
+import { proxyLogoUrl, ownLogo } from "@/lib/logoProxy";
 import { readPrefs } from "@/components/profile/v4/profileV4Model";
 import "./PublicProfileV4.css";
 
@@ -860,7 +860,12 @@ export default function PublicProfile() {
                                       <LogoImg
                                         urls={[
                                           proxyLogoUrl(
-                                            n === 1 ? b.logoTeam1 : b.logoTeam2,
+                                            ownLogo(
+                                              name,
+                                              n === 1
+                                                ? b.logoTeam1
+                                                : b.logoTeam2,
+                                            ),
                                             b.game,
                                           ),
                                         ]}

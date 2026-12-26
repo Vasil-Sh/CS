@@ -1,3 +1,4 @@
+import { ownLogo } from "@/lib/logoProxy";
 import { finishedTooEarly } from "@/lib/matchTypes";
 /**
  * Dota 2 API Service
@@ -80,6 +81,12 @@ function stringHash(s: string): number {
  * Convert tips.gg match to unified ApiMatch format.
  */
 function tipsGgToApiMatch(m: TipsGgApiMatch): Dota2ApiMatch {
+  const raw1 = m.logoTeam1;
+  const logo1 = ownLogo(m.nameTeam1, raw1);
+  const strange1 = !!raw1 && !logo1;
+  const raw2 = m.logoTeam2;
+  const logo2 = ownLogo(m.nameTeam2, raw2);
+  const strange2 = !!raw2 && !logo2;
   return {
     id: stringHash(m.id || m.link),
     date: m.startDate || `${m.date}T00:00:00`,
@@ -92,10 +99,12 @@ function tipsGgToApiMatch(m: TipsGgApiMatch): Dota2ApiMatch {
     nameTeam2: m.nameTeam2,
     lastChangeDateTeam1: null,
     lastChangeDateTeam2: null,
-    positionTeam1: m.positionTeam1 ?? null,
-    positionTeam2: m.positionTeam2 ?? null,
-    logoTeam1: proxyLogoUrl(m.logoTeam1),
-    logoTeam2: proxyLogoUrl(m.logoTeam2),
+    // the rank comes from the same file as the logo
+    positionTeam1: strange1 ? null : (m.positionTeam1 ?? null),
+    // the rank comes from the same file as the logo
+    positionTeam2: strange2 ? null : (m.positionTeam2 ?? null),
+    logoTeam1: proxyLogoUrl(logo1),
+    logoTeam2: proxyLogoUrl(logo2),
     tournamentLogo: proxyLogoUrl(m.tournamentLogo ?? null),
     predictionPercentTeam1: m.pred1,
     predictionPercentTeam2: m.pred2,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { proxyLogoUrl } from "@/lib/logoProxy";
+import { proxyLogoUrl, ownLogo } from "@/lib/logoProxy";
 import {
   LEVEL,
   dayMonth,
@@ -19,7 +19,7 @@ export function TeamAv({
   dark?: boolean;
 }) {
   const [st, setSt] = useState<"wait" | "ok" | "no">("wait");
-  const src = team.logo ? proxyLogoUrl(team.logo, team.game) : null;
+  const src = proxyLogoUrl(ownLogo(team.name, team.logo), team.game);
   return (
     <span
       className={`mq4r-av${dark ? " is-dark" : ""}${st === "ok" ? " has-logo" : ""}`}
