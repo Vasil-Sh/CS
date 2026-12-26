@@ -17,6 +17,8 @@ export interface PublicBet {
 }
 export interface PublicProfileData {
   schemaVersion: 2;
+  /** false: the owner shows only % and ROI, every sum is null */
+  showAmounts?: boolean;
   username: string;
   telegram?: string;
   filters: { game: GameFilter; period: PeriodFilter };
@@ -33,12 +35,18 @@ export interface PublicProfileData {
     roi: number | null;
     avgOdds: number | null;
     displayProfit: number | null;
-    profitUAH: number;
-    profitUSD: number;
+    profitUAH: number | null;
+    profitUSD: number | null;
     conversionComplete: boolean;
   };
   recentBets: PublicBet[];
-  monthlyProfit: { month: string; profit: number | null; count: number }[];
+  monthlyProfit: {
+    month: string;
+    profit: number | null;
+    /** profit / stakes of the month, % */
+    roi?: number | null;
+    count: number;
+  }[];
 }
 export const gameOptions = [
   { value: "all", label: "Усі", cardLabel: "Усі ігри" },

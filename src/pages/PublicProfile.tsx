@@ -288,7 +288,9 @@ export default function PublicProfile() {
     }
   }
 
-  const unit = currency === "USD" ? "$" : "₴";
+  // «Лише % і ROI»: the server sends no sums at all
+  const sums = data?.showAmounts !== false;
+  const unit = !sums ? "%" : currency === "USD" ? "$" : "₴";
   const name = data?.username || username;
   const activePeriod = periodOptions.find((item) => item.value === period)!;
   const stats = data?.stats;
@@ -312,7 +314,9 @@ export default function PublicProfile() {
   }
   const months = (data?.monthlyProfit || []).map((m) => ({
     ...m,
-    value: displayValue(m.profit, currency, data?.exchangeRate ?? null),
+    value: sums
+      ? displayValue(m.profit, currency, data?.exchangeRate ?? null)
+      : (m.roi ?? null),
   }));
   const maxMonth = Math.max(1, ...months.map((m) => Math.abs(m.value || 0)));
   const roi = stats?.roi ?? null;
@@ -513,23 +517,25 @@ export default function PublicProfile() {
                 ▾
               </span>
             </label>
-            <div
-              className="pp4-seg"
-              role="group"
-              aria-label="Валюта статистики"
-            >
-              {(["UAH", "USD"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={currency === value}
-                  className={currency === value ? "is-on" : ""}
-                  onClick={() => updateFilter("currency", value)}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
+            {sums && (
+              <div
+                className="pp4-seg"
+                role="group"
+                aria-label="Валюта статистики"
+              >
+                {(["UAH", "USD"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={currency === value}
+                    className={currency === value ? "is-on" : ""}
+                    onClick={() => updateFilter("currency", value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div
@@ -647,36 +653,37 @@ export default function PublicProfile() {
                     className="pp4-card pp4-kpi"
                     aria-label="Ключові показники"
                   >
-                    {(() => {
-                      // the ₴/$ switch: the total result in the chosen currency
-                      const v = displayValue(
-                        stats.displayProfit,
-                        currency,
-                        data?.exchangeRate ?? null,
-                      );
-                      return (
-                        <div className="pp4-total">
-                          <span>
-                            Прибуток · {activePeriod.label.toLowerCase()}
-                          </span>
-                          <b
-                            className={
-                              v === null
-                                ? ""
-                                : v > 0
-                                  ? "is-green"
-                                  : v < 0
-                                    ? "is-red"
-                                    : ""
-                            }
-                          >
-                            {v === null
-                              ? "—"
-                              : `${signedNumber(Math.round(v))} ${unit}`}
-                          </b>
-                        </div>
-                      );
-                    })()}
+                    {sums &&
+                      (() => {
+                        // the ₴/$ switch: the total result in the chosen currency
+                        const v = displayValue(
+                          stats.displayProfit,
+                          currency,
+                          data?.exchangeRate ?? null,
+                        );
+                        return (
+                          <div className="pp4-total">
+                            <span>
+                              Прибуток · {activePeriod.label.toLowerCase()}
+                            </span>
+                            <b
+                              className={
+                                v === null
+                                  ? ""
+                                  : v > 0
+                                    ? "is-green"
+                                    : v < 0
+                                      ? "is-red"
+                                      : ""
+                              }
+                            >
+                              {v === null
+                                ? "—"
+                                : `${signedNumber(Math.round(v))} ${unit}`}
+                            </b>
+                          </div>
+                        );
+                      })()}
                     <dl className="pp4-kpis">
                       <div>
                         <dt>ROI · {activePeriod.label.toLowerCase()}</dt>
@@ -717,7 +724,7 @@ export default function PublicProfile() {
                     <div className="pp4-months">
                       <div className="pp4-card-h">
                         <span className="pp4-lab is-sm">
-                          Прибуток за місяцями
+                          {sums ? "Прибуток" : "ROI"} за місяцями
                         </span>
                         <span className="pp4-dim">
                           мінус ← 0 → плюс · {unit}
@@ -913,6 +920,8 @@ export default function PublicProfile() {
                                   {b.currency === "USD" ? "$" : "₴"}
                                   <small>{pct(p)}</small>
                                 </>
+                              ) : !sums && p !== null ? (
+                                pct(p)
                               ) : (
                                 resultLabel(b.result)
                               )}
@@ -944,8 +953,9 @@ export default function PublicProfile() {
                     </div>
                   )}
                   <p className="pp4-bets-f">
-                    Результат показано у % від ставки, поруч — сума в
-                    оригінальній валюті запису.
+                    {sums
+                      ? "Результат показано у % від ставки, поруч — сума в оригінальній валюті запису."
+                      : "Результат показано у % від ставки. Суми власник не показує."}
                   </p>
                 </section>
               </>

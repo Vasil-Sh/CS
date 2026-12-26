@@ -941,7 +941,7 @@ export default function ProfileV4Phone({ vm }: { vm: PhoneVM }) {
           label="Показувати суми"
           value={prefs.publicShowAmounts ? "uah" : "pct"}
           options={[
-            ["У гривнях", "uah"],
+            ["Суми й %", "uah"],
             ["Лише % і ROI", "pct"],
           ]}
           onChange={(v) => setPrefs({ publicShowAmounts: v === "uah" })}
